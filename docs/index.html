@@ -23,51 +23,58 @@
     </div>
   </nav>
   <main>
-    <h1>False discovery rates in Benjamini–Hochberg screening</h1>
+    <h1>BH false discovery rates</h1>
     <p class="byline">ByronLi0207 · version 0.1.0 · <time datetime="2026-12-02">2 December 2026</time></p>
-    <p>When a team reviews only screens that produced discoveries, it can see a different average false share from the one controlled by Benjamini–Hochberg (BH). The false discovery rate, FDR, counts empty lists as zero. The positive false discovery rate, pFDR, averages the false share among nonempty lists.</p>
-    <p>With 24 independent tests, three true signals and a 5% BH target, moving the signals together from band 4 to band 5 raises pFDR from <strong>27.01% to 78.69%</strong>. FDR stays at <strong>4.375%</strong>. Move the signal band in the plot to compare the lists, or vary how the signals are distributed across adjacent bands or held at fixed Gaussian effects.</p>
+    <p>Under independence, Benjamini–Hochberg (BH) controls the average false share across all screens (FDR). Positive FDR (pFDR) averages the false share among screens with a discovery.</p>
+    <p>In this example, FDR stays at <strong>4.375%</strong> as the signals move. Move the slider to see how the false share among discovery lists changes.</p>
 
     <figure class="wide" id="explorer" aria-labelledby="plot-title">
       <p class="plot-title" id="plot-title"></p>
       <p class="plot-subtitle" id="plot-subtitle"></p>
       <noscript><p>Enable JavaScript to explore the figure. The method and validation below are available without it.</p></noscript>
       <p id="calculator-error" role="alert" hidden>The calculation could not start. Keep the page and its accompanying files together.</p>
-      <div class="controls">
-        <div class="control">
-          <label for="signal-model">Signal model</label>
-          <select id="signal-model">
-            <option value="moving" selected>Moving band</option>
-            <option value="split">Split bands</option>
-            <option value="fixed">Fixed effects</option>
-          </select>
+      <div class="control-bar">
+        <div id="primary-control" class="primary-control">
+          <div class="control" id="band-control">
+            <label for="band" id="band-label">Signal p-value band</label>
+            <input id="band" type="range" min="1" max="12" step="1" value="4" aria-describedby="interval">
+            <output id="band-value" for="band">4</output>
+            <span id="interval" class="sr-only"></span>
+          </div>
         </div>
-        <div class="control" id="signal-control">
-          <label for="signals">True signals</label>
-          <input id="signals" type="range" min="1" max="8" step="1" value="3">
-          <output id="signal-value" for="signals">3</output>
-        </div>
-        <div class="control" id="band-control">
-          <label for="band" id="band-label">Signal p-value band</label>
-          <input id="band" type="range" min="1" max="12" step="1" value="4" aria-describedby="interval">
-          <output id="band-value" for="band">4</output>
-          <span id="interval" class="sr-only"></span>
-        </div>
-        <div class="control" id="split-control" hidden>
-          <label for="late-fraction">Chance of later band</label>
-          <input id="late-fraction" type="range" min="0" max="100" step="5" value="50" aria-describedby="split-bands">
-          <output id="late-value" for="late-fraction">50%</output>
-          <span id="split-bands" class="sr-only"></span>
-        </div>
-        <div class="control" id="fixed-control" hidden>
-          <span>Gaussian shifts</span> <span id="fixed-effects"></span>
-        </div>
-        <div class="control">
-          <label for="target">BH target</label>
-          <input id="target" type="range" min="1" max="20" step="1" value="5" aria-describedby="target-note">
-          <output id="target-value" for="target">5%</output>
-          <span id="target-note" class="sr-only"></span>
-        </div>
+        <details id="model-settings" class="model-settings">
+          <summary>Model and settings</summary>
+          <div id="settings-controls" class="controls">
+            <div class="control">
+              <label for="signal-model">Signal model</label>
+              <select id="signal-model">
+                <option value="moving" selected>Moving band</option>
+                <option value="split">Split bands</option>
+                <option value="fixed">Fixed effects</option>
+              </select>
+            </div>
+            <div class="control" id="signal-control">
+              <label for="signals">True signals</label>
+              <input id="signals" type="range" min="1" max="8" step="1" value="3">
+              <output id="signal-value" for="signals">3</output>
+            </div>
+            <div class="control" id="split-control" hidden>
+              <label for="late-fraction">Chance of later band</label>
+              <input id="late-fraction" type="range" min="0" max="100" step="5" value="50" aria-describedby="split-bands">
+              <output id="late-value" for="late-fraction">50%</output>
+              <span id="split-bands" class="sr-only"></span>
+            </div>
+            <div class="control" id="fixed-control" hidden>
+              <span>Gaussian shifts</span> <span id="fixed-effects"></span>
+            </div>
+            <div class="control" id="target-control">
+              <label for="target">BH target</label>
+              <input id="target" type="range" min="1" max="20" step="1" value="5" aria-describedby="target-note">
+              <output id="target-value" for="target">5%</output>
+              <span id="target-note" class="sr-only"></span>
+            </div>
+          </div>
+        </details>
       </div>
       <canvas id="chart" role="img" aria-label="False discovery rates under the selected signal model" aria-describedby="chart-note">
         All plotted values are available in the chart data table below.
@@ -76,7 +83,7 @@
         At <span id="current-setting">band 4</span>, the false share averages <span id="pfdr">—</span> among nonempty lists and <span id="fdr">—</span> across all screens, with lists from <span id="report">—</span> of screens, a true discovery in <span id="true-discovery">—</span> of screens, and only false discoveries in <span id="false-only-given-report">—</span> of nonempty lists.
       </p>
       <figcaption>
-        Figure 1. Expected false share by the parameter on the horizontal axis. In an empty screen the false share is zero for FDR. <span id="chart-note"></span> The computation is in <a href="core.js"><code>docs/core.js</code></a>.
+        Figure 1. <span id="chart-note"></span> The solid pFDR line averages nonempty lists. The dashed FDR line counts empty lists as zero. The computation is in <a href="core.js"><code>docs/core.js</code></a>.
       </figcaption>
     </figure>
 
@@ -124,7 +131,7 @@
     <p class="equation"><var>R</var> = max({<var>j</var> ∈ {1, …, <var>m</var>} ∶ <var>C</var><sub><var>j</var></sub> ≥ <var>j</var>} ∪ {0}).</p>
     <p>If <var>R</var> is positive, <var>C</var><sub><var>R</var></sub> equals <var>R</var>, since any higher count would force a later crossing. The number of false discoveries <var>V</var> is the null count at that threshold. An ascending scan can stop at its first crossing to detect a list. The counts of true and false discoveries depend on the largest crossing rank.</p>
     <p class="equation">FDR = E[<var>V</var>/max(<var>R</var>, 1)] = <var>q</var><var>m</var><sub>0</sub>/<var>m</var> = Pr(<var>R</var> &gt; 0) × pFDR.</p>
-    <p>The middle equality holds with independent p-values and uniform true-null p-values. The conditional mean pFDR is E[<var>V</var>/<var>R</var> | <var>R</var> &gt; 0]. The list probability is Pr(<var>R</var> &gt; 0), the chance of any true discovery is Pr(<var>R</var> &gt; <var>V</var>) and the chance of an entirely false list among returned lists is Pr(<var>R</var> = <var>V</var> &gt; 0)/Pr(<var>R</var> &gt; 0).</p>
+    <p>The middle equality holds when each true-null p-value is uniform and independent of the whole vector of other p-values, including the alternatives. The conditional mean pFDR is E[<var>V</var>/<var>R</var> | <var>R</var> &gt; 0]. The list probability is Pr(<var>R</var> &gt; 0), the chance of any true discovery is Pr(<var>R</var> &gt; <var>V</var>) and the chance of an entirely false list among returned lists is Pr(<var>R</var> = <var>V</var> &gt; 0)/Pr(<var>R</var> &gt; 0).</p>
 
     <h3>Finite-sample calculation</h3>
     <p>Group independent p-values by their CDF <var>F</var><sub><var>g</var></sub> and keep the null group separate. Denote the size of group <var>g</var> by <var>n</var><sub><var>g</var></sub> and its count below threshold <var>t</var><sub><var>j</var></sub> by <var>A</var><sub><var>g</var></sub>(<var>j</var>). Start at the highest threshold. These counts are independent with <var>A</var><sub><var>g</var></sub>(<var>m</var>) ∼ Bin(<var>n</var><sub><var>g</var></sub>, <var>F</var><sub><var>g</var></sub>(<var>t</var><sub><var>m</var></sub>)).</p>
@@ -140,7 +147,7 @@
     <p>The fixed-effects model uses one-sided Gaussian tests with shifts <var>δ</var> of 1, 2 and 3 standard errors for the signals. Their p-value CDF is <var>F</var><sub><var>δ</var></sub>(<var>t</var>) = Φ(Φ<sup>−1</sup>(<var>t</var>) + <var>δ</var>). The effects and their distributions stay fixed when <var>q</var> changes.</p>
 
     <h2 id="validation">Validation</h2>
-    <p>The independent terminal-rank reference uses rational arithmetic. For the fixed-effects benchmark, it starts from independently evaluated double-precision Gaussian CDF values and represents them as rationals. The browser calculation was compared against 1,822 joint cells in 58 cases. The greatest absolute joint-cell difference was 2 × 10<sup>−15</sup>. Across simulations of 100,000 labeled screens per case, the greatest standardized difference was 2.981 Monte Carlo standard errors.</p>
+    <p>The independent terminal-rank reference uses rational arithmetic. For the fixed-effects benchmark, it starts from independently evaluated double-precision Gaussian CDF values and represents them as rationals. The browser calculation was compared against 1,998 joint cells in 60 cases. The greatest absolute joint-cell difference was 2 × 10<sup>−15</sup>. Across the independent simulations of 100,000 labeled screens per case, the greatest standardized difference was 2.981 Monte Carlo standard errors.</p>
     <div class="table-scroll" tabindex="0" role="region" aria-label="Numerical validation comparison">
       <table>
         <caption>Selected probability comparisons at the 5% target. Values are rounded for display. The absolute differences use the unrounded results in <code>validation/comparison.csv</code>.</caption>
@@ -149,12 +156,14 @@
         </thead>
         <tbody>
           <tr><th scope="row">Band 4 pFDR</th><td>0.2701338673</td><td>0.2701338673</td><td>5.55 × 10<sup>−17</sup></td></tr>
-          <tr><th scope="row">Band 5 pFDR</th><td>0.7868930310</td><td>0.7868930310</td><td>2.22 × 10<sup>−16</sup></td></tr>
-          <tr><th scope="row">Band 12 Pr(<var>R</var> &gt; <var>V</var>)</th><td>8.6386604 × 10<sup>−10</sup></td><td>8.6386604 × 10<sup>−10</sup></td><td>2.38 × 10<sup>−24</sup></td></tr>
-          <tr><th scope="row">Fixed effects pFDR</th><td>0.0644960996</td><td>0.0644960996</td><td>1.39 × 10<sup>−17</sup></td></tr>
+          <tr><th scope="row">Band 5 pFDR</th><td>0.7868930310</td><td>0.7868930310</td><td>1.11 × 10<sup>−16</sup></td></tr>
+          <tr><th scope="row">Band 12 Pr(<var>R</var> &gt; <var>V</var>)</th><td>8.6386604 × 10<sup>−10</sup></td><td>8.6386604 × 10<sup>−10</sup></td><td>6.20 × 10<sup>−25</sup></td></tr>
+          <tr><th scope="row">Fixed effects pFDR</th><td>0.0644960996</td><td>0.0644960996</td><td>0</td></tr>
         </tbody>
       </table>
     </div>
+
+    <p>The repository's <code>validation/results.md</code> also compares continuous effect profiles at a fixed target and reports the simulated review workload under shared Gaussian noise. The rare-event table separates a zero-hit simulation bound from the much smaller exact probability.</p>
 
     <h2 id="limitations">Limitations</h2>
     <p>The screen assumes independent tests, calibrated uniform null p-values and known truth labels. The clustered and split-band models deliberately position the signals relative to the rejection cutoffs. The fixed-effects benchmark uses synthetic Gaussian shifts. Test statistics with shared traffic or outcomes can be dependent, and their discovery probabilities require a model for that dependence. The review frequencies describe repeated screens at fixed design inputs.</p>

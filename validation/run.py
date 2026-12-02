@@ -12,7 +12,7 @@ from typing import Optional, Tuple
 
 from figure import draw_sensitivity
 from reference import band_cdf, gaussian_cdf, split_cdf, summarize, terminal_law
-from simulate import gaussian_draws, simulate, uniform_band_draws
+from simulate import gaussian_draws, shared_factor_gaussian_draws, simulate, uniform_band_draws
 
 
 OUTPUT = Path(__file__).resolve().parent
@@ -35,7 +35,7 @@ class Scenario:
     q: Q = DEFAULT_Q
     band: Optional[int] = None
     early_fraction: Optional[Q] = None
-    effects: Tuple[int, ...] = ()
+    effects: Tuple[float, ...] = ()
 
     @property
     def signals(self) -> int:
@@ -71,6 +71,10 @@ def grid() -> dict:
         "fixed_gaussian": [
             Scenario(f"gaussian-q-{float(q):g}", "gaussian", q=q, effects=EFFECTS)
             for q in (Q(1, 200), Q(1, 100), Q(1, 40), DEFAULT_Q, Q(3, 40), Q(1, 10), Q(3, 20), Q(1, 5))
+        ],
+        "fixed_q_effects": [
+            Scenario("gaussian-weak", "gaussian", effects=(0.5, 1, 1.5)),
+            Scenario("gaussian-equal-mean", "gaussian", effects=(2, 2, 2)),
         ],
         "small_q": [
             Scenario(f"small-q-band-{band}", "moving", q=SMALL_Q, band=band) for band in (3, 4, 5, 12)
@@ -209,10 +213,23 @@ def compare_engine(cases: list, laws: dict, summaries: dict) -> Tuple[dict, list
     }, rows
 
 
-def simulation_checks(cases: list, summaries: dict) -> Tuple[dict, list]:
+def compare_simulation_metric(estimate: dict, exact: float) -> dict:
+    observed, mcse = estimate["estimate"], estimate["mcse"]
+    error = abs(observed - exact) if observed is not None else None
+    return {
+        **estimate,
+        "reference": exact,
+        "absolute_error": error,
+        "error_in_mcse": error / mcse if mcse else None,
+    }
+
+
+def simulation_checks(cases: list, summaries: dict) -> dict:
     lookup = {case.id: case for case in cases}
-    names = ("band-3", "band-4", "band-5", "split-4-early-0.5", "gaussian-q-0.01", "gaussian-q-0.05")
-    rows = []
+    names = (
+        "band-3", "band-4", "band-5", "split-4-early-0.5", "gaussian-q-0.01", "gaussian-q-0.05",
+        "split-5-early-0.5", "band-12",
+    )
     greatest_gap_se = 0.0
     records = []
     for seed, name in enumerate(names, 6_021_201):
@@ -229,18 +246,44 @@ def simulation_checks(cases: list, summaries: dict) -> Tuple[dict, list]:
                 return uniform_band_draws(rng, M, float(case.q), case.signals, case.band, early)
 
         simulation = simulate(draw_screen, float(case.q), M - case.signals, SIMULATION_REPETITIONS, seed)
-        for estimate in simulation["estimates"]:
-            exact = float(summaries[name][estimate["metric"]])
-            error = abs(estimate["estimate"] - exact)
-            mcse = estimate["mcse"]
-            gap_se = error / mcse if mcse else 0.0
-            if error > max(SIMULATION_MAX_SE * mcse, 2e-15):
-                raise ArithmeticError(f"Simulation of {name} disagreed on {estimate['metric']}")
-            greatest_gap_se = max(greatest_gap_se, gap_se)
-            estimate.update(reference=exact, absolute_error=error, error_in_mcse=gap_se)
-            rows.append((name, seed, SIMULATION_REPETITIONS, estimate["effective_repetitions"], estimate["metric"], exact, estimate["estimate"], mcse, gap_se))
+        compared = [
+            compare_simulation_metric(row, float(summaries[name][row["metric"]]))
+            for row in simulation["estimates"]
+        ]
+        for row in compared:
+            gap_se = row["error_in_mcse"]
+            bound = row["zero_event_upper_95"]
+            if gap_se is not None:
+                if gap_se > SIMULATION_MAX_SE and row["absolute_error"] > 2e-15:
+                    raise ArithmeticError(f"Simulation of {name} disagreed on {row['metric']}")
+                greatest_gap_se = max(greatest_gap_se, gap_se)
+            if bound is not None and row["reference"] > bound:
+                raise ArithmeticError(f"Reference exceeds the zero-event bound for {name} {row['metric']}")
+        simulation["estimates"] = compared
         records.append({"id": name, **simulation})
-    return {"cases": records, "maximum_error_in_mcse": greatest_gap_se, "tolerance_in_mcse": SIMULATION_MAX_SE}, rows
+    return {"cases": records, "maximum_error_in_mcse": greatest_gap_se, "tolerance_in_mcse": SIMULATION_MAX_SE}
+
+
+def dependence_checks(summaries: dict) -> dict:
+    effects = (0,) * (M - SIGNALS) + EFFECTS
+    seed = 6_021_301
+    capacity = 500
+    records = []
+    # Use the same draws at every setting to make the target comparison paired.
+    for rho in (0.0, 0.25, 0.5):
+        for q in (0.01, 0.05):
+            def draw_screen(rng):
+                return shared_factor_gaussian_draws(rng, effects, rho)
+
+            record = simulate(draw_screen, q, M - SIGNALS, SIMULATION_REPETITIONS, seed)
+            if rho == 0:
+                exact = summaries[f"gaussian-q-{q:g}"]
+                compared = [compare_simulation_metric(row, float(exact[row["metric"]])) for row in record["estimates"]]
+                if any(row["error_in_mcse"] is not None and row["error_in_mcse"] > SIMULATION_MAX_SE for row in compared):
+                    raise ArithmeticError(f"Independent shared-factor control disagreed at q={q:g}")
+                record["estimates"] = compared
+            records.append({"id": f"shared-rho-{rho:g}-q-{q:g}", "rho": rho, "q": q, **record})
+    return {"effects": list(EFFECTS), "review_capacity_per_1000": capacity, "cases": records}
 
 
 def write_csv(filename: str, header: tuple, rows: list) -> None:
@@ -282,9 +325,50 @@ def write_tables(results: dict) -> None:
     for row in results["fixed_gaussian"]:
         lines.append(f"| {row['q']:.1%} | {review_row(row)}")
 
+    lines.extend([
+        "", "## Gaussian effect sensitivity at a fixed target", "",
+        f"For the same {M} tests and a BH target of {float(DEFAULT_Q):.0%}, the signals have the standardized effects below. The triples (2, 2, 2) and (1, 2, 3) compare different effect spreads with the same mean.",
+        "", f"| Signal effects | {header}", f"| --- | {rule}",
+    ])
+    for row in results["fixed_q_effects"]:
+        effects = ", ".join(f"{effect:g}" for effect in row["effects"])
+        lines.append(f"| {effects} | {review_row(row)}")
+
+    dependence = results["shared_factor"]
+    capacity = dependence["review_capacity_per_1000"]
+    lines.extend([
+        "", "## Shared-factor dependence and review capacity", "",
+        "Each screen uses Gaussian scores `Z_i = effect_i + sqrt(rho) * W + sqrt(1 - rho) * e_i` with independent standard-normal `W` and `e_i`. The scores have fixed marginal variances and effects, with pairwise correlation rho. The one-sided null p-values retain uniform marginals. The same random draws are used at every setting. The independent setting is also compared with the exact law.",
+        "",
+        f"Each cell uses {SIMULATION_REPETITIONS:,} simulated screens. Values in parentheses are Monte Carlo standard errors on the displayed scale. The illustrative capacity of {capacity} lists per 1,000 screens is compared with each estimated mean workload. The results describe this shared-factor model and the listed targets.",
+        "",
+        "| Correlation | BH target | Lists per 1,000 | With true per 1,000 | All false per 1,000 | FDR | pFDR | Mean capacity |",
+        "| ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
+    ])
+    for case in dependence["cases"]:
+        metrics = {row["metric"]: row for row in case["estimates"]}
+        workload = metrics["reportProbability"]["estimate"] * 1000
+        cells = []
+        for name in ("reportProbability", "trueDiscoveryProbability", "falseOnlyProbability", "fdr", "pfdr"):
+            row = metrics[name]
+            if name in ("fdr", "pfdr"):
+                cells.append(f"{row['estimate']:.2%} ({100 * row['mcse']:.2f} pp)")
+            else:
+                cells.append(f"{1000 * row['estimate']:.1f} ({1000 * row['mcse']:.2f})")
+        usage = "Within" if workload <= capacity else "Over"
+        lines.append(f"| {case['rho']:.2f} | {case['q']:.0%} | {' | '.join(cells)} | {usage} |")
+
     numerical = results["crosscheck"]
     rare = numerical["band_12_true"]
     algebra = results["reference_checks"]
+    rare_case = next(case for case in results["simulation"]["cases"] if case["id"] == "band-12")
+    rare_outcome = next(row for row in rare_case["estimates"] if row["metric"] == "trueDiscoveryProbability")
+    rare_draws = rare_outcome["effective_repetitions"]
+    rare_hits = round(rare_outcome["estimate"] * rare_draws)
+    rare_note = f"The band-12 true-discovery simulation observed {rare_hits:,} hits in {rare_draws:,} draws."
+    if rare_outcome["zero_event_upper_95"] is not None:
+        rare_note += f" The exact one-sided 95% upper bound is {rare_outcome['zero_event_upper_95']:.4g}."
+    rare_note += f" At the exact probability, the expected hit count is {rare['reference'] * rare_draws:.4g}. The joint-law comparison supplies the useful precision at this tail."
     lines.extend([
         "", "## Exact and numerical checks", "",
         f"- Joint-mass comparison across {numerical['cases']} cases and {numerical['joint_cells']} cells gave a maximum absolute difference of {numerical['max_joint_absolute_error']:.3g}. The maximum absolute difference across summary metrics was {numerical['max_summary_absolute_error']:.3g}.",
@@ -294,7 +378,8 @@ def write_tables(results: dict) -> None:
         f"- An observed rank witness crosses first at rank {numerical['first_vs_last']['first_crossing']} and has BH rejection rank {numerical['first_vs_last']['bh_rank']}.",
         "", "## Monte Carlo checks", "",
         f"Each case draws {SIMULATION_REPETITIONS:,} independent labeled screens. The largest standardized difference across checked metrics was {results['simulation']['maximum_error_in_mcse']:.3f} Monte Carlo standard errors.",
-        "The conditional estimates use only nonempty lists. Their standard errors use the sample variance and the number of nonempty lists.",
+        "The conditional estimates use only nonempty lists. With zero eligible draws the estimate and standard error are undefined. With one eligible draw the estimate is available and the standard error is undefined. A standardized difference requires a positive standard error.",
+        rare_note,
         "", "[Sensitivity figure](sensitivity.svg) · [Numerical comparisons](comparison.csv) · [Monte Carlo estimates and errors](simulation.csv) · [Machine-readable results](key-results.json)", "",
     ])
     (OUTPUT / "results.md").write_text("\n".join(lines), encoding="utf-8")
@@ -307,7 +392,8 @@ def main() -> None:
     summaries = {name: summarize(law) for name, law in laws.items()}
     algebra = reference_checks(cases, laws, summaries)
     numerical, comparison_rows = compare_engine(cases, laws, summaries)
-    simulation, simulation_rows = simulation_checks(cases, summaries)
+    simulation = simulation_checks(cases, summaries)
+    shared_factor = dependence_checks(summaries)
     result = {
         "setup": {"m": M, "signals": SIGNALS, "q": float(DEFAULT_Q), "effects": list(EFFECTS)},
         **{name: [human_row(case, summaries[case.id]) for case in group] for name, group in cases_by_group.items()},
@@ -317,17 +403,27 @@ def main() -> None:
             "homogeneous_gap": float(summaries["band-5"]["pfdr"] - summaries["band-4"]["pfdr"]),
             "adjacent_gap": float(summaries["split-5-early-0.5"]["pfdr"] - summaries["split-4-early-0.5"]["pfdr"]),
         },
-        "reference_checks": algebra, "crosscheck": numerical, "simulation": simulation,
+        "reference_checks": algebra, "crosscheck": numerical, "simulation": simulation, "shared_factor": shared_factor,
     }
+    result["fixed_q_effects"].append(next(row for row in result["fixed_gaussian"] if row["q"] == float(DEFAULT_Q)))
+    simulation_rows = [
+        (
+            case["id"], case["seed"], case["repetitions"], row["effective_repetitions"], row["metric"],
+            row.get("reference"), row["estimate"], row["mcse"], row.get("error_in_mcse"), row["zero_event_upper_95"],
+        )
+        for case in simulation["cases"] + shared_factor["cases"]
+        for row in case["estimates"]
+    ]
     (OUTPUT / "key-results.json").write_text(json.dumps(result, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     write_csv("comparison.csv", ("scenario", "comparison", "quantity", "reference", "browser_kernel", "absolute_error"), comparison_rows)
-    write_csv("simulation.csv", ("scenario", "seed", "repetitions", "effective_repetitions", "metric", "reference", "estimate", "mcse", "error_in_mcse"), simulation_rows)
+    write_csv("simulation.csv", ("scenario", "seed", "repetitions", "effective_repetitions", "metric", "reference", "estimate", "mcse", "error_in_mcse", "zero_event_upper_95"), simulation_rows)
     write_tables(result)
     draw_sensitivity(result, OUTPUT / "sensitivity.svg")
     print(f"Compared {numerical['cases']} cases and {numerical['joint_cells']} joint cells across implementations.")
     print(f"Maximum absolute joint error {numerical['max_joint_absolute_error']:.3g}; summary error {numerical['max_summary_absolute_error']:.3g}.")
     print(f"Verified {algebra['adjacent_mixture_cases']} exact adjacent-band identities and {algebra['shifted_threshold_cases']} shifted-threshold checks.")
     print(f"Monte Carlo checks passed on {len(simulation['cases'])} seeded cases of {SIMULATION_REPETITIONS:,} screens. Max error {simulation['maximum_error_in_mcse']:.3f} MCSE.")
+    print(f"Simulated {len(shared_factor['cases'])} shared-factor settings, including two independent controls.")
 
 
 if __name__ == "__main__":

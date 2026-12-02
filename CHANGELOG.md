@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Preserve the inclusive final BH cutoff and small Gaussian survival probabilities.
+- Distinguish near-certainty from certainty and independent band assignment from fixed allocation in the article.
+- Handle sparse Monte Carlo denominators and report a one-sided bound for zero hits.
+- Add fixed-target effect profiles and shared-factor workload sensitivity to the validation.
+- Document and script the local OrdStat reference build.
+
 ## 0.1.0
 
 - Add a static explorer for Benjamini–Hochberg screening with moving, split, and fixed-effect models.

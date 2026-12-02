@@ -26,7 +26,7 @@ $$
 
 The two kinds of nonempty lists partition the queue, so $P_{\mathrm{list}}=P_{\mathrm{true}}+P_{\mathrm{false}}$. The chance a reported list is entirely false equals $P_{\mathrm{false}}/P_{\mathrm{list}}$. The average false share of such a list is $\operatorname{pFDR}=E[V/R\mid R>0]$. The two conditional quantities differ whenever partially false lists have positive probability. Averaging over empty lists as well gives $\operatorname{FDR}=E[\operatorname{FDP}]=P_{\mathrm{list}}\operatorname{pFDR}$. The conditional quantities are undefined if $P_{\mathrm{list}}=0$. [A Direct Approach to False Discovery Rates](https://genomics.princeton.edu/storeylab/papers/directfdr.pdf)
 
-For a true null $i$, let $R_i^0$ be the BH rejection count after replacing $p_i$ by zero and keeping all other $p$-values fixed. If $i$ is rejected in the original screen, this replacement preserves the largest crossing because $p_i$ was already counted at every threshold $t_j$ for $j\ge R$. Conversely, if $p_i\le t_{R_i^0}$, that crossing persists in the original screen, and monotonicity gives $R=R_i^0$. Independence and null uniformity therefore give
+For a true null $i$, let $R_i^0$ be the BH rejection count after replacing $p_i$ by zero and keeping all other $p$-values fixed. If $i$ is rejected in the original screen, this replacement preserves the largest crossing because $p_i$ was already counted at every threshold $t_j$ for $j\ge R$. Conversely, if $p_i\le t_{R_i^0}$, that crossing persists in the original screen, and monotonicity gives $R=R_i^0$. The count $R_i^0$ depends only on the remaining vector. Since $p_i$ is uniform and independent of that vector, including the alternatives,
 
 $$
 \operatorname{FDR}
@@ -46,6 +46,8 @@ Group the $p$-values by their CDF, keeping the null group distinct. Use $n_g$ fo
 To justify the transition, first condition on the identities of the observations below $t_j$. The higher-threshold history says nothing about the positions of those observations inside $[0,t_j]$. They remain independent draws from their CDFs truncated there. Within identical groups the binomial thinning probabilities depend on the active counts alone. Marginalizing over identities gives the displayed transition.
 
 The engine sums nonnegative joint masses for the review components, including rare true discoveries, and reports floating-point results. The number of possible count states is bounded by $\prod_g(n_g+1)$, which motivates grouping identical alternatives and limiting the interface to small screens. Direct sums avoid recovering rare probabilities from differences of large, almost equal totals.
+
+The Gaussian calculation carries both the CDF and its survival function, so a rounded CDF near one can still supply a small upper tail. The descending recursion conditions on scaled masses before rounding the returned absolute probabilities back to binary64. This keeps pFDR available at targets where an individual absolute mass can round to zero. For deterministic bands at subnormal thresholds, the ascending diagnostic uses the probability of crossing with zero or one low null. The omitted contribution is of order $q^2$, below the scale of the representable absolute probabilities in that branch.
 
 The original ascending first-crossing calculation remains a separate check for deterministic bands. At rank $j$, a surviving path with $c$ nulls below $t_{j-1}$ acquires $\operatorname{Bin}(m_0-c,(t_j-t_{j-1})/(1-t_{j-1}))$ new nulls. Add the deterministic number of signals whose bands have entered, and absorb on any crossing. This computes $P_{\mathrm{list}}$. A path's first crossing in this ascending scan can differ from its terminal rejection rank.
 
@@ -141,3 +143,18 @@ $$
 A signal below the first cutoff guarantees a list, so $P_{\mathrm{list}}\ge F_\delta(q/m)$. The FDR identity then gives $\operatorname{pFDR}\le (m_0/m)q/F_\delta(q/m)\to0$. This limit holds for the fixed Gaussian effects used in the benchmark.
 
 The project computes design-level operating characteristics given known truth labels and modeled null and alternative distributions. The synthetic benchmark represents standardized, independent tests. Applied screens can have shared observations, dependent statistics, estimated effects, and decisions that depend on effect size or consequence. A calibrated per-list assessment for any such screen needs its own model and validation.
+
+## Fixed-target and dependence sensitivity
+
+The fixed-target calculation holds the BH target and null configuration constant while replacing the alternative CDFs by continuous Gaussian profiles. The two profiles $(2,2,2)$ and $(1,2,3)$ have the same mean shift. Their differing probabilities of a nonempty list illustrate how effect heterogeneity can change the conditional false discovery rate while the independent-null FDR equality continues to hold. [Exact fixed-target comparison](../validation/results.md#gaussian-effect-sensitivity-at-a-fixed-target)
+
+To isolate one source of dependence, simulate
+
+$$
+Z_i=\delta_i+\sqrt{\rho}\,W+\sqrt{1-\rho}\,\varepsilon_i,
+\qquad p_i=1-\Phi(Z_i),
+$$
+
+with $W,\varepsilon_1,\ldots,\varepsilon_m$ mutually independent standard normal variables. Every score retains unit marginal variance, and distinct scores have correlation $\rho$. The null $p$-values remain marginally uniform. Conditional on $W$, their distribution changes with the shared shift. The simulation applies BH directly and estimates FDR over all screens and pFDR over the nonempty ones. At $\rho=0$, the independent exact distribution checks the simulation.
+
+For a workload constraint on the expected number of lists per screen, compare $\Pr(R>0)$ at the two prespecified targets under each correlation setting. This uses a mean capacity criterion and leaves day-to-day variability outside the criterion. The result depends on the common Gaussian factor and the specified effects. Other forms of shared noise need a separate analysis. [Shared-factor workload table](../validation/results.md#shared-factor-dependence-and-review-capacity)

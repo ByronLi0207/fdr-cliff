@@ -24,25 +24,28 @@
   const models = {
     moving: {
       control: 'band',
+      controlGroup: 'band-control',
       axis: 'Signal p-value band',
       heading: 'Signal band',
-      note: 'Each band ends at a BH cutoff. Changing the target moves the cutoffs and the signals’ p-values together.',
+      note: 'Average false share (%) as the true signals move together between p-value bands. Changing the BH target moves both the cutoffs and these bands.',
       setting: value => `Band ${value}`,
       tick: value => String(value),
     },
     split: {
       control: 'late-fraction',
+      controlGroup: 'split-control',
       axis: 'Chance a signal lands in the later band',
       heading: 'Chance of later band',
-      note: 'The endpoint cases put every signal in one band. Intermediate probabilities spread the signals across both bands.',
+      note: 'Average false share (%) against the chance (%) that each signal independently lands in the later band. At either endpoint every signal lands in the same band.',
       setting: value => `${value}% late`,
       tick: value => `${value}%`,
     },
     fixed: {
       control: 'target',
+      controlGroup: 'target-control',
       axis: 'BH target',
       heading: 'BH target',
-      note: 'The effect sizes stay fixed along this curve. The FDR line rises with the BH target at a fixed null fraction.',
+      note: 'Average false share (%) across BH targets (%). The three Gaussian effect sizes stay fixed at every target.',
       setting: value => `${value}% target`,
       tick: value => `${value}%`,
     },
@@ -62,12 +65,19 @@
     return numberFormats.get(digits).format(value);
   }
 
-  function percent(probability, digits = 2) {
+  function percent(probability, digits = 2, belowOne = false) {
     if (probability === null) return '—';
     const value = Math.min(1, Math.max(0, probability)) * 100;
     const text = formatNumber(value, digits);
-    const nearlyCertain = text === '100' && value < 100 - 1e-10;
+    if (text === '100' && belowOne) return '<100%';
+    const nearlyCertain = text === '100' && probability < 1;
     return `${nearlyCertain ? '≈' : ''}${text}%`;
+  }
+
+  function metricPercent(point, key, digits) {
+    // True discoveries make both conditional false shares strictly less than one.
+    const conditionalFalseShare = key === 'pfdr' || key === 'falseOnlyGivenReport';
+    return percent(point[key], digits, conditionalFalseShare && point.trueDiscoveryProbability > 0);
   }
 
   function groupedLaw(signals, q, cdf) {
@@ -128,17 +138,24 @@
   function figureTitle({mode, points, comparisons, band}) {
     const at = value => points.find(point => point.value === value);
     if (mode === 'split') {
-      return `An even split across bands ${band} and ${band + 1} gives a pFDR of ${percent(at(50).pfdr)}.`;
+      return `When each signal independently has a 50% chance of entering band ${band + 1} instead of band ${band}, pFDR is ${metricPercent(at(50), 'pfdr')}.`;
     }
     if (mode === 'fixed') {
-      return `With fixed effects, raising the target from 1% to 5% raises pFDR from ${percent(at(1).pfdr)} to ${percent(at(5).pfdr)}.`;
+      return `With fixed effects, raising the target from 1% to 5% raises pFDR from ${metricPercent(at(1), 'pfdr')} to ${metricPercent(at(5), 'pfdr')}.`;
     }
     const [earlier, later] = comparisons;
-    return `Moving the signals from band ${earlier} to band ${later} raises pFDR from ${percent(at(earlier).pfdr)} to ${percent(at(later).pfdr)}.`;
+    return `pFDR rises from ${metricPercent(at(earlier), 'pfdr')} to ${metricPercent(at(later), 'pfdr')} between bands ${earlier} and ${later}.`;
   }
 
   function updateControls(mode, state) {
     const selectedModel = models[mode];
+    const primary = byId('primary-control');
+    const previousControl = primary.firstElementChild;
+    const nextControl = byId(selectedModel.controlGroup);
+    if (previousControl !== nextControl) {
+      if (previousControl) byId('settings-controls').append(previousControl);
+      primary.append(nextControl);
+    }
     const {band} = state;
     const late = Number(byId('late-fraction').value);
     const increment = state.target / (100 * m);
@@ -162,8 +179,8 @@
     byId('late-fraction').setAttribute('aria-valuetext', `${late} percent`);
     setText('plot-title', figureTitle(activeView));
     setText('plot-subtitle', mode === 'fixed' ?
-      `Exact probabilities for ${m} independent tests with ${fixedEffects.length} fixed Gaussian effects.` :
-      `Exact probabilities for ${m} independent tests with ${state.signals} ${state.signals === 1 ? 'signal' : 'signals'} at a ${state.target}% BH target.`);
+      `${m} independent tests · ${fixedEffects.length} fixed Gaussian effects` :
+      `${m} independent tests · ${state.signals} ${state.signals === 1 ? 'signal' : 'signals'} · ${state.target}% BH target`);
     const bandNote = mode === 'moving' ? ` ${interval}` : mode === 'split' ? ` The current pair is bands ${band} and ${band + 1}.` : '';
     setText('chart-note', selectedModel.note + bandNote);
     const [title, detail] = mechanism(mode, state);
@@ -173,17 +190,16 @@
 
   function updateMetrics(selected) {
     const fields = [
-      ['pfdr', selected.pfdr, 2],
-      ['fdr', selected.fdr, 3],
-      ['report', selected.reportProbability, 2],
-      ['true-discovery', selected.trueDiscoveryProbability, 2],
-      ['false-only-given-report', selected.falseOnlyGivenReport, 2],
+      ['pfdr', 'pfdr', 2],
+      ['fdr', 'fdr', 3],
+      ['report', 'reportProbability', 2],
+      ['true-discovery', 'trueDiscoveryProbability', 2],
+      ['false-only-given-report', 'falseOnlyGivenReport', 2],
     ];
-    for (const [id, probability, digits] of fields) {
+    for (const [id, key, digits] of fields) {
       const element = byId(id);
-      const label = percent(probability, digits);
-      element.textContent = label;
-      element.dataset.probability = String(probability);
+      element.textContent = metricPercent(selected, key, digits);
+      element.dataset.probability = String(selected[key]);
     }
     const {mode, model} = activeView;
     const setting = mode === 'split' ? `a ${selected.value}% chance of the later band` :
@@ -221,7 +237,7 @@
     setText('comparison-setting', model.heading);
     setText('series-setting', model.heading);
     const example = mode === 'moving' ? 'The two bands immediately after the signal count.' :
-      mode === 'split' ? `Bands ${band} and ${band + 1}, including both endpoints and an even chance of either band.` : 'A fixed-effects benchmark at three BH targets.';
+      mode === 'split' ? `Bands ${band} and ${band + 1}, with the later-band chance applied independently to each signal.` : 'A fixed-effects benchmark at three BH targets.';
     setText('comparison-note', `Expected counts per ${formatNumber(workloadSize, 0)} screens. ${example}`);
     const comparisonRows = comparisons.map(value => {
       const point = points.find(candidate => candidate.value === value);
@@ -237,8 +253,8 @@
       for (const key of ['reportProbability', 'trueDiscoveryProbability', 'falseOnlyProbability']) {
         appendCell(row, formatNumber(point[key] * workloadSize, 1), point[key], key === 'reportProbability' ? 'workload' : '');
       }
-      appendCell(row, percent(point.pfdr), point.pfdr);
-      appendCell(row, percent(point.falseOnlyGivenReport), point.falseOnlyGivenReport);
+      appendCell(row, metricPercent(point, 'pfdr'), point.pfdr);
+      appendCell(row, metricPercent(point, 'falseOnlyGivenReport'), point.falseOnlyGivenReport);
       return row;
     });
     byId('comparison-body').replaceChildren(...comparisonRows);
@@ -246,7 +262,7 @@
     const seriesRows = points.map(point => {
       const row = createRow(point, selected.value === point.value, model.setting);
       for (const key of ['pfdr', 'fdr', 'reportProbability', 'trueDiscoveryProbability', 'falseOnlyGivenReport']) {
-        appendCell(row, percent(point[key], key === 'fdr' ? 3 : 2), point[key]);
+        appendCell(row, metricPercent(point, key, key === 'fdr' ? 3 : 2), point[key]);
       }
       return row;
     });
@@ -338,7 +354,7 @@
     ctx.beginPath();
     ctx.arc(selectedX, selectedY, 4, 0, 2 * Math.PI);
     ctx.fill();
-    const label = percent(selected.pfdr, 1);
+    const label = metricPercent(selected, 'pfdr', 1);
     const labelHalfWidth = ctx.measureText(label).width / 2;
     const labelX = Math.min(right - labelHalfWidth, Math.max(left + labelHalfWidth, selectedX));
     const labelY = selectedY < padding.top + 12 ? selectedY + 13 : selectedY - 12;
@@ -348,7 +364,7 @@
       const opposite = comparisons.findLast(value => value !== selected.value);
       const point = points.find(candidate => candidate.value === opposite);
       if (point && Math.abs(y(point.pfdr) - selectedY) > 35) {
-        ctx.fillText(percent(point.pfdr, 1), x(point.value), Math.max(13, y(point.pfdr) - 15));
+        ctx.fillText(metricPercent(point, 'pfdr', 1), x(point.value), Math.max(13, y(point.pfdr) - 15));
       }
     }
 
@@ -362,7 +378,7 @@
       ctx.fillText(narrow ? 'Both' : `pFDR = FDR`, direct, lower);
     } else {
       ctx.fillStyle = '#006699';
-      ctx.fillText(narrow ? 'pFDR' : `pFDR ${percent(end.pfdr, 1)}`, direct, Math.min(upper, lower - 13));
+      ctx.fillText(narrow ? 'pFDR' : `pFDR ${metricPercent(end, 'pfdr', 1)}`, direct, Math.min(upper, lower - 13));
       ctx.fillStyle = '#4d4d4d';
       ctx.fillText(narrow ? 'FDR' : `FDR ${percent(end.fdr, 3)}`, direct, lower);
     }

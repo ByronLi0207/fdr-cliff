@@ -52,17 +52,43 @@ The standardized effects stay fixed as the target varies.
 | 15.0% | 847.780 | 834.573 | 13.206 | 1.557771% | 15.481619% | 13.125000% |
 | 20.0% | 886.925 | 874.415 | 12.511 | 1.410568% | 19.731088% | 17.500000% |
 
+## Gaussian effect sensitivity at a fixed target
+
+For the same 24 tests and a BH target of 5%, the signals have the standardized effects below. The triples (2, 2, 2) and (1, 2, 3) compare different effect spreads with the same mean.
+
+| Signal effects | Reports per 1,000 | With true per 1,000 | All false per 1,000 | All false given a report | pFDR | FDR |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.5, 1, 1.5 | 164.840 | 129.504 | 35.336 | 21.436404% | 26.540965% | 4.375000% |
+| 2, 2, 2 | 514.804 | 497.832 | 16.972 | 3.296763% | 8.498382% | 4.375000% |
+| 1, 2, 3 | 678.336 | 667.775 | 10.561 | 1.556865% | 6.449610% | 4.375000% |
+
+## Shared-factor dependence and review capacity
+
+Each screen uses Gaussian scores `Z_i = effect_i + sqrt(rho) * W + sqrt(1 - rho) * e_i` with independent standard-normal `W` and `e_i`. The scores have fixed marginal variances and effects, with pairwise correlation rho. The one-sided null p-values retain uniform marginals. The same random draws are used at every setting. The independent setting is also compared with the exact law.
+
+Each cell uses 100,000 simulated screens. Values in parentheses are Monte Carlo standard errors on the displayed scale. The illustrative capacity of 500 lists per 1,000 screens is compared with each estimated mean workload. The results describe this shared-factor model and the listed targets.
+
+| Correlation | BH target | Lists per 1,000 | With true per 1,000 | All false per 1,000 | FDR | pFDR | Mean capacity |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| 0.00 | 1% | 437.4 (1.57) | 433.3 (1.57) | 4.1 (0.20) | 0.88% (0.03 pp) | 2.01% (0.06 pp) | Within |
+| 0.00 | 5% | 679.9 (1.48) | 669.1 (1.49) | 10.7 (0.33) | 4.38% (0.05 pp) | 6.45% (0.07 pp) | Over |
+| 0.25 | 1% | 418.6 (1.56) | 417.4 (1.56) | 1.2 (0.11) | 0.83% (0.02 pp) | 1.98% (0.05 pp) | Within |
+| 0.25 | 5% | 632.9 (1.52) | 630.6 (1.53) | 2.3 (0.15) | 4.02% (0.04 pp) | 6.35% (0.07 pp) | Over |
+| 0.50 | 1% | 396.8 (1.55) | 396.7 (1.55) | 0.2 (0.04) | 0.77% (0.02 pp) | 1.93% (0.05 pp) | Within |
+| 0.50 | 5% | 598.2 (1.55) | 598.0 (1.55) | 0.2 (0.04) | 3.58% (0.04 pp) | 5.99% (0.07 pp) | Over |
+
 ## Exact and numerical checks
 
-- Joint-mass comparison across 58 cases and 1822 cells gave a maximum absolute difference of 2e-15. The maximum absolute difference across summary metrics was 4.44e-15.
-- Band 12 true-signal selection probability was 8.6386603952569e-10 in the rational reference and 8.6386603952569e-10 in the browser kernel. Absolute difference was 2.38e-24. These are analytic calculations at fixed model inputs.
-- The exact FDR and report-composition identities held across 58 rational cases. The adjacent-band joint-law identity held across 20 mixed cases, including endpoint and small-target cases.
+- Joint-mass comparison across 60 cases and 1998 cells gave a maximum absolute difference of 2e-15. The maximum absolute difference across summary metrics was 4.44e-15.
+- Band 12 true-signal selection probability was 8.6386603952569e-10 in the rational reference and 8.6386603952569e-10 in the browser kernel. Absolute difference was 6.2e-25. These are analytic calculations at fixed model inputs.
+- The exact FDR and report-composition identities held across 60 rational cases. The adjacent-band joint-law identity held across 20 mixed cases, including endpoint and small-target cases.
 - The shifted-linear-threshold formula held exactly in 2 cases. At target 1e-08, the largest absolute difference from the corresponding limit was 6.25e-08.
 - An observed rank witness crosses first at rank 1 and has BH rejection rank 3.
 
 ## Monte Carlo checks
 
 Each case draws 100,000 independent labeled screens. The largest standardized difference across checked metrics was 2.981 Monte Carlo standard errors.
-The conditional estimates use only nonempty lists. Their standard errors use the sample variance and the number of nonempty lists.
+The conditional estimates use only nonempty lists. With zero eligible draws the estimate and standard error are undefined. With one eligible draw the estimate is available and the standard error is undefined. A standardized difference requires a positive standard error.
+The band-12 true-discovery simulation observed 0 hits in 100,000 draws. The exact one-sided 95% upper bound is 2.996e-05. At the exact probability, the expected hit count is 8.639e-05. The joint-law comparison supplies the useful precision at this tail.
 
 [Sensitivity figure](sensitivity.svg) · [Numerical comparisons](comparison.csv) · [Monte Carlo estimates and errors](simulation.csv) · [Machine-readable results](key-results.json)

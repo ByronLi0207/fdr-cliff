@@ -1,24 +1,33 @@
 """Generate labeled synthetic screens and apply BH directly to each draw."""
 
 from dataclasses import dataclass
-from math import erfc, sqrt
+from math import erfc, expm1, log, sqrt
 from random import Random
-from typing import Callable, Sequence, Tuple
+from typing import Callable, Sequence
 
 
 @dataclass
 class Moments:
-    total: float = 0.0
-    squares: float = 0.0
+    n: int = 0
+    mean: float = 0.0
+    sum_squared_deviations: float = 0.0
 
     def add(self, value: float) -> None:
-        self.total += value
-        self.squares += value * value
+        self.n += 1
+        delta = value - self.mean
+        self.mean += delta / self.n
+        self.sum_squared_deviations += delta * (value - self.mean)
 
-    def estimate(self, n: int) -> Tuple[float, float]:
-        mean = self.total / n
-        variance = max(0.0, self.squares - n * mean**2) / (n - 1)
-        return mean, sqrt(variance / n)
+    def estimate(self) -> dict:
+        n = self.n
+        # For a bounded outcome Y, E[Y] <= P(Y > 0). Zero positive outcomes
+        # give the one-sided exact binomial bound for P(Y > 0).
+        return {
+            "estimate": self.mean if n else None,
+            "mcse": sqrt(self.sum_squared_deviations / (n * (n - 1))) if n > 1 else None,
+            "zero_event_upper_95": -expm1(log(0.05) / n) if n and self.mean == 0 else None,
+            "effective_repetitions": n,
+        }
 
 
 def uniform_band_draws(
@@ -37,6 +46,15 @@ def gaussian_draws(rng: Random, effects: Sequence[float]) -> list:
     return [erfc(rng.gauss(effect, 1) / sqrt(2)) / 2 for effect in effects]
 
 
+def shared_factor_gaussian_draws(rng: Random, effects: Sequence[float], rho: float) -> list:
+    common = sqrt(rho) * rng.gauss(0, 1)
+    residual_scale = sqrt(1 - rho)
+    return [
+        erfc((effect + common + residual_scale * rng.gauss(0, 1)) / sqrt(2)) / 2
+        for effect in effects
+    ]
+
+
 def simulate(
     draw_screen: Callable[[Random], list], q: float, nulls: int, repetitions: int, seed: int
 ) -> dict:
@@ -46,10 +64,10 @@ def simulate(
     reports = 0
     for _ in range(repetitions):
         ordered = sorted((value, i) for i, value in enumerate(draw_screen(rng)))
-        width = q / len(ordered)
+        m = len(ordered)
         rank = 0
         for j, (value, _) in enumerate(ordered, 1):
-            if value <= width * j:
+            if value <= q * (j / m):
                 rank = j
         false = sum(i < nulls for _, i in ordered[:rank])
         fdp = false / rank if rank else 0
@@ -64,8 +82,7 @@ def simulate(
             conditional["pfdr"].add(fdp)
 
     rows = []
-    for moments, n in ((unconditional, repetitions), (conditional, reports)):
+    for moments in (unconditional, conditional):
         for metric, tally in moments.items():
-            estimate, mcse = tally.estimate(n)
-            rows.append({"metric": metric, "estimate": estimate, "mcse": mcse, "effective_repetitions": n})
+            rows.append({"metric": metric, **tally.estimate()})
     return {"seed": seed, "repetitions": repetitions, "reports": reports, "estimates": rows}

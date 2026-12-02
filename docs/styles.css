@@ -28,16 +28,28 @@ h3 { margin-top: 24px; }
 .plot-title { margin: 0 0 2px; font-weight: 650; }
 .plot-subtitle { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
 
-.controls {
+.control-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 5px 16px;
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+.primary-control { flex: 1 1 255px; min-width: 0; }
+.primary-control .control input[type='range'] { max-width: 300px; }
+.model-settings[open] { flex: 1 1 100%; }
+.model-settings .controls {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  row-gap: 5px;
+  margin: 6px 0 3px;
 }
 
 .control { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .control label { flex: 0 0 auto; min-width: 0; }
 .control input[type='range'] { flex: 1 1 120px; max-width: 180px; min-width: 38px; }
-.control output { min-width: 0; margin-left: 3px; }
+.control output { min-width: 0; margin-left: 3px; font-variant-numeric: tabular-nums; }
 .control select { max-width: 100%; }
 .control input:focus-visible { outline-offset: 0; }
 
@@ -74,12 +86,17 @@ details summary { color: var(--link); cursor: pointer; }
 details[open] .table-scroll { margin-top: 10px; }
 
 @media (max-width: 720px) {
-  .controls { grid-template-columns: 1fr; column-gap: 0; }
+  .model-settings .controls { grid-template-columns: 1fr; column-gap: 0; }
 }
 
 @media (max-width: 460px) {
-  .topbar div { column-gap: 12px; }
+  .topbar div { column-gap: 12px; padding-block: 6px; }
   .topbar .name { width: 100%; }
+  main { padding-top: 12px; }
+  main > p { margin-bottom: 12px; }
+  .byline { margin-bottom: 16px; }
+  figure.wide { margin-top: 16px; }
+  #chart { height: 255px; }
   .control { gap: 7px; }
   .control label { max-width: 58%; }
   .equation { padding-left: 0; }

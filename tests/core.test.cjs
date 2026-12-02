@@ -37,6 +37,12 @@ test("BH accepts p-values exactly on a critical threshold", () => {
   assert.deepEqual(bhOutcome([0, 0.5], 0), { rejections: 1, cutoff: 0 });
 });
 
+test("BH retains q exactly as the last cutoff for a tied screen", () => {
+  assert.deepEqual(bhOutcome(Array(11).fill(0.03), 0.03), {
+    rejections: 11, cutoff: 0.03,
+  });
+});
+
 test("null-only and true-signal reports contribute to different event probabilities", () => {
   // With one signal in band 3, two nulls below .3 admit all three tests.
   // One null below .1 and the other above .3 is a false-only report.
@@ -101,6 +107,22 @@ test("the rare true-signal mass is preserved below the scale of report roundoff"
   close(summary.falseOnlyProbability, 2e-20 / 3, 1e-33);
 });
 
+test("subnormal targets retain the conditional false share", () => {
+  const q = Number.MIN_VALUE;
+  const { joint, summary } = bhLaw({
+    m: 2, q, alternatives: [{ count: 1, cdf: bandCdf(2, 2) }],
+  });
+  assert.equal(jointMap(joint).get("2,1"), q);
+  assert.equal(summary.reportProbability, q);
+  assert.equal(summary.pfdr, 0.5);
+});
+
+test("ascending first crossing preserves a subnormal report probability", () => {
+  const q = Number.MIN_VALUE;
+  assert.equal(firstCrossingReportProbability({ m: 2, q, bands: [2] }), q);
+  assert.equal(firstCrossingReportProbability({ m: 2, q, bands: [1] }), 1);
+});
+
 test("the first crossing reproduces the independent band-boundary closed form", () => {
   const m = 24;
   const q = 0.05;
@@ -142,6 +164,33 @@ test("the fixed-effect one-sided Gaussian CDF agrees with independent normal eva
   close(gaussianCdf(1, 0.95, -2)[1], 0.3612399686876645);
   close(gaussianCdf(1, 1e-10, -5)[1], 3.256854136311238e-30, 2e-43);
   assert.equal(gaussianCdf(4, 1, 3)[4], 1);
+});
+
+test("Gaussian survival probabilities preserve false-only and empty lists", () => {
+  const q = 0.05;
+  const { joint, summary } = bhLaw({
+    m: 2, q, alternatives: [{ count: 1, cdf: gaussianCdf(2, q, 12) }],
+  });
+  // Independently evaluated Gaussian survival S(t): false-only = q/2*S(q).
+  // The empty probability is (1-q)*S(q/2) + q/2*S(q).
+  close(summary.falseOnlyProbability, 4.95724379118603e-27, 3e-40);
+  close(jointMap(joint).get("0,0"), 4.832716701858864e-24, 3e-37);
+});
+
+test("a Gaussian signal uses the first cutoff even below the smallest double", () => {
+  // Independent qnorm with log.p, then pnorm after adding the shift.
+  const cdf = gaussianCdf(2, Number.MIN_VALUE, 12);
+  close(cdf[1], 7.137118039420965e-155, 5e-167);
+});
+
+test("a zero-shift Gaussian cohort retains uniform thinning at a subnormal target", () => {
+  const q = Number.MIN_VALUE;
+  const { summary } = bhLaw({
+    m: 2, q, alternatives: [{ count: 1, cdf: gaussianCdf(2, q, 0) }],
+  });
+  assert.equal(summary.reportProbability, q);
+  assert.equal(summary.pfdr, 0.5);
+  assert.equal(summary.falseOnlyGivenReport, 0.5);
 });
 
 test("invalid model geometry and nonmonotone CDFs are rejected", () => {

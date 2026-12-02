@@ -21,11 +21,25 @@ For a candidate terminal rank $r$, choose the identities of the rejected observa
 
 The reference uses the [terminal-rank recurrence](../paper/method.md#independent-reference) to compute the remaining order-statistic probability. It subtracts disjoint later-rank events at every state in exact rational arithmetic. The browser walks thresholds downward and thins active counts by conditional binomials. The Gaussian probabilities in the reference are rational representations of independently computed, double-precision CDF grid values. The band calculations use rational inputs throughout. The shifted-threshold check uses [Lemma 4.2, Eq. 4.4 at zero rejections](https://projecteuclid.org/journals/annals-of-statistics/volume-30/issue-1/Multiple-hypotheses-testing-and-expected-number-of-type-I-errors/10.1214/aos/1015362191.pdf#page=12).
 
-The comparison sums probabilities of rare true-signal inclusion directly from the joint cells. It checks absolute and relative error for nonzero true-signal inclusion probabilities. The reference identities, including the adjacent-band mixture law, are tested as exact equalities. The simulation independently generates raw p-values or Gaussian scores and applies BH to the sorted p-values. Monte Carlo standard errors use the sample variance of the per-screen statistic and the number of screens in the relevant denominator. For conditional metrics that denominator is the observed number of nonempty reports.
+The comparison sums probabilities of rare true-signal inclusion directly from the joint cells. It checks absolute and relative error for nonzero true-signal inclusion probabilities. The reference identities, including the adjacent-band mixture law, are tested as exact equalities. The simulation generates raw p-values or Gaussian scores and applies BH to the sorted p-values. Monte Carlo standard errors use the sample variance and the number of observations in the relevant denominator. For conditional metrics the denominator is the observed number of nonempty reports. With zero eligible draws, the estimate and Monte Carlo standard error are unavailable. One draw supplies an estimate. A standard error requires at least two observations.
+
+A standardized error requires a positive Monte Carlo standard error. When every eligible observation of a bounded statistic $Y\in[0,1]$ is zero, the simulation reports the one-sided 95% binomial upper bound $1-0.05^{1/n}$ for $\Pr(Y>0)$, where $n$ is the number of eligible draws. This also bounds $E[Y]$ because $E[Y]\le\Pr(Y>0)$. The band-12 example illustrates why the exact law supplies the informative rare-event estimate. [Simulation estimates](simulation.csv)
+
+## Effect and dependence sensitivity
+
+The fixed-target scenarios change the independent Gaussian effect profile with the target held at 5%. The shared-factor scenarios reuse the same synthetic noise draws at two targets and several positive correlations. That simulation keeps the marginal effect and variance fixed and compares the mean workload with an illustrative capacity. Each reported Monte Carlo standard error is for one scenario at a time. [Sensitivity results](results.md#shared-factor-dependence-and-review-capacity)
 
 ## Optional package cross-check
 
-The supplemental [OrdStat check](check_ordstat.R) calls the upstream fixed-configuration FDP routine for the moving-band and split-band examples, including the rare band tail and the small target. It compares the entire joint law and sums reporting and true-discovery probabilities from their cells. Run `Rscript --vanilla validation/check_ordstat.R` with the pinned OrdStat source built in a project-local R library. The browser and standard-library reproduction have no R dependency. [Pinned upstream source](https://github.com/jvschroeder/OrdStat/tree/c1dc42db765b50906ce20e5584542f4efbf20306)
+The supplemental [OrdStat check](check_ordstat.R) compares the joint law and directly sums reporting and true-discovery probabilities. The [bootstrap](install_ordstat.sh) uses the pinned upstream source, versioned CRAN binaries and a project-local library. On arm64 macOS with R 4.5 and a C++ toolchain, run these commands from the project root.
+
+```sh
+sh validation/install_ordstat.sh
+R_LIBS_USER="$PWD/.ordstat/library" TMPDIR="$PWD/.ordstat/tmp" \
+  Rscript --vanilla validation/check_ordstat.R
+```
+
+On other platforms, build the pinned source against compatible releases of Rcpp, RcppParallel and RcppThread in a local library. For recent TBB headers, set `R_MAKEVARS_USER` to a local Makevars file with `CXX11FLAGS += -include tbb/enumerable_thread_specific.h` before installing. The ordinary build and browser have no R dependency. [Pinned upstream source](https://github.com/jvschroeder/OrdStat/tree/c1dc42db765b50906ce20e5584542f4efbf20306)
 
 ## Data and permission
 

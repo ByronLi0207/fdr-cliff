@@ -3,7 +3,12 @@
 (function defineEngine(root) {
   const MAX_TESTS = 256;
   const MAX_STATES = 262144;
+  const MIN_NORMAL = 2 ** -1022;
+  const MASS_SCALE = 2 ** 512;
+  const LOG_MASS_SCALE = Math.log(MASS_SCALE);
+  const RARE_TRANSITION = MIN_NORMAL * MASS_SCALE;
   const INV_SQRT_TWO_PI = 1 / Math.sqrt(2 * Math.PI);
+  const gaussianTails = new WeakMap();
 
   function validateTestCount(m) {
     if (!Number.isInteger(m) || m < 1 || m > MAX_TESTS) {
@@ -21,6 +26,10 @@
     if (!Number.isInteger(band) || band < 1 || band > m) {
       throw new RangeError(`The band index must be an integer from 1 to ${m}.`);
     }
+  }
+
+  function bhThreshold(q, rank, count) {
+    return q * (rank / count);
   }
 
   function bandCdf(m, band) {
@@ -43,7 +52,7 @@
   // P(Z > x) evaluated directly for x >= 0. Near zero, integrate the
   // power series of the Gaussian density. In the tail, use the Mills
   // ratio continued fraction (DLMF 7.9.1 after the normal rescaling).
-  function normalTail(x) {
+  function normalTail(x, scaled = false) {
     if (x < 1.5) {
       const scale = -x * x / 2;
       let term = x;
@@ -51,7 +60,7 @@
       for (let order = 1; ; order++) {
         term *= scale / order;
         const next = sum + term / (2 * order + 1);
-        if (sum === next) return 0.5 - INV_SQRT_TWO_PI * sum;
+        if (sum === next) return (0.5 - INV_SQRT_TWO_PI * sum) * (scaled ? MASS_SCALE : 1);
         sum = next;
       }
     }
@@ -59,19 +68,19 @@
     for (let order = 256; order >= 1; order--) {
       denominator = x + order / denominator;
     }
-    return Math.exp(-x * x / 2) * (INV_SQRT_TWO_PI / denominator);
+    return Math.exp(-x * x / 2 + (scaled ? LOG_MASS_SCALE : 0)) * (INV_SQRT_TWO_PI / denominator);
   }
 
-  function normalQuantile(p) {
-    const tail = Math.min(p, 1 - p);
+  function normalQuantile(p, scaledLowerTail) {
+    const tail = scaledLowerTail ? p : Math.min(p, 1 - p);
     let low = 0;
     let high = 40;
     for (let step = 0; step < 60; step++) {
       const mid = (low + high) / 2;
-      if (normalTail(mid) > tail) low = mid;
+      if (normalTail(mid, scaledLowerTail) > tail) low = mid;
       else high = mid;
     }
-    return (p < 0.5 ? -1 : 1) * (low + high) / 2;
+    return (scaledLowerTail || p < 0.5 ? -1 : 1) * (low + high) / 2;
   }
 
   function gaussianCdf(m, q, effect) {
@@ -79,16 +88,28 @@
     validateTarget(q);
     if (!Number.isFinite(effect)) throw new RangeError("The Gaussian effect must be finite.");
     const cdf = new Float64Array(m + 1);
+    const lower = new Float64Array(m + 1);
+    const upper = new Float64Array(m + 1);
+    upper[0] = MASS_SCALE;
     for (let rank = 1; rank <= m; rank++) {
-      const threshold = q * rank / m;
-      if (effect === 0 || threshold === 0 || threshold === 1) {
-        cdf[rank] = threshold;
+      const threshold = bhThreshold(q, rank, m);
+      if (effect === 0 || threshold === 1) {
+        lower[rank] = bhThreshold(q * MASS_SCALE, rank, m);
+        upper[rank] = MASS_SCALE - lower[rank];
       } else {
-        const location = normalQuantile(threshold) + effect;
+        // Scale the left-tail argument before dividing by m so even q/2
+        // at Number.MIN_VALUE reaches the inverse without quantization.
+        const scaled = threshold < MIN_NORMAL;
+        const argument = scaled ? bhThreshold(q * MASS_SCALE, rank, m) : threshold;
+        const location = normalQuantile(argument, scaled) + effect;
         const tail = normalTail(Math.abs(location));
-        cdf[rank] = Math.max(cdf[rank - 1], location < 0 ? tail : 1 - tail);
+        const scaledTail = tail < MIN_NORMAL ? normalTail(Math.abs(location), true) : tail * MASS_SCALE;
+        lower[rank] = Math.max(lower[rank - 1], location < 0 ? scaledTail : MASS_SCALE - scaledTail);
+        upper[rank] = Math.min(upper[rank - 1], location < 0 ? MASS_SCALE - scaledTail : scaledTail);
       }
+      cdf[rank] = lower[rank] / MASS_SCALE;
     }
+    gaussianTails.set(cdf, { lower, upper });
     return cdf;
   }
 
@@ -116,8 +137,7 @@
       }
       signals += count;
     }
-    const uniform = Float64Array.from({ length: m + 1 }, (_, rank) => q * rank / m);
-    return [{ count: m - signals, cdf: uniform }, ...alternatives];
+    return [{ count: m - signals }, ...alternatives];
   }
 
   // Repeated Bernoulli convolution keeps each row nonnegative and works
@@ -138,11 +158,11 @@
 
   // An index encodes one active count per cohort in mixed radix. Thinning
   // one cohort changes only that digit, so the group transforms compose.
-  function thinCohort(active, stride, count, nextCdf, previousCdf) {
-    if (count === 0 || nextCdf === previousCdf) return active;
-    const retain = nextCdf / previousCdf;
-    const remove = (previousCdf - nextCdf) / previousCdf;
-    const rows = binomialRows(count, retain, remove);
+  function thinCohort(active, stride, count, retain, remove) {
+    if (count === 0 || remove === 0) return active;
+    const rareRetention = retain < RARE_TRANSITION;
+    const rare = rareRetention || remove < RARE_TRANSITION;
+    const rows = rare ? null : binomialRows(count, retain / MASS_SCALE, remove / MASS_SCALE);
     const next = new Float64Array(active.length);
     const blockSize = (count + 1) * stride;
     for (let block = 0; block < active.length; block += blockSize) {
@@ -151,13 +171,51 @@
         for (let from = 0; from <= count; from++) {
           const mass = active[base + from * stride];
           if (mass === 0) continue;
-          for (let to = 0; to <= from; to++) {
-            next[base + to * stride] += mass * rows[from][to];
+          if (rows) {
+            for (let to = 0; to <= from; to++) {
+              next[base + to * stride] += mass * rows[from][to];
+            }
+          } else {
+            // At subnormal transition probabilities the common outcome
+            // rounds to one. Two rare outcomes underflow even after scaling.
+            next[base + (rareRetention ? 0 : from) * stride] += mass;
+            if (from > 0) {
+              const distance = rareRetention ? 1 : from - 1;
+              const tail = rareRetention ? retain : remove;
+              next[base + distance * stride] += mass * from * tail / MASS_SCALE;
+            }
           }
         }
       }
     }
     return next;
+  }
+
+  function scaledRatio(numerator, denominator) {
+    return numerator < 1 ? (numerator * MASS_SCALE) / denominator : (numerator / denominator) * MASS_SCALE;
+  }
+
+  function nullThinning(q, rank, m) {
+    if (rank === m) return [q * MASS_SCALE, (1 - q) * MASS_SCALE];
+    // Uniform truncation depends on ranks. Taking a ratio of rounded
+    // absolute cutoffs would distort it at subnormal targets.
+    return [(rank / (rank + 1)) * MASS_SCALE, MASS_SCALE / (rank + 1)];
+  }
+
+  function alternativeThinning(cdf, rank, m) {
+    const tails = gaussianTails.get(cdf);
+    // Reuse extra precision only at ranks that still match the returned CDF.
+    const matches = index => tails && cdf[index] === tails.lower[index] / MASS_SCALE;
+    const next = matches(rank) ? tails.lower[rank] : cdf[rank] * MASS_SCALE;
+    const previous = rank === m ? MASS_SCALE :
+      (matches(rank + 1) ? tails.lower[rank + 1] : cdf[rank + 1] * MASS_SCALE);
+    if (previous === 0) return [MASS_SCALE, 0];
+    let removed = previous - next;
+    if (next >= MASS_SCALE / 2 && matches(rank) && (rank === m || matches(rank + 1))) {
+      const previousSurvival = rank === m ? 0 : tails.upper[rank + 1];
+      removed = tails.upper[rank] - previousSurvival;
+    }
+    return [scaledRatio(next, previous), scaledRatio(removed, previous)];
   }
 
   function summarize(joint) {
@@ -177,14 +235,14 @@
     }
     const positiveMass = trueDiscoveryProbability + falseOnlyProbability;
     return {
-      reportProbability: Math.min(1, positiveMass),
-      trueDiscoveryProbability: Math.min(1, trueDiscoveryProbability),
-      falseOnlyProbability: Math.min(1, falseOnlyProbability),
+      reportProbability: Math.min(1, positiveMass / MASS_SCALE),
+      trueDiscoveryProbability: Math.min(1, trueDiscoveryProbability / MASS_SCALE),
+      falseOnlyProbability: Math.min(1, falseOnlyProbability / MASS_SCALE),
       falseOnlyGivenReport: positiveMass === 0 ? null : falseOnlyProbability / positiveMass,
-      fdr: Math.min(1, fdr),
+      fdr: Math.min(1, fdr / MASS_SCALE),
       pfdr: positiveMass === 0 ? null : fdr / positiveMass,
-      expectedTrueRejections,
-      expectedFalseRejections,
+      expectedTrueRejections: expectedTrueRejections / MASS_SCALE,
+      expectedFalseRejections: expectedFalseRejections / MASS_SCALE,
     };
   }
 
@@ -214,13 +272,15 @@
     });
 
     let active = new Float64Array(stateCount);
-    active[stateCount - 1] = 1;
+    // A binary power keeps the conditional ratios available when their
+    // numerator and denominator would round to zero at different rates.
+    active[stateCount - 1] = MASS_SCALE;
     const joint = [];
     for (let rank = m; rank >= 1; rank--) {
       for (let group = 0; group < groups.length; group++) {
         const { count, cdf } = groups[group];
-        const previous = rank === m ? 1 : cdf[rank + 1];
-        active = thinCohort(active, strides[group], count, cdf[rank], previous);
+        const [retain, remove] = group === 0 ? nullThinning(q, rank, m) : alternativeThinning(cdf, rank, m);
+        active = thinCohort(active, strides[group], count, retain, remove);
       }
       const hits = new Float64Array(Math.min(rank, nulls) + 1);
       for (let state = 0; state < stateCount; state++) {
@@ -239,7 +299,9 @@
       }
     }
     if (active[0] > 0) joint.push({ rejections: 0, falseRejections: 0, mass: active[0] });
-    return { joint, summary: summarize(joint) };
+    const summary = summarize(joint);
+    for (const cell of joint) cell.mass /= MASS_SCALE;
+    return { joint: joint.filter(cell => cell.mass > 0), summary };
   }
 
   // The ascending scan is sufficient for the event that some rank crosses.
@@ -256,6 +318,18 @@
       newSignals[band]++;
     }
     const nulls = m - bands.length;
+    if (q < MIN_NORMAL * m) {
+      let signals = 0;
+      let singleNullRank = 0;
+      for (let rank = 1; rank <= m; rank++) {
+        signals += newSignals[rank];
+        if (signals >= rank) return 1;
+        if (signals + 1 >= rank) singleNullRank = rank;
+      }
+      // With one null below q, the qualifying null interval ends at the
+      // last eligible cutoff. Two such nulls have unrepresentable mass.
+      return q * (nulls * singleNullRank / m);
+    }
     const width = q / m;
     let survivors = new Float64Array(nulls + 1);
     survivors[0] = 1;
@@ -263,7 +337,7 @@
     let crossing = 0;
     for (let rank = 1; rank <= m; rank++) {
       earlySignals += newSignals[rank];
-      const entry = rank === m && q === 1 ? 1 : Math.min(1, width / (1 - q * (rank - 1) / m));
+      const entry = rank === m && q === 1 ? 1 : Math.min(1, width / (1 - bhThreshold(q, rank - 1, m)));
       const rows = binomialRows(nulls, entry, 1 - entry);
       const next = new Float64Array(nulls + 1);
       for (let before = 0; before <= nulls; before++) {
@@ -293,7 +367,7 @@
     }
     ordered.sort((left, right) => left - right);
     for (let rank = ordered.length; rank >= 1; rank--) {
-      const cutoff = q * rank / ordered.length;
+      const cutoff = bhThreshold(q, rank, ordered.length);
       if (ordered[rank - 1] <= cutoff) return { rejections: rank, cutoff };
     }
     return { rejections: 0, cutoff: 0 };

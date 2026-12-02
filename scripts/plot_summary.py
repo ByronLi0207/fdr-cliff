@@ -59,41 +59,35 @@ def draw_false_share(rows, setup):
 
 def draw_review_cover(rows, setup):
     before, after = [row["per_1000"] for row in rows[3:5]]
-    positions = [1.0, 0.0]
-    true = [row["with_true"] for row in (before, after)]
-    false = [row["all_false"] for row in (before, after)]
     fig, ax = new_figure(
         f"Expected review lists fell from {before['report']:.1f} to "
         f"{after['report']:.1f} per 1,000 screens",
-        f"Expected nonempty BH lists by discovery type · {setup['m']} independent tests, "
-        f"{setup['signals']} true signals, {setup['q']:.0%} target",
+        f"Nonempty BH lists · {setup['m']} independent tests, "
+        f"{setup['signals']} signals, {setup['q']:.0%} target",
         title_chars=48,
         subtitle_chars=79,
     )
-    reserve_axis_label_space(ax)
-    ax.barh(positions, true, height=0.33, color=COLORS["main"])
-    ax.barh(positions, false, left=true, height=0.33, color=COLORS["second"])
-    ax.set(xlim=(0, 190), ylim=(-0.65, 1.52))
+    positions = [3.65, 3.05, 1.45, 0.85]
+    counts = [case[key] for case in (before, after) for key in ("with_true", "all_false")]
+    categories = ["With a true discovery", "Entirely false"] * 2
+    ax.barh(positions, counts, height=0.28, color=[COLORS["main"], COLORS["second"]] * 2)
+    ax.set(xlim=(0, 185), ylim=(0.5, 4.65))
     ax.set_xticks([0, 40, 80, 120, 160])
-    ax.set_yticks(positions, ["Band 4", "Band 5"])
+    ax.set_yticks(positions, categories)
     ax.tick_params(axis="y", colors=COLORS["ink"], labelsize=11)
-    ax.set_xlabel("Expected lists per 1,000 screens", color=COLORS["dek"], family=SANS, labelpad=7)
-    for position, numbers in zip(positions, (before, after)):
-        ax.annotate(f"{numbers['report']:.1f} total", (numbers["report"], position),
-                    xytext=(7, 0), textcoords="offset points", va="center",
-                    fontsize=11, family=SANS, color=COLORS["ink"], fontweight="bold")
+    for position, count in zip(positions, counts):
+        ax.annotate(f"{count:.1f}", (count, position), xytext=(6, 0),
+                    textcoords="offset points", va="center", fontsize=12,
+                    family=SANS, color=COLORS["ink"], fontweight="bold")
+    for band, position, case in ((4, 4.25, before), (5, 2.05, after)):
+        ax.text(0, position, f"Band {band}", va="center", fontsize=13,
+                family=SANS, color=COLORS["ink"], fontweight="bold")
+        ax.text(185, position, f"{case['report']:.1f} total", ha="right", va="center",
+                fontsize=11, family=SANS, color=COLORS["dek"])
 
-    ax.text(3, positions[0], "All contain a true discovery", va="center",
-            fontsize=10.5, family=SANS, color="white")
-    for text, anchor, label in (
-        (f"{true[1]:.1f} with a true discovery", (true[1] / 2, -0.17), (2, -0.41)),
-        (f"{false[1]:.1f} entirely false", (true[1] + false[1] / 2, 0.17), (true[1] + 1, 0.39)),
-    ):
-        ax.annotate(text, anchor, xytext=label, ha="left", va="center",
-                    color=COLORS["ink"], family=SANS, fontsize=10.5,
-                    arrowprops={"arrowstyle": "-", "color": COLORS["dek"], "lw": 0.7,
-                                "shrinkA": 4, "shrinkB": 2})
-    finish(fig, note="Only screens with at least one discovery enter review.", source=SOURCE,
+    # Keep the single source line readable in a narrow preview.
+    fig._layout["u"] *= 1.25
+    finish(fig, note="", source=SOURCE,
            credit=CREDIT, path=OUTPUT / "cover.png")
 
 

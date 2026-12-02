@@ -37,9 +37,17 @@ In band 4, a null hit can unlock the signals, and every returned list includes t
 - **Split bands.** Give each signal an independent chance $\pi$ of landing in the earlier of two adjacent threshold bands. The complete rejection-count law mixes the two endpoint laws with weights $\pi^s$ and $1-\pi^s$. With equal chances for the two bands, comparing split bands 4–5 with 5–6 changes pFDR from **63.50% to 94.73%**. The jump is **31.22 percentage points**, versus **51.68** for moving the whole cluster from band 4 to band 5. [Exact results](validation/key-results.json)
 - **Fixed effects.** In a synthetic A/B screen, keep the three one-sided Gaussian effects at **1, 2, and 3** standard errors as the target changes. Raising $q$ from **1% to 5%** raises the chance of a list from **43.80% to 67.83%**, the chance of a list containing a true discovery from **43.39% to 66.78%**, and pFDR from **2.00% to 6.45%**. [Exact results](validation/key-results.json)
 
+### Gaussian effects at a fixed target
+
+At a 5% target, changing independent Gaussian effects from $(2,2,2)$ to $(1,2,3)$ keeps their mean fixed. The exact list probability rises from **51.48% to 67.83%**, while pFDR falls from **8.50% to 6.45%**. This compares two continuous effect profiles at the same FDR and target. [Fixed-target results](validation/results.md#gaussian-effect-sensitivity-at-a-fixed-target)
+
+### Shared noise and review capacity
+
+In a synthetic shared-factor screen with correlation 0.50, a 1% BH target produced about **397 lists per 1,000 screens** and a 5% target about **598**. For an illustrative capacity of 500, the first target met the expected workload constraint across the simulated correlation settings. The comparison concerns the two targets and the specified Gaussian model. [Simulation and Monte Carlo errors](validation/results.md#shared-factor-dependence-and-review-capacity)
+
 ## Exact Benjamini–Hochberg distribution
 
-Let $m_0$ be the number of true nulls, $s=m-m_0$, and $t_j=qj/m$. BH rejects at the **largest** rank $R$ whose cumulative count below $t_j$ is at least $j$. Let $V$ count the false rejections. Under independent uniform true-null $p$-values,
+Let $m_0$ be the number of true nulls, $s=m-m_0$, and $t_j=qj/m$. BH rejects at the **largest** rank $R$ whose cumulative count at or below $t_j$ is at least $j$. Let $V$ count the false rejections. For the equality $\mathrm{FDR}=q\,m_0/m$, each true-null $p$-value is uniform and independent of the whole remaining vector, including the alternative $p$-values. [Independent-null equality, Theorem 5.1](https://doi.org/10.1214/aos/1013699998)
 
 $$
 \mathrm{FDR}=E\!\left[\frac{V}{R\vee1}\right]
@@ -57,7 +65,7 @@ An independent terminal-rank factorization checks the browser engine's joint pro
 
 ## Limitations
 
-The models fix the true-null count and assume independent, calibrated null $p$-values. The band model deliberately places alternative $p$-values relative to BH thresholds. Changing $q$ there also moves the alternative distributions. The Gaussian screen keeps effects fixed for comparison. Its inputs are simulated and its proportions describe repeated screens under the specified model. Real experiment metrics can be correlated, and truth labels and effects are generally unknown. [Model and data assumptions](paper/method.md)
+The exact explorer fixes the true-null count and assumes independent $p$-values with calibrated uniform nulls. The band model positions alternative $p$-values relative to BH thresholds, so changing $q$ also moves the alternative distributions. The Gaussian benchmark varies either the effects or the target at a time. The shared-noise study describes repeated screens under its synthetic factor model. Real experiment metrics can have other dependence structures and unknown truth labels. [Model and data assumptions](paper/method.md)
 
 ## Related software
 
