@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="article.css">
   <link rel="stylesheet" href="styles.css">
   <script src="core.js" defer></script>
+  <script src="validation-data.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body id="top">
@@ -17,22 +18,20 @@
   <nav class="topbar" aria-label="Article navigation">
     <div>
       <a class="name" href="#top">false-discovery-cliff</a>
-      <a href="#method">Method</a>
+      <a href="#workload">Workload</a>
       <a href="#validation">Validation</a>
-      <a href="#reproduce">Reproduce</a>
-      <a href="#references">References</a>
     </div>
   </nav>
   <main>
     <h1>Reviewing BH discovery lists</h1>
     <p class="byline">ByronLi0207 · version 0.1.0 · <time datetime="2026-12-02">2 Dec 2026</time></p>
-    <p>One low p-value can unlock a cluster. At a 5% target, unit-SD synthetic Gaussian signals shrink the gap to 0.37 percentage points.</p>
+    <p id="intro-unit-sd">The mean false share of a BH discovery list can jump when signals move across cutoffs. The jump is smaller for Gaussian scores spread across cutoffs.</p>
     <p>FDR averages false shares over all screens (<strong id="fdr">4.375%</strong> here). pFDR averages only nonempty lists.</p>
 
     <figure class="wide" id="explorer" aria-labelledby="plot-title">
       <p class="plot-title" id="plot-title"></p>
       <p class="plot-subtitle" id="plot-subtitle"></p>
-      <noscript><p>Enable JavaScript to explore the figure. The method and validation below are available without it.</p></noscript>
+      <noscript><p>Enable JavaScript to explore the figure and view the validation table. The method is available below.</p></noscript>
       <p id="calculator-error" role="alert" hidden>The calculation could not start. Keep the page and its accompanying files together.</p>
       <div class="control-bar">
         <div id="primary-control" class="primary-control">
@@ -84,7 +83,7 @@
         Lists appear in <strong id="report">—</strong> of screens, with a mean false share of <strong id="pfdr">—</strong> among those lists.
       </p>
       <figcaption>
-        <span id="chart-note"></span> <a href="#method">Read the method</a>.
+        <span id="chart-note"></span> <a href="#method">How BH counts rejections</a>.
       </figcaption>
     </figure>
 
@@ -144,48 +143,25 @@
     <p>The fixed-effects model uses one-sided Gaussian tests with shifts <var>δ</var> of 1, 2 and 3 standard errors for the signals. Their p-value CDF is <var>F</var><sub><var>δ</var></sub>(<var>t</var>) = Φ(Φ<sup>−1</sup>(<var>t</var>) + <var>δ</var>). The effects and their distributions stay fixed when <var>q</var> changes.</p>
 
     <h2 id="validation">Validation</h2>
-    <p>The independent terminal-rank reference uses rational arithmetic. For the fixed-effects benchmark, it starts from independently evaluated double-precision Gaussian CDF values and represents them as rationals. The browser calculation was compared against 1,998 joint cells in 60 cases. The greatest absolute joint-cell difference was 2 × 10<sup>−15</sup>.</p>
-    <p>Eight cases were also checked by simulation, with 100,000 independent labeled screens in each. The greatest standardized difference was 2.981 Monte Carlo standard errors.</p>
-    <table id="validation-table" class="data-table" role="table" aria-labelledby="validation-caption">
-      <caption id="validation-caption">Selected probability comparisons at the 5% target. Values are rounded for display. The absolute differences use the unrounded results in <code>validation/comparison.csv</code>.</caption>
+    <p>The independent terminal-rank reference uses rational arithmetic. For the fixed-effects benchmark, it starts from independently evaluated double-precision Gaussian CDF values and represents them as rationals.</p>
+    <p id="validation-coverage" hidden></p>
+    <p id="validation-simulation" hidden></p>
+    <p id="validation-source">See <code>validation/results.md</code> and <code>validation/comparison.csv</code> in the repository for the validation results.</p>
+    <table id="validation-table" class="data-table" role="table" aria-labelledby="validation-caption" hidden>
+      <caption id="validation-caption">Selected probability comparisons at a <span id="validation-target"></span> BH target. Absolute differences use the unrounded results in <code>validation/comparison.csv</code>.</caption>
       <thead role="rowgroup">
         <tr role="row">
           <th scope="col" role="columnheader">Quantity</th>
-          <th scope="col" role="columnheader">Reference</th>
-          <th scope="col" role="columnheader">Browser</th>
-          <th scope="col" role="columnheader">Abs. difference</th>
+          <th id="validation-reference" scope="col" role="columnheader">Reference</th>
+          <th id="validation-browser" scope="col" role="columnheader">Browser</th>
+          <th id="validation-difference" scope="col" role="columnheader">Abs. difference</th>
         </tr>
       </thead>
-      <tbody role="rowgroup">
-        <tr role="row">
-          <th scope="row" role="rowheader">Band 4 pFDR</th>
-          <td role="cell"><span class="table-label" aria-hidden="true">Reference</span><span>0.2701338673</span></td>
-          <td role="cell"><span class="table-label" aria-hidden="true">Browser</span><span>0.2701338673</span></td>
-          <td role="cell"><span class="table-label" aria-hidden="true">Abs. difference</span><span>5.55 × 10<sup>−17</sup></span></td>
-        </tr>
-        <tr role="row">
-          <th scope="row" role="rowheader">Band 5 pFDR</th>
-          <td role="cell"><span class="table-label" aria-hidden="true">Reference</span><span>0.7868930310</span></td>
-          <td role="cell"><span class="table-label" aria-hidden="true">Browser</span><span>0.7868930310</span></td>
-          <td role="cell"><span class="table-label" aria-hidden="true">Abs. difference</span><span>1.11 × 10<sup>−16</sup></span></td>
-        </tr>
-        <tr role="row">
-          <th scope="row" role="rowheader">Band 12 Pr(<var>R</var> &gt; <var>V</var>)</th>
-          <td role="cell"><span class="table-label" aria-hidden="true">Reference</span><span>8.6386604 × 10<sup>−10</sup></span></td>
-          <td role="cell"><span class="table-label" aria-hidden="true">Browser</span><span>8.6386604 × 10<sup>−10</sup></span></td>
-          <td role="cell"><span class="table-label" aria-hidden="true">Abs. difference</span><span>6.20 × 10<sup>−25</sup></span></td>
-        </tr>
-        <tr role="row">
-          <th scope="row" role="rowheader">Fixed effects pFDR</th>
-          <td role="cell"><span class="table-label" aria-hidden="true">Reference</span><span>0.0644960996</span></td>
-          <td role="cell"><span class="table-label" aria-hidden="true">Browser</span><span>0.0644960996</span></td>
-          <td role="cell"><span class="table-label" aria-hidden="true">Abs. difference</span><span>0</span></td>
-        </tr>
-      </tbody>
+      <tbody id="validation-body" role="rowgroup"></tbody>
     </table>
 
-    <p>A second rational calculation verifies the terminal probabilities by adding nonnegative interval masses. At a 5% BH target, centering the Gaussian signals in bands 4 and 5 with unit sampling standard deviation gives a pFDR gap of 0.37 percentage points. The repository's <code>validation/results.md</code> reports how the gap changes with signal spread.</p>
-    <p>The same validation compares paired simulations against Gaussian factor integration. In that synthetic model, integration gives a 38.33% chance of exceeding 600 review slots at a 5% BH target and within-screen score correlation of 0.50. Each batch has 1,000 independently generated screens.</p>
+    <p>A second rational calculation verifies the terminal probabilities by adding nonnegative interval masses. In the Gaussian comparison above, the score means are the one-sided z-scores for each band's p-value midpoint. The repository's <code>validation/results.md</code> reports how the pFDR gap changes with signal spread.</p>
+    <p id="validation-batch" hidden></p>
 
     <h2 id="limitations">Limitations</h2>
     <p>The screen assumes independent tests, calibrated uniform null p-values and known truth labels. The clustered and split-band models deliberately position the signals relative to the rejection cutoffs. The fixed-effects benchmark uses synthetic Gaussian shifts. Test statistics with shared traffic or outcomes can be dependent, and their discovery probabilities require a model for that dependence. The review frequencies describe repeated screens at fixed design inputs.</p>

@@ -52,12 +52,12 @@
   };
 
   const numberFormats = new Map();
-  function formatNumber(value, digits) {
+  function formatNumber(value, digits, significantDigits = 3) {
     if (!numberFormats.has(digits)) {
       numberFormats.set(digits, new Intl.NumberFormat('en-US', {maximumFractionDigits: digits}));
     }
     if (value > 0 && value < 0.5 * 10 ** -digits) {
-      const [mantissa, exponent] = value.toExponential(2).split('e');
+      const [mantissa, exponent] = value.toExponential(significantDigits - 1).split('e');
       const superscripts = {'-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴',
         '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹'};
       return `${mantissa} × 10${[...exponent].map(digit => superscripts[digit]).join('')}`;
@@ -233,6 +233,40 @@
     value.textContent = display;
     cell.append(label, value);
     row.append(cell);
+  }
+
+  function updateValidation({summary, rows}) {
+    const [firstBand, secondBand] = summary.unitSdBands;
+    const target = percent(summary.unitSdTarget);
+    setText('intro-unit-sd', `At a ${target} BH target, moving from band ${firstBand} to ${secondBand} raises pFDR by ` +
+      `${formatNumber(summary.bandGapPoints, 2)} percentage points for band-confined signals and by ` +
+      `${formatNumber(summary.unitSdGapPoints, 2)} for unit-SD Gaussian scores centered in those bands.`);
+    setText('validation-target', target);
+    setText('validation-coverage', `The browser calculation was compared against ${formatNumber(summary.jointCells, 0)} ` +
+      `joint cells in ${formatNumber(summary.caseCount, 0)} cases. The greatest absolute joint-cell difference was ` +
+      `${formatNumber(summary.maxAbsoluteDifference, 3)}.`);
+    setText('validation-simulation', `${formatNumber(summary.simulationCases, 0)} cases were also checked by simulation, ` +
+      `with ${formatNumber(summary.simulationRepetitions, 0)} independent labeled screens in each. The greatest ` +
+      `standardized difference was ${formatNumber(summary.maxStandardizedDifference, 3)} Monte Carlo standard errors.`);
+    setText('validation-batch', `Paired simulations were compared against Gaussian factor integration. In this ` +
+      `synthetic model, integration gives a ${percent(summary.batchOverload)} chance of exceeding ` +
+      `${formatNumber(summary.batchSlots, 0)} review slots at a ${percent(summary.batchTarget)} BH target and ` +
+      `a within-screen score correlation of ${summary.batchWithinCorrelation.toFixed(2)}. Each batch has ` +
+      `${formatNumber(summary.batchScreens, 0)} independently generated screens.`);
+
+    const probability = value => value > 0 && value < 0.00005 ? formatNumber(value, 4, 8) : value.toFixed(10);
+    const body = byId('validation-body');
+    for (const {label, reference, browser, absoluteDifference} of rows) {
+      const row = createRow({value: label}, false, String);
+      appendCell(row, 'validation-reference', probability(reference), reference);
+      appendCell(row, 'validation-browser', probability(browser), browser);
+      appendCell(row, 'validation-difference', formatNumber(absoluteDifference, 4), absoluteDifference);
+      body.append(row);
+    }
+    byId('validation-source').hidden = true;
+    for (const id of ['validation-coverage', 'validation-simulation', 'validation-table', 'validation-batch']) {
+      byId(id).hidden = false;
+    }
   }
 
   function updateTables({mode, model, points, selected, comparisons, band}) {
@@ -444,6 +478,7 @@
   else window.addEventListener('resize', drawChart);
 
   try {
+    if (globalThis.FalseDiscoveryValidation) updateValidation(globalThis.FalseDiscoveryValidation);
     update();
   } catch (error) {
     errorNotice.hidden = false;

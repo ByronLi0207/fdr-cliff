@@ -204,12 +204,12 @@ test("subnormal targets retain the conditional false share", () => {
 test("identical alternative groups have the same law merged or split at a subnormal target", () => {
   const cdf = [0, 0, 1e-162, 1e-162];
   const q = Number.MIN_VALUE;
-  // Two signals in band 2 have mass p^2. The false-only contribution
-  // is (1-p)^2*q/3, and one signal plus the null in rank 2 is O(p*q).
+  // For the decimal target 5e-324, FDR = q/3. The report mass is
+  // p^2 plus q/3 times P(X = 0) + 2P(X = 1) for X ~ Binomial(2, p).
   for (const counts of [[2], [1, 1]]) {
     const { summary } = bhLaw({ m: 3, q, alternatives: counts.map(count => ({ count, cdf })) });
     assert.equal(summary.reportProbability, q);
-    close(summary.pfdr, 0.6221974825744099, 2e-15);
+    close(summary.pfdr, 0.625, 2e-15);
   }
 });
 
@@ -234,10 +234,10 @@ test("a large binomial cohort retains tiny but collectively representable report
   const q = Number.MIN_VALUE;
   const cdf = new Float64Array(257).fill(9e-164, 2);
   const { summary } = bhLaw({ m: 256, q, alternatives: [{ count: 255, cdf }] });
-  // Independently sum the Binomial(255, 9e-164) tail at count 2 and
-  // the null's crossings when zero or one signal is in the early band.
+  // Exactly sum the Binomial(255, 9e-164) tail and the null's crossings
+  // with zero or one early signal, using the decimal target 5e-324.
   assert.equal(summary.reportProbability, 2.6e-322);
-  close(summary.pfdr, 7.356713112606521e-5, 2e-19);
+  close(summary.pfdr, 7.4450699759149e-5, 4e-19);
 });
 
 test("ascending first crossing preserves a subnormal report probability", () => {
@@ -297,6 +297,31 @@ test("the fixed-effect one-sided Gaussian CDF agrees with independent normal eva
   close(gaussianCdf(1, 0.95, -2)[1], 0.3612399686876645);
   close(gaussianCdf(1, 1e-10, -5)[1], 3.256854136311238e-30, 2e-43);
   assert.equal(gaussianCdf(4, 1, 3)[4], 1);
+});
+
+test("the Gaussian inverse uses the decimal complement of a target near one", () => {
+  const q = 0.9999999999999999;
+  const cdf = gaussianCdf(1, q, -8);
+  const { summary } = bhLaw({ m: 1, q, alternatives: [{ count: 1, cdf }] });
+  // Phi(-Phi^-1(1e-16) - 8) from the independent decimal-grid reference.
+  close(summary.reportProbability, 0.5878750591648516, 2e-14);
+});
+
+test("Gaussian rank probabilities use the shortest decimal of the smallest positive target", () => {
+  const cdf = gaussianCdf(2, Number.MIN_VALUE, 12);
+  // The independent reference inverts 2.5e-324 and 5e-324 on the log scale.
+  close(cdf[1], 7.196048146272343e-155, 2e-166);
+  close(cdf[2], 1.1598265956630586e-154, 3e-166);
+});
+
+test("Gaussian zero shifts and uniform nulls retain the decimal survival at high targets", () => {
+  const q = 0.9999999999999999;
+  const cdf = gaussianCdf(1, q, 0, { paired: true });
+  assert.equal(cdf.upper[1] / cdf.scale, 1e-16);
+  for (const alternatives of [[], [{ count: 1, cdf }]]) {
+    const { joint } = bhLaw({ m: 1, q, alternatives });
+    assert.equal(jointMap(joint).get("0,0"), 1e-16);
+  }
 });
 
 test("Gaussian survival probabilities preserve false-only and empty lists", () => {
@@ -368,8 +393,8 @@ test("Gaussian CDF grids retain the target that generated them", () => {
 
 test("a Gaussian signal uses the first cutoff even below the smallest double", () => {
   // Independent qnorm with log.p, then pnorm after adding the shift.
-  const cdf = gaussianCdf(2, Number.MIN_VALUE, 12);
-  close(cdf[1], 7.137118039420965e-155, 5e-167);
+  const cdf = gaussianCdf(3, 1e-323, 12);
+  close(cdf[1], 8.772759505045912e-155, 5e-167);
 });
 
 test("a zero-shift Gaussian cohort retains uniform thinning at a subnormal target", () => {

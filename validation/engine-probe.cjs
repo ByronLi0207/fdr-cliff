@@ -2,7 +2,7 @@
 
 const { readFileSync } = require("node:fs");
 const core = require("../docs/core.js");
-const { cases, witness, log_tail_cases = [] } = JSON.parse(readFileSync(0, "utf8"));
+const { cases, witness, log_tail_cases = [], gaussian_grid_cases = [] } = JSON.parse(readFileSync(0, "utf8"));
 
 const results = cases.map(({ id, kind, m, q, signals, band, early_fraction, effects }) => {
   let alternatives = [];
@@ -29,4 +29,8 @@ const log_tails = log_tail_cases.map(({ id, q, effect }) => {
   return { id, report: summary.reportProbability, log_report: summary.logReportProbability, pfdr: summary.pfdr };
 });
 
-process.stdout.write(JSON.stringify({ results, witness: core.bhOutcome(witness.pvalues, witness.q), log_tails }));
+const gaussian_grid = gaussian_grid_cases.map(({ id, m, q, effect }) => ({
+  id, cdf: core.gaussianCdf(m, q, effect)[1],
+}));
+
+process.stdout.write(JSON.stringify({ results, witness: core.bhOutcome(witness.pvalues, witness.q), log_tails, gaussian_grid }));

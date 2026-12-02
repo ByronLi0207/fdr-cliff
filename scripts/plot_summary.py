@@ -59,35 +59,40 @@ def draw_false_share(rows, setup):
 
 
 def draw_review_cover(rows, setup):
-    before, after = [row["per_1000"] for row in rows[3:5]]
+    before, after = rows[3:5]
+    false_only_share = after["summary"]["falseOnlyGivenReport"]
     fig, ax = new_figure(
-        f"Band 5 produces {after['all_false']:.1f} entirely false lists per 1,000 screens",
-        f"Expected BH lists · {setup['m']} independent tests, "
+        f"Nearly {false_only_share:.0%} of band {after['band']} lists are entirely false",
+        f"Expected lists per 1,000 BH screens · {setup['m']} tests, "
         f"{setup['signals']} signals, {setup['q']:.0%} target",
-        height_px=1020,
+        height_px=930,
         dpi=250,
-        title_chars=44,
+        title_chars=52,
         subtitle_chars=79,
     )
-    position = ax.get_position()
-    bottom = 0.17
-    ax.set_position([position.x0, bottom, position.width, position.y1 - bottom])
-    positions = [1.24, 0.65]
-    ax.set(xlim=(0, 185), ylim=(0.32, 1.57))
+    positions = [1.10, 0.69]
+    ax.set(xlim=(0, 185), ylim=(0.39, 1.43))
     ax.set_xticks([])
-    ax.set_yticks(positions, ["Band 4", "Band 5"])
+    ax.set_yticks(positions, [f"Band {row['band']}" for row in (before, after)])
     style_axes(ax, grid_axis=None)
     ax.tick_params(axis="y", colors=COLORS["ink"], labelsize=13)
-    for position, case in zip(positions, (before, after)):
+    for position, row in zip(positions, (before, after)):
+        case = row["per_1000"]
         ax.barh(position, case["with_true"], height=0.21, color=COLORS["main"])
         if case["all_false"]:
             ax.barh(position, case["all_false"], left=case["with_true"], height=0.21, color=COLORS["second"])
+            blue_center = case["with_true"] / 2
+            olive_center = case["with_true"] + case["all_false"] / 2
+            ax.text(blue_center, position, f"{case['with_true']:.1f}", ha="center", va="center",
+                    fontsize=11, family=SANS, color="white", fontweight="bold")
+            ax.text(olive_center, position, f"{case['all_false']:.1f}", ha="center", va="center",
+                    fontsize=11, family=SANS, color=COLORS["ink"], fontweight="bold")
+            ax.text(olive_center, position - 0.14, "Entirely false", ha="center", va="top",
+                    fontsize=11, family=SANS, color=COLORS["ink"])
         ax.text(case["report"] + 4, position, f"{case['report']:.1f}", va="center",
                 fontsize=14, family=SANS, color=COLORS["ink"], fontweight="bold")
 
-    ax.text(1, positions[0] + 0.16, "With a true discovery", va="bottom",
-            fontsize=11, family=SANS, color=COLORS["ink"])
-    ax.text(after["with_true"], positions[1] - 0.16, f"{after['all_false']:.1f} entirely false", va="top",
+    ax.text(1, positions[0] + 0.14, "With a true discovery", va="bottom",
             fontsize=11, family=SANS, color=COLORS["ink"])
     fig._layout["u"] = 1.08
     finish(fig, note="", source=SOURCE,

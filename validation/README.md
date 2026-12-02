@@ -12,7 +12,8 @@ The command checks the executable versions in `.tool-versions`. It runs the unit
 - [Sensitivity figure](sensitivity.svg) plots the computed scenarios. Points mark calculated settings, and lines connect adjacent points.
 - [Point-by-point comparison](comparison.csv) lists every joint cell with positive mass in either implementation, the requested scalars, and the Gaussian CDF grid checks.
 - [Monte Carlo estimates](simulation.csv) includes seeds, replicate counts, eligible denominators, estimates, Monte Carlo standard errors, and the reference binomial tails for event counts.
-- [Result data](key-results.json) includes the complete moving-band curve, the spread and fixed-effect grids, Gaussian log-tail checks, and the conditional rare-event simulation.
+- [Result data](key-results.json) includes the complete moving-band curve, the spread and fixed-effect grids, extreme Gaussian grid checks, and the conditional rare-event simulation.
+- [Article data](../docs/validation-data.js) carries the displayed sensitivity estimates, independent capacity benchmark, and comparison table into the offline article.
 
 ## Independent reference law
 
@@ -36,7 +37,7 @@ The fixed-target scenarios change the independent Gaussian effect profile with t
 
 The shared-factor scenarios reuse the same synthetic noise draws at two targets and several correlations. A positive-term recurrence through ascending threshold intervals computes the grouped terminal-count law conditional on a Gaussian factor value. The integrator refines nested Simpson grids where transitions are resolved and splits Gauss–Legendre panels around the narrow transitions of near-singular factors. Joint-cell refinement and total mass are checked before returning. A one-test calculation also checks the known marginal, and the independent case compares against the rational terminal-rank law. [Conditional integration](dependence.py) · [Sensitivity results](results.md#shared-factor-dependence-and-review-capacity)
 
-Capacity calibration compares independent screens with screens sharing some or all of their common-factor noise. It integrates a conditional binomial list-count distribution over the batch factor. The second calculation uses different quadrature and conditional binomial tails to verify the decision at each selected capacity and its predecessor. The parameter sensitivity varies only the assumed cross-screen correlation. [Overload and capacity calculations](results.md#independent-capacity-tail-check-and-parameter-sensitivity)
+Capacity calibration compares independent screens with screens sharing some or all of their common-factor noise. It integrates a conditional binomial list-count distribution over the batch factor. The second calculation uses different quadrature and conditional binomial tails to verify the decision at each selected capacity and its predecessor. One sensitivity analysis varies the assumed cross-screen correlation. Another keeps that correlation fixed and changes the distribution of the sharing regime. [Overload and capacity calculations](results.md#independent-capacity-tail-check-and-parameter-sensitivity) · [Matched-correlation batch models](results.md#batch-dependence-with-the-same-pairwise-correlation)
 
 For nearly shared factors the two integrations change variables to resolve narrow conditional distributions. The batch routine checks tail refinement and capacity stability, and a zero-risk decision follows the support. A third check draws raw Gaussian scores for whole batches and counts overloads directly. Each estimate uses independent batches. [Raw batch simulation](results.md#raw-batch-simulation)
 
@@ -48,7 +49,7 @@ Run the benchmark from the project directory.
 node validation/benchmark-core.cjs
 ```
 
-The benchmark uses a 5% BH target with three cohorts of 63 tests. It reports runtime, hardware, and a SHA-256 of the joint law and summary. It accepts a path to a comparison engine as its first argument. On the measured macOS arm64 machine, three alternating runs per engine gave median times of 11.410 seconds at `e5a43d1` and 2.569 seconds after the change. All runs yielded the same hash. Timing depends on the machine and workload. [Benchmark source](benchmark-core.cjs)
+The benchmark uses a 5% BH target with three cohorts of 63 tests. It reports runtime, hardware, and a SHA-256 of the joint law and summary. It accepts a path to a comparison engine as its first argument. In the historical optimization comparison, three alternating runs per engine gave median times of 11.410 seconds at `e5a43d1` and 2.569 seconds after the change on macOS arm64. All runs in that comparison yielded the same hash. Timing depends on the machine and workload. [Benchmark source](benchmark-core.cjs)
 
 ## Optional package cross-check
 

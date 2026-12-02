@@ -147,6 +147,30 @@ class GaussianFactorTests(unittest.TestCase):
         reference = dependence.batch_capacity_reference(1, (), .05, 1., 2, .05, rows)
         self.assertEqual(reference["checks"][-1]["overload"], .05)
 
+    def test_independent_all_null_screen_preserves_the_simes_boundary(self):
+        row, = dependence.batch_dependence_checks(2, (), .05, 0., 1, 0, .05)["rows"]
+        self.assertEqual(row["minimum_capacity"], 0)
+        self.assertEqual(row["reference_overload"], .05)
+        self.assertEqual(row["calibrated_overload"], .05)
+
+    def test_independent_capacity_check_accepts_the_exact_simes_boundary(self):
+        rows = ({"cross_screen_correlation": 0., "minimum_capacity": 0,
+                 "calibrated_overload": .05},)
+        reference = dependence.batch_capacity_reference(2, (), .05, 0., 1, .05, rows,
+                                                        sensitivity_correlations=(0.,))
+        self.assertEqual(reference["checks"][0]["overload"], .05)
+        self.assertEqual(reference["sensitivity"][0]["capacity"], 0)
+
+    def test_full_sharing_retains_the_exact_multiple_null_risk_boundary(self):
+        rows = dependence.batch_dependence_checks(2, (), .05, 1., 2, 1, .05)["rows"]
+        self.assertEqual([row["minimum_capacity"] for row in rows], [1, 1, 0])
+        self.assertEqual(rows[-1]["reference_overload"], .05)
+        self.assertEqual(rows[-1]["report_indicator_correlation"], 1.)
+        reference = dependence.batch_capacity_reference(2, (), .05, 1., 2, .05, rows,
+                                                        sensitivity_correlations=(1.,))
+        self.assertEqual(reference["sensitivity"][0]["capacity"], 0)
+        self.assertEqual(reference["sensitivity"][0]["overload"], .05)
+
 
 if __name__ == "__main__":
     unittest.main()

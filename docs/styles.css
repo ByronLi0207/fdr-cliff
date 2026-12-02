@@ -37,8 +37,8 @@ h3 { margin-top: 24px; }
   font-size: 15px;
 }
 
-.primary-control { flex: 0 1 390px; min-width: 0; }
-.primary-control .control input[type='range'] { max-width: 300px; }
+.primary-control { flex: 1 1 400px; min-width: 0; }
+.primary-control .control input[type='range'] { max-width: none; }
 .model-settings[open] { flex: 1 1 100%; }
 .model-settings .controls {
   display: grid;
@@ -115,7 +115,6 @@ details[open] .data-table { margin-top: 10px; }
 
 @media (max-width: 460px) {
   .topbar div { column-gap: 9px; padding: 6px 14px; }
-  .topbar .name { width: 100%; }
   main { padding-top: 12px; }
   h1 { font-size: 26px; }
   main > p { margin-bottom: 12px; }
@@ -129,6 +128,10 @@ details[open] .data-table { margin-top: 10px; }
 }
 
 @media (max-width: 360px) {
+  .topbar, .control-bar, .model-settings { font-size: 14px; }
+  main { padding-inline: 16px; }
+  figure.wide { width: 100%; margin-inline: 0; }
+  #chart { height: 230px; }
   .control-bar { column-gap: 8px; }
   .control select { padding-inline: 3px; }
 }

@@ -27,10 +27,12 @@
         "expectedTrueRejections": 3.0,
         "expectedFalseRejections": 0.18456726373590504
       },
+      "expected_items_per_list": 3.184567263735905,
       "per_1000": {
         "report": 1000.0,
         "with_true": 1000.0,
-        "all_false": 0.0
+        "all_false": 0.0,
+        "items": 3184.567263735905
       }
     },
     {
@@ -50,10 +52,12 @@
         "expectedTrueRejections": 3.0,
         "expectedFalseRejections": 0.18456726373590504
       },
+      "expected_items_per_list": 3.184567263735905,
       "per_1000": {
         "report": 1000.0,
         "with_true": 1000.0,
-        "all_false": 0.0
+        "all_false": 0.0,
+        "items": 3184.567263735905
       }
     },
     {
@@ -73,10 +77,12 @@
         "expectedTrueRejections": 3.0,
         "expectedFalseRejections": 0.18456726373590504
       },
+      "expected_items_per_list": 3.184567263735905,
       "per_1000": {
         "report": 1000.0,
         "with_true": 1000.0,
-        "all_false": 0.0
+        "all_false": 0.0,
+        "items": 3184.567263735905
       }
     },
     {
@@ -96,10 +102,12 @@
         "expectedTrueRejections": 0.48587021431475386,
         "expectedFalseRejections": 0.18456726373590504
       },
+      "expected_items_per_list": 4.139608428124427,
       "per_1000": {
         "report": 161.95673810491795,
         "with_true": 161.95673810491795,
-        "all_false": 0.0
+        "all_false": 0.0,
+        "items": 670.4374780506589
       }
     },
     {
@@ -119,10 +127,12 @@
         "expectedTrueRejections": 0.06043689495957603,
         "expectedFalseRejections": 0.07820893389711057
       },
+      "expected_items_per_list": 2.4937014058577733,
       "per_1000": {
         "report": 55.59840826612349,
         "with_true": 20.14563165319201,
-        "all_false": 35.45277661293149
+        "all_false": 35.45277661293149,
+        "items": 138.64582885668662
       }
     },
     {
@@ -142,10 +152,12 @@
         "expectedTrueRejections": 0.006651496650637116,
         "expectedFalseRejections": 0.0523919427088199
       },
+      "expected_items_per_list": 1.316719223028287,
       "per_1000": {
         "report": 44.84132860433571,
         "with_true": 2.217165550212372,
-        "all_false": 42.624163054123336
+        "all_false": 42.624163054123336,
+        "items": 59.04343935945702
       }
     },
     {
@@ -165,10 +177,12 @@
         "expectedTrueRejections": 0.0006734773471747805,
         "expectedFalseRejections": 0.04824054041474884
       },
+      "expected_items_per_list": 1.115612421640989,
       "per_1000": {
         "report": 43.84499205375865,
         "with_true": 0.22449244905826016,
-        "all_false": 43.62049960470039
+        "all_false": 43.62049960470039,
+        "items": 48.91401776192362
       }
     },
     {
@@ -188,10 +202,12 @@
         "expectedTrueRejections": 6.358290029635239e-05,
         "expectedFalseRejections": 0.04769389616248629
       },
+      "expected_items_per_list": 1.0914033363684226,
       "per_1000": {
         "report": 43.75786427563317,
         "with_true": 0.021194300098784133,
-        "all_false": 43.73666997553438
+        "all_false": 43.73666997553438,
+        "items": 47.75747906278264
       }
     },
     {
@@ -211,10 +227,12 @@
         "expectedTrueRejections": 5.620935503074276e-06,
         "expectedFalseRejections": 0.04763085403525141
       },
+      "expected_items_per_list": 1.0888183076461824,
       "per_1000": {
         "report": 43.750619030034,
         "with_true": 0.0018736451676914252,
-        "all_false": 43.74874538486631
+        "all_false": 43.74874538486631,
+        "items": 47.636474970754485
       }
     },
     {
@@ -234,10 +252,12 @@
         "expectedTrueRejections": 4.6533006633296397e-07,
         "expectedFalseRejections": 0.047624306087185674
       },
+      "expected_items_per_list": 1.0885650546717889,
       "per_1000": {
         "report": 43.75004618498548,
         "with_true": 0.000155110022110988,
-        "all_false": 43.749891074963365
+        "all_false": 43.749891074963365,
+        "items": 47.624771417252006
       }
     },
     {
@@ -257,10 +277,12 @@
         "expectedTrueRejections": 3.5994083156193664e-08,
         "expectedFalseRejections": 0.047623685806599994
       },
+      "expected_items_per_list": 1.0885421316893997,
       "per_1000": {
         "report": 43.75000325138716,
         "with_true": 1.1998027718731222e-05,
-        "all_false": 43.74999125335944
+        "all_false": 43.74999125335944,
+        "items": 47.62372180068315
       }
     },
     {
@@ -280,10 +302,12 @@
         "expectedTrueRejections": 2.5915981185770553e-09,
         "expectedFalseRejections": 0.047623631940632474
       },
+      "expected_items_per_list": 1.0885402125351944,
       "per_1000": {
         "report": 43.75000021479761,
         "with_true": 8.638660395256851e-07,
-        "all_false": 43.749999350931574
+        "all_false": 43.749999350931574,
+        "items": 47.62363453223059
       }
     },
     {
@@ -303,10 +327,12 @@
         "expectedTrueRejections": 1.727999817997797e-10,
         "expectedFalseRejections": 0.047623627648483775
       },
+      "expected_items_per_list": 1.088540064157284,
       "per_1000": {
         "report": 43.7500000132311,
         "with_true": 5.75999939332599e-08,
-        "all_false": 43.749999955631104
+        "all_false": 43.749999955631104,
+        "items": 47.623627821283755
       }
     },
     {
@@ -326,10 +352,12 @@
         "expectedTrueRejections": 1.0601194836992162e-11,
         "expectedFalseRejections": 0.04762362733528431
       },
+      "expected_items_per_list": 1.088540053601473,
       "per_1000": {
         "report": 43.75000000075427,
         "with_true": 3.5337316123307206e-09,
-        "all_false": 43.74999999722054
+        "all_false": 43.74999999722054,
+        "items": 47.6236273458855
       }
     },
     {
@@ -349,10 +377,12 @@
         "expectedTrueRejections": 5.936644870813216e-13,
         "expectedFalseRejections": 0.047623627314443126
       },
+      "expected_items_per_list": 1.0885400529141451,
       "per_1000": {
         "report": 43.75000000003945,
         "with_true": 1.9788816236044053e-10,
-        "all_false": 43.749999999841556
+        "all_false": 43.749999999841556,
+        "items": 47.62362731503679
       }
     },
     {
@@ -372,10 +402,12 @@
         "expectedTrueRejections": 3.004920667108015e-14,
         "expectedFalseRejections": 0.04762362731318643
       },
+      "expected_items_per_list": 1.088540052873473,
       "per_1000": {
         "report": 43.750000000001876,
         "with_true": 1.0016402223693384e-11,
-        "all_false": 43.74999999999186
+        "all_false": 43.74999999999186,
+        "items": 47.62362731321648
       }
     },
     {
@@ -395,10 +427,12 @@
         "expectedTrueRejections": 1.357999414421701e-15,
         "expectedFalseRejections": 0.04762362731311835
       },
+      "expected_items_per_list": 1.0885400528713056,
       "per_1000": {
         "report": 43.75000000000008,
         "with_true": 4.526664714739003e-13,
-        "all_false": 43.74999999999963
+        "all_false": 43.74999999999963,
+        "items": 47.62362731311971
       }
     },
     {
@@ -418,10 +452,12 @@
         "expectedTrueRejections": 5.3944197165278106e-17,
         "expectedFalseRejections": 0.04762362731311508
       },
+      "expected_items_per_list": 1.0885400528712028,
       "per_1000": {
         "report": 43.75,
         "with_true": 1.79813990550927e-14,
-        "all_false": 43.749999999999986
+        "all_false": 43.749999999999986,
+        "items": 47.62362731311513
       }
     },
     {
@@ -441,10 +477,12 @@
         "expectedTrueRejections": 1.845199150532448e-18,
         "expectedFalseRejections": 0.04762362731311494
       },
+      "expected_items_per_list": 1.0885400528711986,
       "per_1000": {
         "report": 43.75,
         "with_true": 6.15066383510816e-16,
-        "all_false": 43.75
+        "all_false": 43.75,
+        "items": 47.62362731311494
       }
     },
     {
@@ -464,10 +502,12 @@
         "expectedTrueRejections": 5.284221337757159e-20,
         "expectedFalseRejections": 0.04762362731311493
       },
+      "expected_items_per_list": 1.0885400528711986,
       "per_1000": {
         "report": 43.75,
         "with_true": 1.7614071125857195e-17,
-        "all_false": 43.75
+        "all_false": 43.75,
+        "items": 47.62362731311494
       }
     },
     {
@@ -487,10 +527,12 @@
         "expectedTrueRejections": 1.2163071084911125e-21,
         "expectedFalseRejections": 0.04762362731311493
       },
+      "expected_items_per_list": 1.0885400528711986,
       "per_1000": {
         "report": 43.75,
         "with_true": 4.0543570283037085e-19,
-        "all_false": 43.75
+        "all_false": 43.75,
+        "items": 47.62362731311494
       }
     },
     {
@@ -510,10 +552,12 @@
         "expectedTrueRejections": 2.1096526049193377e-23,
         "expectedFalseRejections": 0.04762362731311493
       },
+      "expected_items_per_list": 1.0885400528711986,
       "per_1000": {
         "report": 43.75,
         "with_true": 7.032175349731126e-21,
-        "all_false": 43.75
+        "all_false": 43.75,
+        "items": 47.62362731311494
       }
     },
     {
@@ -533,10 +577,12 @@
         "expectedTrueRejections": 2.4509718113979136e-25,
         "expectedFalseRejections": 0.04762362731311493
       },
+      "expected_items_per_list": 1.0885400528711986,
       "per_1000": {
         "report": 43.75,
         "with_true": 8.169906037993045e-23,
-        "all_false": 43.75
+        "all_false": 43.75,
+        "items": 47.62362731311494
       }
     },
     {
@@ -556,10 +602,12 @@
         "expectedTrueRejections": 1.430511474609375e-27,
         "expectedFalseRejections": 0.04762362731311493
       },
+      "expected_items_per_list": 1.0885400528711986,
       "per_1000": {
         "report": 43.75,
         "with_true": 4.76837158203125e-25,
-        "all_false": 43.75
+        "all_false": 43.75,
+        "items": 47.62362731311494
       }
     }
   ],
@@ -582,10 +630,12 @@
         "expectedTrueRejections": 0.48587021431475386,
         "expectedFalseRejections": 0.18456726373590504
       },
+      "expected_items_per_list": 4.139608428124427,
       "per_1000": {
         "report": 161.95673810491795,
         "with_true": 161.95673810491795,
-        "all_false": 0.0
+        "all_false": 0.0,
+        "items": 670.4374780506589
       }
     },
     {
@@ -606,10 +656,12 @@
         "expectedTrueRejections": 0.5251534922160858,
         "expectedFalseRejections": 0.18456726373590504
       },
+      "expected_items_per_list": 4.054361818810647,
       "per_1000": {
         "report": 175.0511640720286,
         "with_true": 175.0511640720286,
-        "all_false": 0.0
+        "all_false": 0.0,
+        "items": 709.7207559519908
       }
     },
     {
@@ -630,10 +682,12 @@
         "expectedTrueRejections": 0.8001364375254096,
         "expectedFalseRejections": 0.18456726373590504
       },
+      "expected_items_per_list": 3.6920092189778964,
       "per_1000": {
         "report": 266.7121458418032,
         "with_true": 266.7121458418032,
-        "all_false": 0.0
+        "all_false": 0.0,
+        "items": 984.7037012613147
       }
     },
     {
@@ -654,10 +708,12 @@
         "expectedTrueRejections": 1.5465187176507171,
         "expectedFalseRejections": 0.18456726373590504
       },
+      "expected_items_per_list": 3.3580310958336357,
       "per_1000": {
         "report": 515.5062392169057,
         "with_true": 515.5062392169057,
-        "all_false": 0.0
+        "all_false": 0.0,
+        "items": 1731.085981386622
       }
     },
     {
@@ -678,10 +734,12 @@
         "expectedTrueRejections": 3.0,
         "expectedFalseRejections": 0.18456726373590504
       },
+      "expected_items_per_list": 3.184567263735905,
       "per_1000": {
         "report": 1000.0,
         "with_true": 1000.0,
-        "all_false": 0.0
+        "all_false": 0.0,
+        "items": 3184.567263735905
       }
     },
     {
@@ -702,10 +760,12 @@
         "expectedTrueRejections": 0.06043689495957603,
         "expectedFalseRejections": 0.07820893389711057
       },
+      "expected_items_per_list": 2.4937014058577733,
       "per_1000": {
         "report": 55.59840826612349,
         "with_true": 20.14563165319201,
-        "all_false": 35.45277661293149
+        "all_false": 35.45277661293149,
+        "items": 138.64582885668662
       }
     },
     {
@@ -726,10 +786,12 @@
         "expectedTrueRejections": 0.06708429057450069,
         "expectedFalseRejections": 0.07987078280084174
       },
+      "expected_items_per_list": 2.566441029760318,
       "per_1000": {
         "report": 57.260257169854654,
         "with_true": 22.361430191500226,
-        "all_false": 34.89882697835443
+        "all_false": 34.89882697835443,
+        "items": 146.95507337534244
       }
     },
     {
@@ -750,10 +812,12 @@
         "expectedTrueRejections": 0.11361605987897326,
         "expectedFalseRejections": 0.09150372512695988
       },
+      "expected_items_per_list": 2.977358962954298,
       "per_1000": {
         "report": 68.8931994959728,
         "with_true": 37.87201995965775,
-        "all_false": 31.02117953631505
+        "all_false": 31.02117953631505,
+        "items": 205.11978500593315
       }
     },
     {
@@ -774,10 +838,12 @@
         "expectedTrueRejections": 0.23991657656254167,
         "expectedFalseRejections": 0.123078854297852
       },
+      "expected_items_per_list": 3.6130334372737694,
       "per_1000": {
         "report": 100.4683286668649,
         "with_true": 79.97219218751388,
-        "all_false": 20.496136479351016
+        "all_false": 20.496136479351016,
+        "items": 362.99543086039364
       }
     },
     {
@@ -798,10 +864,12 @@
         "expectedTrueRejections": 0.48587021431475386,
         "expectedFalseRejections": 0.18456726373590504
       },
+      "expected_items_per_list": 4.139608428124427,
       "per_1000": {
         "report": 161.95673810491795,
         "with_true": 161.95673810491795,
-        "all_false": 0.0
+        "all_false": 0.0,
+        "items": 670.4374780506589
       }
     },
     {
@@ -822,10 +890,12 @@
         "expectedTrueRejections": 0.006651496650637116,
         "expectedFalseRejections": 0.0523919427088199
       },
+      "expected_items_per_list": 1.316719223028287,
       "per_1000": {
         "report": 44.84132860433571,
         "with_true": 2.217165550212372,
-        "all_false": 42.624163054123336
+        "all_false": 42.624163054123336,
+        "items": 59.04343935945702
       }
     },
     {
@@ -846,10 +916,12 @@
         "expectedTrueRejections": 0.0074918934992142866,
         "expectedFalseRejections": 0.05279533319613695
       },
+      "expected_items_per_list": 1.3394361181135301,
       "per_1000": {
         "report": 45.00940797405114,
         "with_true": 2.497297833071429,
-        "all_false": 42.512110140979715
+        "all_false": 42.512110140979715,
+        "items": 60.28722669535123
       }
     },
     {
@@ -870,10 +942,12 @@
         "expectedTrueRejections": 0.01337467143925448,
         "expectedFalseRejections": 0.055619066607356236
       },
+      "expected_items_per_list": 1.4938248057530545,
       "per_1000": {
         "report": 46.185963562059186,
         "with_true": 4.458223813084826,
-        "all_false": 41.72773974897436
+        "all_false": 41.72773974897436,
+        "items": 68.99373804661072
       }
     },
     {
@@ -894,10 +968,12 @@
         "expectedTrueRejections": 0.029342211562220718,
         "expectedFalseRejections": 0.06328348586638004
       },
+      "expected_items_per_list": 1.875793613264141,
       "per_1000": {
         "report": 49.37947158665243,
         "with_true": 9.780737187406906,
-        "all_false": 39.59873439924552
+        "all_false": 39.59873439924552,
+        "items": 92.62569742860076
       }
     },
     {
@@ -918,10 +994,12 @@
         "expectedTrueRejections": 0.06043689495957603,
         "expectedFalseRejections": 0.07820893389711057
       },
+      "expected_items_per_list": 2.4937014058577733,
       "per_1000": {
         "report": 55.59840826612349,
         "with_true": 20.14563165319201,
-        "all_false": 35.45277661293149
+        "all_false": 35.45277661293149,
+        "items": 138.64582885668662
       }
     }
   ],
@@ -947,10 +1025,12 @@
         "expectedTrueRejections": 0.3867013152143067,
         "expectedFalseRejections": 0.006532042991932771
       },
+      "expected_items_per_list": 1.1181263308817435,
       "per_1000": {
         "report": 351.68956078168685,
         "with_true": 349.1983207153799,
-        "all_false": 2.4912400663069474
+        "all_false": 2.4912400663069474,
+        "items": 393.2333582062395
       }
     },
     {
@@ -974,10 +1054,12 @@
         "expectedTrueRejections": 0.49947559637126504,
         "expectedFalseRejections": 0.01431156689804211
       },
+      "expected_items_per_list": 1.1729727926433282,
       "per_1000": {
         "report": 438.02138164813937,
         "with_true": 433.85609436940445,
-        "all_false": 4.165287278734966
+        "all_false": 4.165287278734966,
+        "items": 513.7871632693071
       }
     },
     {
@@ -1001,10 +1083,12 @@
         "expectedTrueRejections": 0.6949378195801028,
         "expectedFalseRejections": 0.04145014457550947
       },
+      "expected_items_per_list": 1.2925919980540295,
       "per_1000": {
         "report": 569.6986870290309,
         "with_true": 562.2023160319602,
-        "all_false": 7.496370997070677
+        "all_false": 7.496370997070677,
+        "items": 736.3879641556123
       }
     },
     {
@@ -1028,10 +1112,12 @@
         "expectedTrueRejections": 0.8884216572156463,
         "expectedFalseRejections": 0.09538757850762877
       },
+      "expected_items_per_list": 1.450328193857381,
       "per_1000": {
         "report": 678.3355932057531,
         "with_true": 667.7748246907204,
-        "all_false": 10.560768515032688
+        "all_false": 10.560768515032688,
+        "items": 983.809235723275
       }
     },
     {
@@ -1055,10 +1141,12 @@
         "expectedTrueRejections": 1.0252123266808868,
         "expectedFalseRejections": 0.15814005834589562
       },
+      "expected_items_per_list": 1.5931740574946482,
       "per_1000": {
         "report": 742.764030998388,
         "with_true": 730.6063327603504,
-        "all_false": 12.15769823803764
+        "all_false": 12.15769823803764,
+        "items": 1183.3523850267825
       }
     },
     {
@@ -1082,10 +1170,12 @@
         "expectedTrueRejections": 1.135362763109174,
         "expectedFalseRejections": 0.2290431522036128
       },
+      "expected_items_per_list": 1.732327222085923,
       "per_1000": {
         "report": 787.6144286815997,
         "with_true": 774.662021040032,
-        "all_false": 12.952407641567733
+        "all_false": 12.952407641567733,
+        "items": 1364.4059153127869
       }
     },
     {
@@ -1109,10 +1199,12 @@
         "expectedTrueRejections": 1.313391989441659,
         "expectedFalseRejections": 0.3952884943178246
       },
+      "expected_items_per_list": 2.0154773097991514,
       "per_1000": {
         "report": 847.7795683692211,
         "with_true": 834.5731041062749,
-        "all_false": 13.206464262946216
+        "all_false": 13.206464262946216,
+        "items": 1708.6804837594836
       }
     },
     {
@@ -1136,10 +1228,12 @@
         "expectedTrueRejections": 1.4599652602541824,
         "expectedFalseRejections": 0.5962184599318994
       },
+      "expected_items_per_list": 2.3183281279904158,
       "per_1000": {
         "report": 886.9252351988812,
         "with_true": 874.4145543120597,
-        "all_false": 12.510680886821516
+        "all_false": 12.510680886821516,
+        "items": 2056.1837201860817
       }
     }
   ],
@@ -1165,10 +1259,12 @@
         "expectedTrueRejections": 0.13984725355071573,
         "expectedFalseRejections": 0.05729269170329748
       },
+      "expected_items_per_list": 1.1959507340215634,
       "per_1000": {
         "report": 164.83952026276253,
         "with_true": 129.50385533863056,
-        "all_false": 35.33566492413197
+        "all_false": 35.33566492413197,
+        "items": 197.1399452540132
       }
     },
     {
@@ -1192,10 +1288,12 @@
         "expectedTrueRejections": 0.7092166325718685,
         "expectedFalseRejections": 0.08870561815210785
       },
+      "expected_items_per_list": 1.54995379412245,
       "per_1000": {
         "report": 514.803895283693,
         "with_true": 497.8320300890857,
-        "all_false": 16.971865194607286
+        "all_false": 16.971865194607286,
+        "items": 797.9222507239764
       }
     },
     {
@@ -1219,10 +1317,12 @@
         "expectedTrueRejections": 0.8884216572156463,
         "expectedFalseRejections": 0.09538757850762877
       },
+      "expected_items_per_list": 1.450328193857381,
       "per_1000": {
         "report": 678.3355932057531,
         "with_true": 667.7748246907204,
-        "all_false": 10.560768515032688
+        "all_false": 10.560768515032688,
+        "items": 983.809235723275
       }
     }
   ],
@@ -1244,10 +1344,12 @@
         "expectedTrueRejections": 3.0,
         "expectedFalseRejections": 3.500000036458334e-08
       },
+      "expected_items_per_list": 3.0000000350000002,
       "per_1000": {
         "report": 1000.0,
         "with_true": 1000.0,
-        "all_false": 0.0
+        "all_false": 0.0,
+        "items": 3000.0000350000005
       }
     },
     {
@@ -1267,10 +1369,12 @@
         "expectedTrueRejections": 1.0499999835937502e-07,
         "expectedFalseRejections": 3.500000036458334e-08
       },
+      "expected_items_per_list": 4.000000026041667,
       "per_1000": {
         "report": 3.4999999453125006e-05,
         "with_true": 3.4999999453125006e-05,
-        "all_false": 0.0
+        "all_false": 0.0,
+        "items": 0.00013999999872395835
       }
     },
     {
@@ -1290,10 +1394,12 @@
         "expectedTrueRejections": 2.7343749324609386e-15,
         "expectedFalseRejections": 8.750001458333316e-09
       },
+      "expected_items_per_list": 1.0000004166666328,
       "per_1000": {
         "report": 8.750000546874985e-06,
         "with_true": 9.114583108203127e-13,
-        "all_false": 8.749999635416673e-06
+        "all_false": 8.749999635416673e-06,
+        "items": 8.75000419270825e-06
       }
     },
     {
@@ -1313,10 +1419,12 @@
         "expectedTrueRejections": 1.7222460048114048e-69,
         "expectedFalseRejections": 8.750000145833336e-09
       },
+      "expected_items_per_list": 1.000000016666667,
       "per_1000": {
         "report": 8.75e-06,
         "with_true": 5.7408200160380164e-67,
-        "all_false": 8.75e-06
+        "all_false": 8.75e-06,
+        "items": 8.750000145833335e-06
       }
     },
     {
@@ -1337,10 +1445,12 @@
         "expectedTrueRejections": 2.7343749324609386e-15,
         "expectedFalseRejections": 8.750001458333316e-09
       },
+      "expected_items_per_list": 1.0000004166666328,
       "per_1000": {
         "report": 8.750000546874985e-06,
         "with_true": 9.114583108203127e-13,
-        "all_false": 8.749999635416673e-06
+        "all_false": 8.749999635416673e-06,
+        "items": 8.75000419270825e-06
       }
     },
     {
@@ -1361,10 +1471,12 @@
         "expectedTrueRejections": 1.6406276660155588e-09,
         "expectedFalseRejections": 9.160157691243472e-09
       },
+      "expected_items_per_list": 1.1791048578005203,
       "per_1000": {
         "report": 9.16015677978514e-06,
         "with_true": 5.468758886718529e-07,
-        "all_false": 8.613280891113289e-06
+        "all_false": 8.613280891113289e-06,
+        "items": 1.0800785357259031e-05
       }
     },
     {
@@ -1385,10 +1497,12 @@
         "expectedTrueRejections": 1.3125002187499943e-08,
         "expectedFalseRejections": 1.2031251321614568e-08
       },
+      "expected_items_per_list": 2.0909093112947548,
       "per_1000": {
         "report": 1.2031250410156238e-05,
         "with_true": 4.375000729166648e-06,
-        "all_false": 7.656249680989589e-06
+        "all_false": 7.656249680989589e-06,
+        "items": 2.5156253509114513e-05
       }
     },
     {
@@ -1409,10 +1523,12 @@
         "expectedTrueRejections": 4.429687588867184e-08,
         "expectedFalseRejections": 1.9824219746907545e-08
       },
+      "expected_items_per_list": 3.2344828397938947,
       "per_1000": {
         "report": 1.982421883544921e-05,
         "with_true": 1.4765625296223947e-05,
-        "all_false": 5.058593539225265e-06
+        "all_false": 5.058593539225265e-06,
+        "items": 6.412109563557939e-05
       }
     },
     {
@@ -1433,10 +1549,12 @@
         "expectedTrueRejections": 1.0499999835937502e-07,
         "expectedFalseRejections": 3.500000036458334e-08
       },
+      "expected_items_per_list": 4.000000026041667,
       "per_1000": {
         "report": 3.4999999453125006e-05,
         "with_true": 3.4999999453125006e-05,
-        "all_false": 0.0
+        "all_false": 0.0,
+        "items": 0.00013999999872395835
       }
     }
   ],
@@ -1457,10 +1575,12 @@
         "expectedTrueRejections": 0.0,
         "expectedFalseRejections": 0.05514136090179044
       },
+      "expected_items_per_list": 1.102827218035809,
       "per_1000": {
         "report": 50.0,
         "with_true": 0.0,
-        "all_false": 50.0
+        "all_false": 50.0,
+        "items": 55.14136090179044
       }
     },
     {
@@ -1479,10 +1599,12 @@
         "expectedTrueRejections": 0.0,
         "expectedFalseRejections": 1.000000019166667e-08
       },
+      "expected_items_per_list": 1.000000019166667,
       "per_1000": {
         "report": 1e-05,
         "with_true": 0.0,
-        "all_false": 1e-05
+        "all_false": 1e-05,
+        "items": 1.0000000191666669e-05
       }
     }
   ],
@@ -1556,6 +1678,28 @@
         "reference": -1338.4591567345828,
         "browser": -1338.4591567345824,
         "absolute_error": 4.547473508864641e-13
+      }
+    ],
+    "gaussian_grid_checks": [
+      {
+        "id": "gaussian-target-near-one",
+        "m": 1,
+        "q": 0.9999999999999999,
+        "effect": -8,
+        "reference": 0.5878750591648516,
+        "browser": 0.5878750591648509,
+        "absolute_error": 6.661338147750939e-16,
+        "relative_error": 1.1331214080104341e-15
+      },
+      {
+        "id": "gaussian-target-subnormal",
+        "m": 2,
+        "q": 5e-324,
+        "effect": 12,
+        "reference": 7.196048146272343e-155,
+        "browser": 7.1960481462715494e-155,
+        "absolute_error": 7.932643897856415e-168,
+        "relative_error": 1.1023611483152235e-13
       }
     ],
     "first_vs_last": {
@@ -2928,6 +3072,13 @@
         "maximum_marginal_gap": 7.771561172376096e-16,
         "maximum_total_mass_gap": 1.3322676295501878e-15
       }
+    },
+    "batch_mixture": {
+      "shared_weight": 0.1,
+      "cross_screen_correlation": 0.05,
+      "reference_capacity": 600,
+      "constant_factor_overload": 0.4912075477655004,
+      "mixture_overload": 0.3980204364769983
     },
     "batch_capacity_reference": {
       "checks": [

@@ -99,13 +99,17 @@ def grid() -> dict:
 
 
 def human_row(case: Scenario, summary: dict) -> dict:
+    items = summary["expectedTrueRejections"] + summary["expectedFalseRejections"]
+    report = summary["reportProbability"]
     return {
         **case.parameters(),
         "summary": {key: float(value) if value is not None else None for key, value in summary.items()},
+        "expected_items_per_list": float(items / report) if report else None,
         "per_1000": {
-            "report": float(summary["reportProbability"] * 1000),
+            "report": float(report * 1000),
             "with_true": float(summary["trueDiscoveryProbability"] * 1000),
             "all_false": float(summary["falseOnlyProbability"] * 1000),
+            "items": float(items * 1000),
         },
     }
 
@@ -197,7 +201,12 @@ def compare_engine(cases: list, laws: dict, summaries: dict) -> Tuple[dict, list
     witness = {"q": 0.05, "pvalues": [0.8, 0.029, 0.005, 0.9, 0.021], "eligible_ranks": [1, 3]}
     log_cases = [{"id": f"gaussian-tail-{effect}", "q": q, "effect": effect}
                  for q, effect in ((.05, -45), (.50, -47), (.05, -50))]
-    payload = {"cases": [case.parameters() for case in cases], "witness": witness, "log_tail_cases": log_cases}
+    grid_cases = [
+        {"id": "gaussian-target-near-one", "m": 1, "q": .9999999999999999, "effect": -8},
+        {"id": "gaussian-target-subnormal", "m": 2, "q": 5e-324, "effect": 12},
+    ]
+    payload = {"cases": [case.parameters() for case in cases], "witness": witness,
+               "log_tail_cases": log_cases, "gaussian_grid_cases": grid_cases}
     process = subprocess.run(
         [os.environ.get("NODE", "node"), str(OUTPUT / "engine-probe.cjs")],
         input=json.dumps(payload), text=True, capture_output=True, check=True,
@@ -268,6 +277,17 @@ def compare_engine(cases: list, laws: dict, summaries: dict) -> Tuple[dict, list
         expected = extreme_gaussian_log_cdf(case["q"], case["effect"])
         gap = add_row(case["id"], "log_tail", "logReportProbability", expected, observed["log_report"])
         log_tail_checks.append({**case, "reference": expected, "browser": observed["log_report"], "absolute_error": gap})
+    grid_values = {row["id"]: row["cdf"] for row in probe["gaussian_grid"]}
+    grid_checks = []
+    for case in grid_cases:
+        expected = float(gaussian_cdf(case["m"], Q(str(case["q"])), case["effect"])[1])
+        observed = grid_values[case["id"]]
+        gap = add_row(case["id"], "gaussian_cdf", "rank=1", expected, observed)
+        relative = gap / expected
+        if relative > RELATIVE_TRUE_TOLERANCE:
+            raise ArithmeticError(f"{case['id']} relative Gaussian CDF error is {relative:.3g}")
+        grid_checks.append({**case, "reference": expected, "browser": observed,
+                            "absolute_error": gap, "relative_error": relative})
     return {
         "cases": len(cases), "joint_cells": joint_cells,
         "max_joint_absolute_error": largest_joint, "max_summary_absolute_error": largest_summary,
@@ -275,7 +295,7 @@ def compare_engine(cases: list, laws: dict, summaries: dict) -> Tuple[dict, list
         "max_gaussian_cdf_absolute_error": largest_cdf, "absolute_tolerance": ENGINE_TOLERANCE,
         "true_relative_tolerance": RELATIVE_TRUE_TOLERANCE,
         "band_12_true": {"reference": true_reference, "browser": rare, "absolute_error": abs(rare - true_reference)},
-        "log_tail_checks": log_tail_checks,
+        "log_tail_checks": log_tail_checks, "gaussian_grid_checks": grid_checks,
         "first_vs_last": {**witness, "first_crossing": min(witness["eligible_ranks"]), "bh_rank": expected_rank,
                           "rejected_indices": expected_indices},
     }, rows
@@ -467,6 +487,16 @@ def dependence_checks(laws: dict) -> dict:
         sensitivity_correlations=(.04, .0499, .05, .06),
     )
     partial = batches["rows"][1]
+    fully_shared = batches["rows"][-1]
+    shared_weight = partial["cross_screen_correlation"] / fully_shared["cross_screen_correlation"]
+    mixture = {
+        "shared_weight": shared_weight,
+        "cross_screen_correlation": partial["cross_screen_correlation"],
+        "reference_capacity": benchmark_capacity,
+        "constant_factor_overload": partial["reference_overload"],
+        "mixture_overload": (1 - shared_weight) * independent_batch["reference_overload"]
+                            + shared_weight * fully_shared["reference_overload"],
+    }
     partial_capacity = partial["minimum_capacity"]
     almost_shared = .499999
     almost_shared_tail = batch_overload_probability(1, (), .05, .5, 100, almost_shared, 10)
@@ -494,6 +524,7 @@ def dependence_checks(laws: dict) -> dict:
             "calibrated_overload": capacity_tails(screens, calibrated, probability)["overload"],
         },
         "batch_dependence": batches,
+        "batch_mixture": mixture,
         "batch_capacity_reference": capacity_reference,
         "raw_batch_simulation": raw_batches,
         "near_singular_batch": {"rho": near_one, "q": .5, "risk": near_one_risk,
@@ -516,6 +547,41 @@ def write_csv(filename: str, header: tuple, rows: list) -> None:
         writer.writerows(rows)
 
 
+def write_browser_validation(results: dict, comparisons: list) -> None:
+    crosscheck = results["crosscheck"]
+    simulated = results["simulation"]
+    smooth = results["smooth_bands"]
+    unit_sd = next(row for row in smooth["rows"] if row["signal_sd"] == 1)
+    calibration = results["shared_factor"]["capacity_calibration"]
+    selected = (
+        ("band-4", "pfdr", "Band 4 pFDR"),
+        ("band-5", "pfdr", "Band 5 pFDR"),
+        ("band-12", "trueDiscoveryProbability", "Band 12 Pr(R > V)"),
+        ("gaussian-q-0.05", "pfdr", "Fixed effects pFDR"),
+    )
+    summary_comparisons = {(case, metric): (reference, browser, difference)
+                           for case, kind, metric, reference, browser, difference in comparisons if kind == "summary"}
+    rows = []
+    for case, metric, label in selected:
+        reference, browser, difference = summary_comparisons[case, metric]
+        rows.append({"label": label, "reference": reference, "browser": browser, "absoluteDifference": difference})
+    display = {"summary": {
+        "jointCells": crosscheck["joint_cells"], "caseCount": crosscheck["cases"],
+        "maxAbsoluteDifference": crosscheck["max_joint_absolute_error"],
+        "simulationCases": len(simulated["cases"]), "simulationRepetitions": SIMULATION_REPETITIONS,
+        "maxStandardizedDifference": simulated["maximum_error_in_mcse"],
+        "unitSdGapPoints": 100 * unit_sd["pfdr_gap"], "unitSdTarget": smooth["q"],
+        "unitSdBands": [band["band"] for band in unit_sd["bands"]],
+        "bandGapPoints": 100 * results["spread_contrast"]["homogeneous_gap"],
+        "batchOverload": calibration["reference_overload"], "batchSlots": calibration["reference_capacity"],
+        "batchTarget": calibration["q"], "batchWithinCorrelation": calibration["rho"],
+        "batchScreens": results["shared_factor"]["screens_per_batch"],
+    }, "rows": rows}
+    output = OUTPUT.parent / "docs" / "validation-data.js"
+    output.write_text("// Generated by validation/run.py.\n"
+                      f"globalThis.FalseDiscoveryValidation = {json.dumps(display, indent=2, allow_nan=False)};\n", encoding="utf-8")
+
+
 def write_tables(results: dict) -> None:
     def review_row(row: dict) -> str:
         summary, count = row["summary"], row["per_1000"]
@@ -536,6 +602,15 @@ def write_tables(results: dict) -> None:
     for row in results["moving_band"]:
         if row["band"] in (3, 4, 5, 12):
             lines.append(f"| {row['band']} | {review_row(row)}")
+    lines.extend([
+        "", "### Items flagged for review", "",
+        "A nonempty list has R items. Expected items across all screens use E[R]. Expected items per nonempty list use E[R] / Pr(R > 0).",
+        "", "| Band | Items per nonempty list | Items per 1,000 screens |",
+        "| ---: | ---: | ---: |",
+    ])
+    for row in results["moving_band"]:
+        if row["band"] in (4, 5):
+            lines.append(f"| {row['band']} | {row['expected_items_per_list']:.2f} | {row['per_1000']['items']:.1f} |")
     lines.extend(["", "## Adjacent-band spread", "", "Each true signal independently starts in the earlier band with the listed probability.", "", f"| Bands | Earlier-band probability | {header}", f"| --- | ---: | {rule}"])
     for row in results["split_band"]:
         lines.append(f"| {row['band']} and {row['band'] + 1} | {row['early_fraction']:.0%} | {review_row(row)}")
@@ -639,6 +714,12 @@ def write_tables(results: dict) -> None:
         "",
         f"Refining the Simpson step from 1/{coarse_batch} to 1/{fine_batch} changed any overload probability by at most {batch_grid['maximum_tail_refinement_gap']:.3g}. The largest single-screen list-probability difference between rows was {batch_grid['maximum_marginal_gap']:.3g}.",
         f"For two one-null screens at a {near_singular['q']:.0%} target and shared score correlation {near_singular['rho']}, one-slot overload is {near_singular['overload_at_one_slot']:.7%}. The bivariate normal orthant calculation gives {near_singular['orthant_probability']:.7%}. The minimum capacity at a {near_singular['risk']:.2%} risk limit is {near_singular['minimum_capacity']} slots.",
+        "", "### Batch dependence with the same pairwise correlation", "",
+    ])
+    mixture = dependence["batch_mixture"]
+    lines.extend([
+        f"In a mixture model, use a fully shared factor for {mixture['shared_weight']:.0%} of batches and independent screen factors otherwise. Every screen has the same marginal law as before. The cross-screen score correlation is {mixture['cross_screen_correlation']:.2f} in both the mixture and constant-sharing models.",
+        f"At {mixture['reference_capacity']} slots, the mixture overload probability is {mixture['mixture_overload']:.2%}, compared with {mixture['constant_factor_overload']:.2%} under constant sharing.",
         "", "### Independent capacity-tail check and parameter sensitivity", "",
     ])
     capacity_reference = dependence["batch_capacity_reference"]
@@ -697,11 +778,13 @@ def write_tables(results: dict) -> None:
     rare_note += f" At the exact probability, the expected hit count is {rare['reference'] * rare_draws:.4g}."
     conditioned = results["rare_event_simulation"]
     largest_log_gap = max(row["absolute_error"] for row in numerical["log_tail_checks"])
+    largest_grid_gap = max(row["relative_error"] for row in numerical["gaussian_grid_checks"])
     lines.extend([
         "", "## Exact and numerical checks", "",
         f"- Joint-mass comparison across {numerical['cases']} cases and {numerical['joint_cells']} cells gave a maximum absolute difference of {numerical['max_joint_absolute_error']:.3g}. The maximum absolute difference across summary metrics was {numerical['max_summary_absolute_error']:.3g}.",
         f"- Band 12 true-signal selection probability was {rare['reference']:.14g} in the rational reference and {rare['browser']:.14g} in the browser kernel. Absolute difference was {rare['absolute_error']:.3g}. These are analytic calculations at fixed model inputs.",
         f"- Three one-test Gaussian tails retained pFDR equal to zero after JSON round-tripping their paired grids. The absolute report probability rounded to zero, while the log report probability agreed with an asymptotic Mills expansion to within {largest_log_gap:.3g}.",
+        f"- Gaussian first-grid checks at targets near one and in the subnormal range agreed with the independent rational-threshold reference to within {largest_grid_gap:.3g} relative error.",
         f"- The exact FDR and report-composition identities held across {algebra['fdr_identity_cases']} rational cases. The adjacent-band joint-law identity held across {algebra['adjacent_mixture_cases']} mixed cases, including endpoint and small-target cases.",
         f"- An exact nonnegative reverse interval recurrence matched every positive joint cell in {len(algebra['nonnegative_cases'])} cases, totaling {algebra['nonnegative_joint_cells']} cells.",
         f"- The shifted-linear-threshold formula held exactly in {algebra['shifted_threshold_cases']} cases. At target {float(SMALL_Q):.0e}, the largest absolute difference from the corresponding limit was {algebra['small_q_largest_limit_gap']:.3g}.",
@@ -758,6 +841,7 @@ def main() -> None:
     write_csv("comparison.csv", ("scenario", "comparison", "quantity", "reference", "browser_kernel", "absolute_error"), comparison_rows)
     write_csv("simulation.csv", ("scenario", "seed", "repetitions", "effective_repetitions", "metric", "reference", "estimate", "mcse", "error_in_mcse", "zero_event_upper_95", "positive_count", "binomial_inclusive_tail"), simulation_rows)
     write_tables(result)
+    write_browser_validation(result, comparison_rows)
     draw_sensitivity(result, OUTPUT / "sensitivity.svg")
     print(f"Compared {numerical['cases']} cases and {numerical['joint_cells']} joint cells across implementations.")
     print(f"Maximum absolute joint error {numerical['max_joint_absolute_error']:.3g}; summary error {numerical['max_summary_absolute_error']:.3g}.")

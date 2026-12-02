@@ -4,7 +4,8 @@
   const MAX_TESTS = 256;
   const MAX_STATES = 262144;
   const MIN_NORMAL = 2 ** -1022;
-  const MASS_SCALE = 2 ** 500;
+  const MASS_SCALE_BITS = 500n;
+  const MASS_SCALE = 2 ** Number(MASS_SCALE_BITS);
   const LOG_MASS_SCALE = Math.log(MASS_SCALE);
   const MIN_TAIL_LOG = -Number.MAX_VALUE / (MAX_TESTS + 1);
   const MIN_MANTISSA = 1 / MASS_SCALE;
@@ -29,10 +30,6 @@
     }
   }
 
-  function bhThreshold(q, rank, count) {
-    return q * (rank / count);
-  }
-
   function decimalRatio(value) {
     const [decimal, exponent = "0"] = value.toString().split("e");
     const [integer, fraction = ""] = decimal.split(".");
@@ -43,7 +40,7 @@
 
   // Express the ratio in units of the smallest double, then round the
   // corresponding significand to nearest, with ties to even.
-  function roundedCutoff(numerator, denominator) {
+  function roundedRatio(numerator, denominator) {
     const ticks = numerator << 1074n;
     const shift = Math.max(0, (ticks / denominator).toString(2).length - 53);
     const unit = denominator << BigInt(shift);
@@ -51,6 +48,11 @@
     let significand = ticks / unit;
     if (remainder > unit || (remainder === unit && significand % 2n !== 0n)) significand++;
     return Number(significand) * 2 ** (shift - 1074);
+  }
+
+  function scaledProbabilityPair(numerator, denominator) {
+    return [roundedRatio(numerator << MASS_SCALE_BITS, denominator),
+      roundedRatio((denominator - numerator) << MASS_SCALE_BITS, denominator)];
   }
 
   function decimalAdmitted(value, numerator, denominator) {
@@ -69,7 +71,7 @@
     const bits = new DataView(new ArrayBuffer(8));
     for (let rank = 1; rank <= m; rank++) {
       const numerator = target * BigInt(rank);
-      const cutoff = roundedCutoff(numerator, denominator);
+      const cutoff = roundedRatio(numerator, denominator);
       if (decimalAdmitted(cutoff, numerator, denominator)) {
         result[rank] = cutoff;
       } else {
@@ -154,16 +156,15 @@
     return Math.max(MIN_TAIL_LOG, log);
   }
 
-  function normalQuantile(p, scaledLowerTail) {
-    const tail = scaledLowerTail ? p : Math.min(p, 1 - p);
+  function normalQuantile(tail, upperTail, scaled) {
     let low = 0;
     let high = 40;
     for (let step = 0; step < 60; step++) {
       const mid = (low + high) / 2;
-      if (normalTail(mid, scaledLowerTail) > tail) low = mid;
+      if (normalTail(mid, scaled) > tail) low = mid;
       else high = mid;
     }
-    return (scaledLowerTail || p < 0.5 ? -1 : 1) * (low + high) / 2;
+    return (upperTail ? 1 : -1) * (low + high) / 2;
   }
 
   function gaussianCdf(m, q, effect, { paired = false } = {}) {
@@ -172,19 +173,24 @@
     if (!Number.isFinite(effect)) throw new RangeError("The Gaussian effect must be finite.");
     const lower = new Float64Array(m + 1);
     const upper = new Float64Array(m + 1);
+    const [target, scale] = decimalRatio(q);
+    const denominator = scale * BigInt(m);
     let logTails;
     upper[0] = MASS_SCALE;
     for (let rank = 1; rank <= m; rank++) {
-      const threshold = bhThreshold(q, rank, m);
-      if (effect === 0 || threshold === 1) {
-        lower[rank] = bhThreshold(q * MASS_SCALE, rank, m);
-        upper[rank] = MASS_SCALE - lower[rank];
+      const numerator = target * BigInt(rank);
+      const complement = denominator - numerator;
+      if (effect === 0 || complement === 0n) {
+        [lower[rank], upper[rank]] = scaledProbabilityPair(numerator, denominator);
       } else {
-        // Scale the left-tail argument before dividing by m so even q/2
-        // at Number.MIN_VALUE reaches the inverse without quantization.
-        const scaled = threshold < MIN_NORMAL;
-        const argument = scaled ? bhThreshold(q * MASS_SCALE, rank, m) : threshold;
-        const location = normalQuantile(argument, scaled) + effect;
+        // Reflect the exact decimal-rational threshold before rounding.
+        // A subnormal tail is scaled before converting to binary64.
+        const upperTail = complement < numerator;
+        const tailNumerator = upperTail ? complement : numerator;
+        const probability = roundedRatio(tailNumerator, denominator);
+        const scaled = probability < MIN_NORMAL;
+        const argument = scaled ? roundedRatio(tailNumerator << MASS_SCALE_BITS, denominator) : probability;
+        const location = normalQuantile(argument, upperTail, scaled) + effect;
         const tail = normalTail(Math.abs(location));
         let scaledTail = tail < MIN_NORMAL ? normalTail(Math.abs(location), true) : tail * MASS_SCALE;
         if (scaledTail < MIN_NORMAL) {
@@ -447,8 +453,8 @@
     return numerator < 1 ? (numerator * MASS_SCALE) / denominator : (numerator / denominator) * MASS_SCALE;
   }
 
-  function nullThinning(q, rank, m) {
-    if (rank === m) return [q * MASS_SCALE, (1 - q) * MASS_SCALE];
+  function nullThinning(targetPair, rank, m) {
+    if (rank === m) return targetPair;
     // Uniform truncation depends on ranks. Taking a ratio of rounded
     // absolute cutoffs would distort it at subnormal targets.
     return [(rank / (rank + 1)) * MASS_SCALE, MASS_SCALE / (rank + 1)];
@@ -527,6 +533,8 @@
     validateTarget(q);
     const groups = validateGroups(m, q, alternatives);
     const nulls = groups[0].count;
+    const [target, scale] = decimalRatio(q);
+    const nullTarget = scaledProbabilityPair(target, scale);
     let stateCount = 1;
     const strides = groups.map(({ count }) => {
       const stride = stateCount;
@@ -550,7 +558,7 @@
     for (let rank = m; rank >= 1; rank--) {
       for (let group = 0; group < groups.length; group++) {
         const { count, cdf } = groups[group];
-        const transition = group === 0 ? nullThinning(q, rank, m) : alternativeThinning(cdf, rank, m);
+        const transition = group === 0 ? nullThinning(nullTarget, rank, m) : alternativeThinning(cdf, rank, m);
         active = thinCohort(active, strides[group], count, totals, rank, ...transition);
       }
       const hits = massVector(Math.min(rank, nulls) + 1);
@@ -593,16 +601,18 @@
       newSignals[band]++;
     }
     const nulls = m - bands.length;
-    const width = q * MASS_SCALE / m;
+    const [target, scale] = decimalRatio(q);
+    const denominator = scale * BigInt(m);
     let survivors = massVector(nulls + 1);
     survivors.values[0] = 1;
     let earlySignals = 0;
     const crossing = massVector(1);
     for (let rank = 1; rank <= m; rank++) {
       earlySignals += newSignals[rank];
-      const entry = rank === m && q === 1 ? MASS_SCALE :
-        Math.min(MASS_SCALE, width / (1 - bhThreshold(q, rank - 1, m)));
-      const rows = binomialRows(nulls, entry, MASS_SCALE - entry);
+      // Given a null above the preceding threshold, its entry probability
+      // is q / (m - (rank - 1)q).
+      const remaining = denominator - BigInt(rank - 1) * target;
+      const rows = binomialRows(nulls, ...scaledProbabilityPair(target, remaining));
       const next = massVector(nulls + 1);
       for (let before = 0; before <= nulls; before++) {
         if (survivors.values[before] === 0) continue;
@@ -635,7 +645,7 @@
     const denominator = scale * BigInt(ordered.length);
     for (let rank = ordered.length; rank >= 1; rank--) {
       const numerator = target * BigInt(rank);
-      const cutoff = roundedCutoff(numerator, denominator);
+      const cutoff = roundedRatio(numerator, denominator);
       const { value } = ordered[rank - 1];
       if (value > cutoff) continue;
       if (value === cutoff) {

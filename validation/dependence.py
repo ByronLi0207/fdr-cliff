@@ -232,6 +232,8 @@ def integrate_gaussian_law(nulls, effects, q, rho, levels=(8, 16), limit=8):
 def _batch_mass(screens, probability):
     if probability in (0., 1.):
         return [float(count == screens * probability) for count in range(screens + 1)]
+    if screens == 1:
+        return [1. - probability, probability]
     # Relative weights decrease away from the mode. Starting there avoids
     # exponentiating a tiny starting mass and renormalizing it later.
     complement = 1 - probability
@@ -293,15 +295,23 @@ def _conditional_list_probability(nulls, effects, q, rho, factor):
     return min(1., fsum(mass for (rank, _), mass in law.items() if rank))
 
 
+def _has_exact_independent_null_rate(nulls, effects, rho):
+    # Simes gives q for independent uniform nulls, and identical null
+    # scores report exactly when their common p-value is at most q.
+    return nulls > 0 and not effects and (nulls == 1 or rho in (0., 1.))
+
+
 def _conditional_batch_rates(nulls, effects, q, rho, correlation, grid, screen_grid,
                              screen_rate, resolution, limit):
     """Evaluate the list probability conditional on each batch factor."""
-    if nulls + len(effects) == 1:
-        # Integrate the screen and test residuals analytically. This also
-        # avoids sampling a near point mass when correlation is near rho.
-        if nulls and correlation == 0.:
-            return [float(q)] * len(grid)
-        center = _normal_grid(1, q)[0] + (effects[0] if effects else 0.)
+    if correlation == 0. and _has_exact_independent_null_rate(nulls, effects, rho):
+        return [float(q)] * len(grid)
+    tests = nulls + len(effects)
+    if tests == 1 or rho == 1.:
+        # With one test or a completely shared within-screen score, every
+        # cutoff is a condition on the same score after effects are ranked.
+        ordered_effects = sorted((0.,) * nulls + effects, reverse=True)
+        center = max(cutoff + effect for cutoff, effect in zip(_normal_grid(tests, q), ordered_effects))
         loading = sqrt(correlation)
         scale = sqrt(2 * (1 - correlation))
         return [erfc(-(center + loading * b) / scale) / 2 if scale else float(center + b >= 0)
@@ -337,7 +347,7 @@ def _conditional_batch_rates(nulls, effects, q, rho, correlation, grid, screen_g
 
 def _exact_batch_atom(nulls, effects, q, correlation):
     # These cases have only the empty and full batch counts in their support.
-    if q in (0, 1) or (nulls == 1 and not effects and correlation == 1):
+    if q in (0, 1) or (nulls > 0 and not effects and correlation == 1):
         return q
     return None
 
@@ -502,6 +512,8 @@ def _direct_binomial_overload(n, capacity, probability):
         return 0.
     if probability == 1:
         return 1.
+    if n == 1:
+        return probability
 
     lower = capacity < (n + 1) * probability
     start = capacity if lower else capacity + 1
@@ -581,12 +593,16 @@ def batch_capacity_reference(nulls, effects, q, rho, screens, risk, benchmark_ro
         raise ValueError("Cross-screen correlation must be between zero and the within-screen correlation.")
     orders = 20, 28
     coarse, fine = (_legendre_batch_overload(nulls, effects, q, rho, screens, order) for order in orders)
+    independent_capacity = (minimum_capacity(screens, float(q), risk)
+                            if _has_exact_independent_null_rate(nulls, effects, rho) else None)
 
     def feasible(integral, correlation, capacity):
         if capacity < 0:
             return False
         if risk == 0:
             return q == 0 or capacity >= screens
+        if correlation == 0. and independent_capacity is not None:
+            return capacity >= independent_capacity
         return integral(correlation, capacity) <= risk
 
     def check_threshold(correlation, capacity, expected):

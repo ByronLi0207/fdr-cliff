@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Preserve the exact decimal BH grid for Gaussian tails near zero and one, and verify both extremes against the independent reference.
+- Resolve equal-risk all-null capacities and fully shared Gaussian screens with more than one null.
+- Compare item workload and batch tails with identical pairwise correlation, and generate the article's validation table from the reproduced results.
 - Resolve narrow batch-factor transitions and check capacity convergence. Preserve zero-risk capacity by support.
 - Verify batch tails with raw-score simulation and keep subnormal cutoffs in the Gaussian reference.
 - Reduce grouped-kernel work at high state counts and document how to install pinned runtime versions.

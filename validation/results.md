@@ -13,6 +13,15 @@ The case has 24 independent tests, 3 true signals, and BH target 5%.
 | 5 | 55.598 | 20.1456 | 35.453 | 63.765812% | 78.689303% | 4.375000% |
 | 12 | 43.750 | 8.63866e-07 | 43.750 | 99.999998% | 99.999999509% | 4.375000% |
 
+### Items flagged for review
+
+A nonempty list has R items. Expected items across all screens use E[R]. Expected items per nonempty list use E[R] / Pr(R > 0).
+
+| Band | Items per nonempty list | Items per 1,000 screens |
+| ---: | ---: | ---: |
+| 4 | 4.14 | 670.4 |
+| 5 | 2.49 | 138.6 |
+
 ## Adjacent-band spread
 
 Each true signal independently starts in the earlier band with the listed probability.
@@ -123,6 +132,11 @@ The batch factor contributes the displayed correlation between scores in differe
 Refining the Simpson step from 1/64 to 1/128 changed any overload probability by at most 4.54e-14. The largest single-screen list-probability difference between rows was 7.77e-16.
 For two one-null screens at a 50% target and shared score correlation 0.999999, one-slot overload is 49.9774921%. The bivariate normal orthant calculation gives 49.9774921%. The minimum capacity at a 49.96% risk limit is 2 slots.
 
+### Batch dependence with the same pairwise correlation
+
+In a mixture model, use a fully shared factor for 10% of batches and independent screen factors otherwise. Every screen has the same marginal law as before. The cross-screen score correlation is 0.05 in both the mixture and constant-sharing models.
+At 600 slots, the mixture overload probability is 39.80%, compared with 49.12% under constant sharing.
+
 ### Independent capacity-tail check and parameter sensitivity
 
 Composite Gauss–Legendre quadrature and direct binomial tails independently check the selected capacity and the preceding integer. The conditional screen law is shared across the two calculations. Changing the panel order from 20 to 28 changes the evaluated tails by at most 2.63e-11. The maximum difference from the Simpson calculation is 2.26e-15.
@@ -173,6 +187,7 @@ A list found at the lower target is also found at the higher target on the same 
 - Joint-mass comparison across 60 cases and 1998 cells gave a maximum absolute difference of 2e-15. The maximum absolute difference across summary metrics was 4.44e-15.
 - Band 12 true-signal selection probability was 8.6386603952569e-10 in the rational reference and 8.6386603952569e-10 in the browser kernel. Absolute difference was 6.2e-25. These are analytic calculations at fixed model inputs.
 - Three one-test Gaussian tails retained pFDR equal to zero after JSON round-tripping their paired grids. The absolute report probability rounded to zero, while the log report probability agreed with an asymptotic Mills expansion to within 4.55e-13.
+- Gaussian first-grid checks at targets near one and in the subnormal range agreed with the independent rational-threshold reference to within 1.1e-13 relative error.
 - The exact FDR and report-composition identities held across 60 rational cases. The adjacent-band joint-law identity held across 20 mixed cases, including endpoint and small-target cases.
 - An exact nonnegative reverse interval recurrence matched every positive joint cell in 6 cases, totaling 202 cells.
 - The shifted-linear-threshold formula held exactly in 2 cases. At target 1e-08, the largest absolute difference from the corresponding limit was 6.25e-08.
