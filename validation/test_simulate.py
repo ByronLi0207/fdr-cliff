@@ -7,6 +7,12 @@ import simulate
 
 
 class SimulationTests(unittest.TestCase):
+    def test_raw_batch_simulation_preserves_full_sharing_and_reproducibility(self):
+        options = ((), 1, .5, 1., 1., 8, 32, 53)
+        counts = simulate.simulate_batch_counts(*options)
+        self.assertEqual(set(counts), {0, 8})
+        self.assertEqual(simulate.simulate_batch_counts(*options), counts)
+
     def test_no_report_has_undefined_conditional_estimates(self):
         result = simulate.simulate(lambda _: [1, 1], .05, 1, 2, 0)
         estimates = {row["metric"]: row for row in result["estimates"]}

@@ -2917,13 +2917,15 @@
         }
       ],
       "quadrature": {
+        "method": "simpson",
         "intervals_per_unit": [
           64,
           128
         ],
+        "orders": null,
         "limit": 8,
         "maximum_tail_refinement_gap": 4.54081217071689e-14,
-        "maximum_marginal_gap": 6.661338147750939e-16,
+        "maximum_marginal_gap": 7.771561172376096e-16,
         "maximum_total_mass_gap": 1.3322676295501878e-15
       }
     },
@@ -2932,16 +2934,16 @@
         {
           "cross_screen_correlation": 0.0,
           "capacity": 620,
-          "overload": 0.05582748331292746,
+          "overload": 0.05582748331292751,
           "simpson_overload": 0.05582748331292763,
-          "absolute_difference": 1.734723475976807e-16
+          "absolute_difference": 1.249000902703301e-16
         },
         {
           "cross_screen_correlation": 0.0,
           "capacity": 621,
-          "overload": 0.04889002621810587,
+          "overload": 0.04889002621810591,
           "simpson_overload": 0.048890026218108174,
-          "absolute_difference": 2.3037127760972e-15
+          "absolute_difference": 2.2620794126737565e-15
         },
         {
           "cross_screen_correlation": 0.05,
@@ -3008,7 +3010,74 @@
         28
       ],
       "max_order_gap": 2.62552618535139e-11,
-      "max_tail_gap": 2.3037127760972e-15
+      "max_tail_gap": 2.2620794126737565e-15
+    },
+    "raw_batch_simulation": [
+      {
+        "q": 0.05,
+        "rho": 0.5,
+        "correlation": 0.05,
+        "tests": 24,
+        "screens": 1000,
+        "repetitions": 2000,
+        "seed": 6021501,
+        "mean_lists": 598.195,
+        "overload": [
+          {
+            "capacity": 600,
+            "hits": 984,
+            "estimate": 0.492,
+            "mcse": 0.011181704488029937,
+            "reference": 0.4912075477655004,
+            "binomial_inclusive_tail": 0.48059723939991367
+          },
+          {
+            "capacity": 746,
+            "hits": 115,
+            "estimate": 0.0575,
+            "mcse": 0.005206767732010672,
+            "reference": 0.05007384432866195,
+            "binomial_inclusive_tail": 0.07282513158259672
+          },
+          {
+            "capacity": 747,
+            "hits": 112,
+            "estimate": 0.056,
+            "mcse": 0.005142491867889112,
+            "reference": 0.04881728809297187,
+            "binomial_inclusive_tail": 0.07729232582020334
+          }
+        ]
+      },
+      {
+        "q": 0.05,
+        "rho": 0.5,
+        "correlation": 0.499999,
+        "tests": 1,
+        "screens": 100,
+        "repetitions": 20000,
+        "seed": 6021502,
+        "mean_lists": 4.95175,
+        "overload": [
+          {
+            "capacity": 10,
+            "hits": 2802,
+            "estimate": 0.1401,
+            "mcse": 0.002454363602858132,
+            "reference": 0.14415571677939024,
+            "binomial_inclusive_tail": 0.051886006284077926
+          }
+        ]
+      }
+    ],
+    "near_singular_batch": {
+      "rho": 0.999999,
+      "q": 0.5,
+      "risk": 0.4996,
+      "minimum_capacity": 2,
+      "overload_at_one_slot": 0.49977492090220055,
+      "orthant_probability": 0.4997749209022009,
+      "absolute_error": 3.3306690738754696e-16
     },
     "quadrature": {
       "limit": 8,
@@ -3214,5 +3283,2435 @@
     "reference": 8.638660395256851e-10,
     "error_in_mcse": 0.17279452237365991,
     "binomial_inclusive_tail": 0.43662143821751875
+  },
+  "split_curves": {
+    "4": [
+      {
+        "early_fraction": 0.0,
+        "summary": {
+          "pfdr": 0.7868930310124936
+        }
+      },
+      {
+        "early_fraction": 0.005,
+        "summary": {
+          "pfdr": 0.7868928428492639
+        }
+      },
+      {
+        "early_fraction": 0.01,
+        "summary": {
+          "pfdr": 0.7868915257091756
+        }
+      },
+      {
+        "early_fraction": 0.015,
+        "summary": {
+          "pfdr": 0.7868879506368771
+        }
+      },
+      {
+        "early_fraction": 0.02,
+        "summary": {
+          "pfdr": 0.7868809887472051
+        }
+      },
+      {
+        "early_fraction": 0.025,
+        "summary": {
+          "pfdr": 0.7868695113061654
+        }
+      },
+      {
+        "early_fraction": 0.03,
+        "summary": {
+          "pfdr": 0.7868523898442871
+        }
+      },
+      {
+        "early_fraction": 0.035,
+        "summary": {
+          "pfdr": 0.786828496302329
+        }
+      },
+      {
+        "early_fraction": 0.04,
+        "summary": {
+          "pfdr": 0.7867967032092941
+        }
+      },
+      {
+        "early_fraction": 0.045,
+        "summary": {
+          "pfdr": 0.7867558838926935
+        }
+      },
+      {
+        "early_fraction": 0.05,
+        "summary": {
+          "pfdr": 0.786704912720976
+        }
+      },
+      {
+        "early_fraction": 0.055,
+        "summary": {
+          "pfdr": 0.7866426653780146
+        }
+      },
+      {
+        "early_fraction": 0.06,
+        "summary": {
+          "pfdr": 0.7865680191695038
+        }
+      },
+      {
+        "early_fraction": 0.065,
+        "summary": {
+          "pfdr": 0.7864798533610958
+        }
+      },
+      {
+        "early_fraction": 0.07,
+        "summary": {
+          "pfdr": 0.7863770495480583
+        }
+      },
+      {
+        "early_fraction": 0.075,
+        "summary": {
+          "pfdr": 0.7862584920561965
+        }
+      },
+      {
+        "early_fraction": 0.08,
+        "summary": {
+          "pfdr": 0.7861230683737381
+        }
+      },
+      {
+        "early_fraction": 0.085,
+        "summary": {
+          "pfdr": 0.7859696696138274
+        }
+      },
+      {
+        "early_fraction": 0.09,
+        "summary": {
+          "pfdr": 0.7857971910072249
+        }
+      },
+      {
+        "early_fraction": 0.095,
+        "summary": {
+          "pfdr": 0.7856045324247491
+        }
+      },
+      {
+        "early_fraction": 0.1,
+        "summary": {
+          "pfdr": 0.7853905989289467
+        }
+      },
+      {
+        "early_fraction": 0.105,
+        "summary": {
+          "pfdr": 0.785154301354399
+        }
+      },
+      {
+        "early_fraction": 0.11,
+        "summary": {
+          "pfdr": 0.7848945569160298
+        }
+      },
+      {
+        "early_fraction": 0.115,
+        "summary": {
+          "pfdr": 0.7846102898446913
+        }
+      },
+      {
+        "early_fraction": 0.12,
+        "summary": {
+          "pfdr": 0.7843004320492443
+        }
+      },
+      {
+        "early_fraction": 0.125,
+        "summary": {
+          "pfdr": 0.7839639238042826
+        }
+      },
+      {
+        "early_fraction": 0.13,
+        "summary": {
+          "pfdr": 0.7835997144625636
+        }
+      },
+      {
+        "early_fraction": 0.135,
+        "summary": {
+          "pfdr": 0.7832067631911416
+        }
+      },
+      {
+        "early_fraction": 0.14,
+        "summary": {
+          "pfdr": 0.7827840397301192
+        }
+      },
+      {
+        "early_fraction": 0.145,
+        "summary": {
+          "pfdr": 0.7823305251728553
+        }
+      },
+      {
+        "early_fraction": 0.15,
+        "summary": {
+          "pfdr": 0.7818452127663869
+        }
+      },
+      {
+        "early_fraction": 0.155,
+        "summary": {
+          "pfdr": 0.7813271087307443
+        }
+      },
+      {
+        "early_fraction": 0.16,
+        "summary": {
+          "pfdr": 0.7807752330957579
+        }
+      },
+      {
+        "early_fraction": 0.165,
+        "summary": {
+          "pfdr": 0.7801886205538786
+        }
+      },
+      {
+        "early_fraction": 0.17,
+        "summary": {
+          "pfdr": 0.7795663213274492
+        }
+      },
+      {
+        "early_fraction": 0.175,
+        "summary": {
+          "pfdr": 0.7789074020487933
+        }
+      },
+      {
+        "early_fraction": 0.18,
+        "summary": {
+          "pfdr": 0.7782109466514079
+        }
+      },
+      {
+        "early_fraction": 0.185,
+        "summary": {
+          "pfdr": 0.7774760572704696
+        }
+      },
+      {
+        "early_fraction": 0.19,
+        "summary": {
+          "pfdr": 0.7767018551508033
+        }
+      },
+      {
+        "early_fraction": 0.195,
+        "summary": {
+          "pfdr": 0.775887481560375
+        }
+      },
+      {
+        "early_fraction": 0.2,
+        "summary": {
+          "pfdr": 0.775032098707323
+        }
+      },
+      {
+        "early_fraction": 0.205,
+        "summary": {
+          "pfdr": 0.7741348906584691
+        }
+      },
+      {
+        "early_fraction": 0.21,
+        "summary": {
+          "pfdr": 0.7731950642571953
+        }
+      },
+      {
+        "early_fraction": 0.215,
+        "summary": {
+          "pfdr": 0.7722118500385204
+        }
+      },
+      {
+        "early_fraction": 0.22,
+        "summary": {
+          "pfdr": 0.7711845031391606
+        }
+      },
+      {
+        "early_fraction": 0.225,
+        "summary": {
+          "pfdr": 0.7701123042003168
+        }
+      },
+      {
+        "early_fraction": 0.23,
+        "summary": {
+          "pfdr": 0.7689945602608941
+        }
+      },
+      {
+        "early_fraction": 0.235,
+        "summary": {
+          "pfdr": 0.7678306056388277
+        }
+      },
+      {
+        "early_fraction": 0.24,
+        "summary": {
+          "pfdr": 0.7666198027981683
+        }
+      },
+      {
+        "early_fraction": 0.245,
+        "summary": {
+          "pfdr": 0.7653615431995586
+        }
+      },
+      {
+        "early_fraction": 0.25,
+        "summary": {
+          "pfdr": 0.7640552481317304
+        }
+      },
+      {
+        "early_fraction": 0.255,
+        "summary": {
+          "pfdr": 0.7627003695216413
+        }
+      },
+      {
+        "early_fraction": 0.26,
+        "summary": {
+          "pfdr": 0.7612963907208858
+        }
+      },
+      {
+        "early_fraction": 0.265,
+        "summary": {
+          "pfdr": 0.759842827266024
+        }
+      },
+      {
+        "early_fraction": 0.27,
+        "summary": {
+          "pfdr": 0.7583392276104939
+        }
+      },
+      {
+        "early_fraction": 0.275,
+        "summary": {
+          "pfdr": 0.7567851738258148
+        }
+      },
+      {
+        "early_fraction": 0.28,
+        "summary": {
+          "pfdr": 0.7551802822698126
+        }
+      },
+      {
+        "early_fraction": 0.285,
+        "summary": {
+          "pfdr": 0.7535242042196668
+        }
+      },
+      {
+        "early_fraction": 0.29,
+        "summary": {
+          "pfdr": 0.7518166264676209
+        }
+      },
+      {
+        "early_fraction": 0.295,
+        "summary": {
+          "pfdr": 0.7500572718772779
+        }
+      },
+      {
+        "early_fraction": 0.3,
+        "summary": {
+          "pfdr": 0.7482458998984677
+        }
+      },
+      {
+        "early_fraction": 0.305,
+        "summary": {
+          "pfdr": 0.7463823070387668
+        }
+      },
+      {
+        "early_fraction": 0.31,
+        "summary": {
+          "pfdr": 0.7444663272898395
+        }
+      },
+      {
+        "early_fraction": 0.315,
+        "summary": {
+          "pfdr": 0.7424978325068712
+        }
+      },
+      {
+        "early_fraction": 0.32,
+        "summary": {
+          "pfdr": 0.7404767327394748
+        }
+      },
+      {
+        "early_fraction": 0.325,
+        "summary": {
+          "pfdr": 0.7384029765125716
+        }
+      },
+      {
+        "early_fraction": 0.33,
+        "summary": {
+          "pfdr": 0.7362765510558646
+        }
+      },
+      {
+        "early_fraction": 0.335,
+        "summary": {
+          "pfdr": 0.7340974824806655
+        }
+      },
+      {
+        "early_fraction": 0.34,
+        "summary": {
+          "pfdr": 0.7318658359029603
+        }
+      },
+      {
+        "early_fraction": 0.345,
+        "summary": {
+          "pfdr": 0.729581715511756
+        }
+      },
+      {
+        "early_fraction": 0.35,
+        "summary": {
+          "pfdr": 0.7272452645818934
+        }
+      },
+      {
+        "early_fraction": 0.355,
+        "summary": {
+          "pfdr": 0.7248566654306617
+        }
+      },
+      {
+        "early_fraction": 0.36,
+        "summary": {
+          "pfdr": 0.7224161393177181
+        }
+      },
+      {
+        "early_fraction": 0.365,
+        "summary": {
+          "pfdr": 0.7199239462879677
+        }
+      },
+      {
+        "early_fraction": 0.37,
+        "summary": {
+          "pfdr": 0.7173803849572318
+        }
+      },
+      {
+        "early_fraction": 0.371,
+        "summary": {
+          "pfdr": 0.7168655374729427
+        }
+      },
+      {
+        "early_fraction": 0.375,
+        "summary": {
+          "pfdr": 0.7147857922406902
+        }
+      },
+      {
+        "early_fraction": 0.38,
+        "summary": {
+          "pfdr": 0.7121405430242606
+        }
+      },
+      {
+        "early_fraction": 0.385,
+        "summary": {
+          "pfdr": 0.7094450497792377
+        }
+      },
+      {
+        "early_fraction": 0.39,
+        "summary": {
+          "pfdr": 0.7066997621206873
+        }
+      },
+      {
+        "early_fraction": 0.395,
+        "summary": {
+          "pfdr": 0.7039051663102581
+        }
+      },
+      {
+        "early_fraction": 0.4,
+        "summary": {
+          "pfdr": 0.7010617847042376
+        }
+      },
+      {
+        "early_fraction": 0.405,
+        "summary": {
+          "pfdr": 0.6981701751478384
+        }
+      },
+      {
+        "early_fraction": 0.41,
+        "summary": {
+          "pfdr": 0.6952309303168683
+        }
+      },
+      {
+        "early_fraction": 0.415,
+        "summary": {
+          "pfdr": 0.6922446770080847
+        }
+      },
+      {
+        "early_fraction": 0.42,
+        "summary": {
+          "pfdr": 0.6892120753796905
+        }
+      },
+      {
+        "early_fraction": 0.425,
+        "summary": {
+          "pfdr": 0.6861338181435679
+        }
+      },
+      {
+        "early_fraction": 0.43,
+        "summary": {
+          "pfdr": 0.6830106297109928
+        }
+      },
+      {
+        "early_fraction": 0.435,
+        "summary": {
+          "pfdr": 0.6798432652936993
+        }
+      },
+      {
+        "early_fraction": 0.44,
+        "summary": {
+          "pfdr": 0.6766325099622887
+        }
+      },
+      {
+        "early_fraction": 0.445,
+        "summary": {
+          "pfdr": 0.6733791776640982
+        }
+      },
+      {
+        "early_fraction": 0.45,
+        "summary": {
+          "pfdr": 0.6700841102027504
+        }
+      },
+      {
+        "early_fraction": 0.455,
+        "summary": {
+          "pfdr": 0.6667481761817046
+        }
+      },
+      {
+        "early_fraction": 0.46,
+        "summary": {
+          "pfdr": 0.6633722699142226
+        }
+      },
+      {
+        "early_fraction": 0.465,
+        "summary": {
+          "pfdr": 0.6599573103022408
+        }
+      },
+      {
+        "early_fraction": 0.47,
+        "summary": {
+          "pfdr": 0.6565042396867156
+        }
+      },
+      {
+        "early_fraction": 0.475,
+        "summary": {
+          "pfdr": 0.6530140226720632
+        }
+      },
+      {
+        "early_fraction": 0.48,
+        "summary": {
+          "pfdr": 0.649487644927375
+        }
+      },
+      {
+        "early_fraction": 0.485,
+        "summary": {
+          "pfdr": 0.6459261119671198
+        }
+      },
+      {
+        "early_fraction": 0.49,
+        "summary": {
+          "pfdr": 0.6423304479140836
+        }
+      },
+      {
+        "early_fraction": 0.495,
+        "summary": {
+          "pfdr": 0.6387016942473107
+        }
+      },
+      {
+        "early_fraction": 0.5,
+        "summary": {
+          "pfdr": 0.635040908537822
+        }
+      },
+      {
+        "early_fraction": 0.505,
+        "summary": {
+          "pfdr": 0.6313491631748861
+        }
+      },
+      {
+        "early_fraction": 0.51,
+        "summary": {
+          "pfdr": 0.627627544085603
+        }
+      },
+      {
+        "early_fraction": 0.515,
+        "summary": {
+          "pfdr": 0.6238771494505487
+        }
+      },
+      {
+        "early_fraction": 0.52,
+        "summary": {
+          "pfdr": 0.6200990884181862
+        }
+      },
+      {
+        "early_fraction": 0.525,
+        "summary": {
+          "pfdr": 0.6162944798207198
+        }
+      },
+      {
+        "early_fraction": 0.53,
+        "summary": {
+          "pfdr": 0.6124644508940155
+        }
+      },
+      {
+        "early_fraction": 0.535,
+        "summary": {
+          "pfdr": 0.6086101360041529
+        }
+      },
+      {
+        "early_fraction": 0.54,
+        "summary": {
+          "pfdr": 0.6047326753831127
+        }
+      },
+      {
+        "early_fraction": 0.545,
+        "summary": {
+          "pfdr": 0.6008332138760284
+        }
+      },
+      {
+        "early_fraction": 0.55,
+        "summary": {
+          "pfdr": 0.5969128997023504
+        }
+      },
+      {
+        "early_fraction": 0.555,
+        "summary": {
+          "pfdr": 0.5929728832331904
+        }
+      },
+      {
+        "early_fraction": 0.56,
+        "summary": {
+          "pfdr": 0.5890143157870134
+        }
+      },
+      {
+        "early_fraction": 0.565,
+        "summary": {
+          "pfdr": 0.585038348445755
+        }
+      },
+      {
+        "early_fraction": 0.57,
+        "summary": {
+          "pfdr": 0.5810461308933336
+        }
+      },
+      {
+        "early_fraction": 0.575,
+        "summary": {
+          "pfdr": 0.5770388102784274
+        }
+      },
+      {
+        "early_fraction": 0.58,
+        "summary": {
+          "pfdr": 0.5730175301032663
+        }
+      },
+      {
+        "early_fraction": 0.585,
+        "summary": {
+          "pfdr": 0.5689834291400864
+        }
+      },
+      {
+        "early_fraction": 0.59,
+        "summary": {
+          "pfdr": 0.5649376403767696
+        }
+      },
+      {
+        "early_fraction": 0.595,
+        "summary": {
+          "pfdr": 0.5608812899930824
+        }
+      },
+      {
+        "early_fraction": 0.6,
+        "summary": {
+          "pfdr": 0.5568154963687995
+        }
+      },
+      {
+        "early_fraction": 0.605,
+        "summary": {
+          "pfdr": 0.552741369124886
+        }
+      },
+      {
+        "early_fraction": 0.61,
+        "summary": {
+          "pfdr": 0.5486600081987901
+        }
+      },
+      {
+        "early_fraction": 0.615,
+        "summary": {
+          "pfdr": 0.5445725029547734
+        }
+      },
+      {
+        "early_fraction": 0.62,
+        "summary": {
+          "pfdr": 0.5404799313300966
+        }
+      },
+      {
+        "early_fraction": 0.625,
+        "summary": {
+          "pfdr": 0.536383359017751
+        }
+      },
+      {
+        "early_fraction": 0.63,
+        "summary": {
+          "pfdr": 0.532283838686318
+        }
+      },
+      {
+        "early_fraction": 0.635,
+        "summary": {
+          "pfdr": 0.5281824092374203
+        }
+      },
+      {
+        "early_fraction": 0.64,
+        "summary": {
+          "pfdr": 0.5240800951011179
+        }
+      },
+      {
+        "early_fraction": 0.645,
+        "summary": {
+          "pfdr": 0.519977905569497
+        }
+      },
+      {
+        "early_fraction": 0.65,
+        "summary": {
+          "pfdr": 0.5158768341685879
+        }
+      },
+      {
+        "early_fraction": 0.655,
+        "summary": {
+          "pfdr": 0.511777858068655
+        }
+      },
+      {
+        "early_fraction": 0.66,
+        "summary": {
+          "pfdr": 0.5076819375327941
+        }
+      },
+      {
+        "early_fraction": 0.665,
+        "summary": {
+          "pfdr": 0.5035900154036881
+        }
+      },
+      {
+        "early_fraction": 0.67,
+        "summary": {
+          "pfdr": 0.4995030166282719
+        }
+      },
+      {
+        "early_fraction": 0.675,
+        "summary": {
+          "pfdr": 0.4954218478199832
+        }
+      },
+      {
+        "early_fraction": 0.68,
+        "summary": {
+          "pfdr": 0.49134739685818485
+        }
+      },
+      {
+        "early_fraction": 0.685,
+        "summary": {
+          "pfdr": 0.48728053252427356
+        }
+      },
+      {
+        "early_fraction": 0.69,
+        "summary": {
+          "pfdr": 0.48322210417391726
+        }
+      },
+      {
+        "early_fraction": 0.695,
+        "summary": {
+          "pfdr": 0.47917294144479483
+        }
+      },
+      {
+        "early_fraction": 0.7,
+        "summary": {
+          "pfdr": 0.475133853999154
+        }
+      },
+      {
+        "early_fraction": 0.705,
+        "summary": {
+          "pfdr": 0.4711056313004386
+        }
+      },
+      {
+        "early_fraction": 0.71,
+        "summary": {
+          "pfdr": 0.4670890424231947
+        }
+      },
+      {
+        "early_fraction": 0.715,
+        "summary": {
+          "pfdr": 0.46308483589540494
+        }
+      },
+      {
+        "early_fraction": 0.72,
+        "summary": {
+          "pfdr": 0.45909373957237
+        }
+      },
+      {
+        "early_fraction": 0.725,
+        "summary": {
+          "pfdr": 0.4551164605412076
+        }
+      },
+      {
+        "early_fraction": 0.73,
+        "summary": {
+          "pfdr": 0.4511536850550135
+        }
+      },
+      {
+        "early_fraction": 0.735,
+        "summary": {
+          "pfdr": 0.4472060784956936
+        }
+      },
+      {
+        "early_fraction": 0.74,
+        "summary": {
+          "pfdr": 0.4432742853644571
+        }
+      },
+      {
+        "early_fraction": 0.745,
+        "summary": {
+          "pfdr": 0.4393589292989344
+        }
+      },
+      {
+        "early_fraction": 0.75,
+        "summary": {
+          "pfdr": 0.43546061311587264
+        }
+      },
+      {
+        "early_fraction": 0.755,
+        "summary": {
+          "pfdr": 0.43157991887834307
+        }
+      },
+      {
+        "early_fraction": 0.76,
+        "summary": {
+          "pfdr": 0.42771740798639035
+        }
+      },
+      {
+        "early_fraction": 0.765,
+        "summary": {
+          "pfdr": 0.42387362129004635
+        }
+      },
+      {
+        "early_fraction": 0.77,
+        "summary": {
+          "pfdr": 0.4200490792236283
+        }
+      },
+      {
+        "early_fraction": 0.775,
+        "summary": {
+          "pfdr": 0.4162442819602436
+        }
+      },
+      {
+        "early_fraction": 0.78,
+        "summary": {
+          "pfdr": 0.4124597095854289
+        }
+      },
+      {
+        "early_fraction": 0.785,
+        "summary": {
+          "pfdr": 0.4086958222888529
+        }
+      },
+      {
+        "early_fraction": 0.79,
+        "summary": {
+          "pfdr": 0.4049530605730297
+        }
+      },
+      {
+        "early_fraction": 0.795,
+        "summary": {
+          "pfdr": 0.4012318454779955
+        }
+      },
+      {
+        "early_fraction": 0.8,
+        "summary": {
+          "pfdr": 0.39753257882091775
+        }
+      },
+      {
+        "early_fraction": 0.805,
+        "summary": {
+          "pfdr": 0.3938556434496238
+        }
+      },
+      {
+        "early_fraction": 0.81,
+        "summary": {
+          "pfdr": 0.39020140350905236
+        }
+      },
+      {
+        "early_fraction": 0.815,
+        "summary": {
+          "pfdr": 0.38657020471965253
+        }
+      },
+      {
+        "early_fraction": 0.82,
+        "summary": {
+          "pfdr": 0.3829623746667773
+        }
+      },
+      {
+        "early_fraction": 0.825,
+        "summary": {
+          "pfdr": 0.37937822310013924
+        }
+      },
+      {
+        "early_fraction": 0.83,
+        "summary": {
+          "pfdr": 0.37581804224242427
+        }
+      },
+      {
+        "early_fraction": 0.835,
+        "summary": {
+          "pfdr": 0.37228210710617987
+        }
+      },
+      {
+        "early_fraction": 0.84,
+        "summary": {
+          "pfdr": 0.36877067581812656
+        }
+      },
+      {
+        "early_fraction": 0.845,
+        "summary": {
+          "pfdr": 0.3652839899500627
+        }
+      },
+      {
+        "early_fraction": 0.85,
+        "summary": {
+          "pfdr": 0.361822274855565
+        }
+      },
+      {
+        "early_fraction": 0.855,
+        "summary": {
+          "pfdr": 0.35838574001171253
+        }
+      },
+      {
+        "early_fraction": 0.86,
+        "summary": {
+          "pfdr": 0.35497457936509275
+        }
+      },
+      {
+        "early_fraction": 0.865,
+        "summary": {
+          "pfdr": 0.35158897168137615
+        }
+      },
+      {
+        "early_fraction": 0.87,
+        "summary": {
+          "pfdr": 0.3482290808977748
+        }
+      },
+      {
+        "early_fraction": 0.875,
+        "summary": {
+          "pfdr": 0.34489505647773155
+        }
+      },
+      {
+        "early_fraction": 0.88,
+        "summary": {
+          "pfdr": 0.3415870337672126
+        }
+      },
+      {
+        "early_fraction": 0.885,
+        "summary": {
+          "pfdr": 0.3383051343520085
+        }
+      },
+      {
+        "early_fraction": 0.89,
+        "summary": {
+          "pfdr": 0.3350494664154752
+        }
+      },
+      {
+        "early_fraction": 0.895,
+        "summary": {
+          "pfdr": 0.33182012509617664
+        }
+      },
+      {
+        "early_fraction": 0.9,
+        "summary": {
+          "pfdr": 0.32861719284491947
+        }
+      },
+      {
+        "early_fraction": 0.905,
+        "summary": {
+          "pfdr": 0.3254407397806941
+        }
+      },
+      {
+        "early_fraction": 0.91,
+        "summary": {
+          "pfdr": 0.3222908240450713
+        }
+      },
+      {
+        "early_fraction": 0.915,
+        "summary": {
+          "pfdr": 0.3191674921546222
+        }
+      },
+      {
+        "early_fraction": 0.92,
+        "summary": {
+          "pfdr": 0.3160707793509616
+        }
+      },
+      {
+        "early_fraction": 0.925,
+        "summary": {
+          "pfdr": 0.31300070994803814
+        }
+      },
+      {
+        "early_fraction": 0.93,
+        "summary": {
+          "pfdr": 0.3099572976763197
+        }
+      },
+      {
+        "early_fraction": 0.935,
+        "summary": {
+          "pfdr": 0.30694054602354753
+        }
+      },
+      {
+        "early_fraction": 0.94,
+        "summary": {
+          "pfdr": 0.3039504485717563
+        }
+      },
+      {
+        "early_fraction": 0.945,
+        "summary": {
+          "pfdr": 0.30098698933027795
+        }
+      },
+      {
+        "early_fraction": 0.95,
+        "summary": {
+          "pfdr": 0.2980501430644759
+        }
+      },
+      {
+        "early_fraction": 0.955,
+        "summary": {
+          "pfdr": 0.2951398756199673
+        }
+      },
+      {
+        "early_fraction": 0.96,
+        "summary": {
+          "pfdr": 0.29225614424212315
+        }
+      },
+      {
+        "early_fraction": 0.965,
+        "summary": {
+          "pfdr": 0.28939889789064677
+        }
+      },
+      {
+        "early_fraction": 0.97,
+        "summary": {
+          "pfdr": 0.2865680775490554
+        }
+      },
+      {
+        "early_fraction": 0.975,
+        "summary": {
+          "pfdr": 0.2837636165289077
+        }
+      },
+      {
+        "early_fraction": 0.98,
+        "summary": {
+          "pfdr": 0.2809854407686345
+        }
+      },
+      {
+        "early_fraction": 0.985,
+        "summary": {
+          "pfdr": 0.27823346912685104
+        }
+      },
+      {
+        "early_fraction": 0.99,
+        "summary": {
+          "pfdr": 0.2755076136700415
+        }
+      },
+      {
+        "early_fraction": 0.995,
+        "summary": {
+          "pfdr": 0.2728077799545253
+        }
+      },
+      {
+        "early_fraction": 1.0,
+        "summary": {
+          "pfdr": 0.2701338673026256
+        }
+      }
+    ],
+    "5": [
+      {
+        "early_fraction": 0.0,
+        "summary": {
+          "pfdr": 0.9756624382393925
+        }
+      },
+      {
+        "early_fraction": 0.005,
+        "summary": {
+          "pfdr": 0.9756624089826818
+        }
+      },
+      {
+        "early_fraction": 0.01,
+        "summary": {
+          "pfdr": 0.9756622041857554
+        }
+      },
+      {
+        "early_fraction": 0.015,
+        "summary": {
+          "pfdr": 0.9756616483088173
+        }
+      },
+      {
+        "early_fraction": 0.02,
+        "summary": {
+          "pfdr": 0.9756605658134397
+        }
+      },
+      {
+        "early_fraction": 0.025,
+        "summary": {
+          "pfdr": 0.975658781164143
+        }
+      },
+      {
+        "early_fraction": 0.03,
+        "summary": {
+          "pfdr": 0.9756561188306053
+        }
+      },
+      {
+        "early_fraction": 0.035,
+        "summary": {
+          "pfdr": 0.9756524032905065
+        }
+      },
+      {
+        "early_fraction": 0.04,
+        "summary": {
+          "pfdr": 0.9756474590330001
+        }
+      },
+      {
+        "early_fraction": 0.045,
+        "summary": {
+          "pfdr": 0.9756411105628194
+        }
+      },
+      {
+        "early_fraction": 0.05,
+        "summary": {
+          "pfdr": 0.9756331824050136
+        }
+      },
+      {
+        "early_fraction": 0.055,
+        "summary": {
+          "pfdr": 0.9756234991103143
+        }
+      },
+      {
+        "early_fraction": 0.06,
+        "summary": {
+          "pfdr": 0.9756118852611333
+        }
+      },
+      {
+        "early_fraction": 0.065,
+        "summary": {
+          "pfdr": 0.97559816547819
+        }
+      },
+      {
+        "early_fraction": 0.07,
+        "summary": {
+          "pfdr": 0.9755821644277682
+        }
+      },
+      {
+        "early_fraction": 0.075,
+        "summary": {
+          "pfdr": 0.9755637068296027
+        }
+      },
+      {
+        "early_fraction": 0.08,
+        "summary": {
+          "pfdr": 0.9755426174653924
+        }
+      },
+      {
+        "early_fraction": 0.085,
+        "summary": {
+          "pfdr": 0.9755187211879419
+        }
+      },
+      {
+        "early_fraction": 0.09,
+        "summary": {
+          "pfdr": 0.9754918429309298
+        }
+      },
+      {
+        "early_fraction": 0.095,
+        "summary": {
+          "pfdr": 0.9754618077193001
+        }
+      },
+      {
+        "early_fraction": 0.1,
+        "summary": {
+          "pfdr": 0.97542844068028
+        }
+      },
+      {
+        "early_fraction": 0.105,
+        "summary": {
+          "pfdr": 0.9753915670550178
+        }
+      },
+      {
+        "early_fraction": 0.11,
+        "summary": {
+          "pfdr": 0.9753510122108424
+        }
+      },
+      {
+        "early_fraction": 0.115,
+        "summary": {
+          "pfdr": 0.9753066016541427
+        }
+      },
+      {
+        "early_fraction": 0.12,
+        "summary": {
+          "pfdr": 0.9752581610438629
+        }
+      },
+      {
+        "early_fraction": 0.125,
+        "summary": {
+          "pfdr": 0.9752055162056109
+        }
+      },
+      {
+        "early_fraction": 0.13,
+        "summary": {
+          "pfdr": 0.9751484931463836
+        }
+      },
+      {
+        "early_fraction": 0.135,
+        "summary": {
+          "pfdr": 0.9750869180698966
+        }
+      },
+      {
+        "early_fraction": 0.14,
+        "summary": {
+          "pfdr": 0.9750206173925248
+        }
+      },
+      {
+        "early_fraction": 0.145,
+        "summary": {
+          "pfdr": 0.974949417759844
+        }
+      },
+      {
+        "early_fraction": 0.15,
+        "summary": {
+          "pfdr": 0.9748731460637757
+        }
+      },
+      {
+        "early_fraction": 0.155,
+        "summary": {
+          "pfdr": 0.9747916294603263
+        }
+      },
+      {
+        "early_fraction": 0.16,
+        "summary": {
+          "pfdr": 0.9747046953879205
+        }
+      },
+      {
+        "early_fraction": 0.165,
+        "summary": {
+          "pfdr": 0.9746121715863244
+        }
+      },
+      {
+        "early_fraction": 0.17,
+        "summary": {
+          "pfdr": 0.9745138861161515
+        }
+      },
+      {
+        "early_fraction": 0.175,
+        "summary": {
+          "pfdr": 0.9744096673789502
+        }
+      },
+      {
+        "early_fraction": 0.18,
+        "summary": {
+          "pfdr": 0.974299344137867
+        }
+      },
+      {
+        "early_fraction": 0.185,
+        "summary": {
+          "pfdr": 0.9741827455388757
+        }
+      },
+      {
+        "early_fraction": 0.19,
+        "summary": {
+          "pfdr": 0.9740597011325768
+        }
+      },
+      {
+        "early_fraction": 0.195,
+        "summary": {
+          "pfdr": 0.9739300408965508
+        }
+      },
+      {
+        "early_fraction": 0.2,
+        "summary": {
+          "pfdr": 0.9737935952582648
+        }
+      },
+      {
+        "early_fraction": 0.205,
+        "summary": {
+          "pfdr": 0.9736501951185264
+        }
+      },
+      {
+        "early_fraction": 0.21,
+        "summary": {
+          "pfdr": 0.9734996718754755
+        }
+      },
+      {
+        "early_fraction": 0.215,
+        "summary": {
+          "pfdr": 0.9733418574491078
+        }
+      },
+      {
+        "early_fraction": 0.22,
+        "summary": {
+          "pfdr": 0.9731765843063229
+        }
+      },
+      {
+        "early_fraction": 0.225,
+        "summary": {
+          "pfdr": 0.9730036854864899
+        }
+      },
+      {
+        "early_fraction": 0.23,
+        "summary": {
+          "pfdr": 0.9728229946275195
+        }
+      },
+      {
+        "early_fraction": 0.235,
+        "summary": {
+          "pfdr": 0.9726343459924376
+        }
+      },
+      {
+        "early_fraction": 0.24,
+        "summary": {
+          "pfdr": 0.9724375744964486
+        }
+      },
+      {
+        "early_fraction": 0.245,
+        "summary": {
+          "pfdr": 0.9722325157344812
+        }
+      },
+      {
+        "early_fraction": 0.25,
+        "summary": {
+          "pfdr": 0.9720190060092053
+        }
+      },
+      {
+        "early_fraction": 0.255,
+        "summary": {
+          "pfdr": 0.9717968823595119
+        }
+      },
+      {
+        "early_fraction": 0.26,
+        "summary": {
+          "pfdr": 0.9715659825894426
+        }
+      },
+      {
+        "early_fraction": 0.265,
+        "summary": {
+          "pfdr": 0.9713261452975628
+        }
+      },
+      {
+        "early_fraction": 0.27,
+        "summary": {
+          "pfdr": 0.9710772099067602
+        }
+      },
+      {
+        "early_fraction": 0.275,
+        "summary": {
+          "pfdr": 0.9708190166944667
+        }
+      },
+      {
+        "early_fraction": 0.28,
+        "summary": {
+          "pfdr": 0.9705514068232811
+        }
+      },
+      {
+        "early_fraction": 0.285,
+        "summary": {
+          "pfdr": 0.9702742223719896
+        }
+      },
+      {
+        "early_fraction": 0.29,
+        "summary": {
+          "pfdr": 0.9699873063669636
+        }
+      },
+      {
+        "early_fraction": 0.295,
+        "summary": {
+          "pfdr": 0.969690502813929
+        }
+      },
+      {
+        "early_fraction": 0.3,
+        "summary": {
+          "pfdr": 0.9693836567300875
+        }
+      },
+      {
+        "early_fraction": 0.305,
+        "summary": {
+          "pfdr": 0.9690666141765787
+        }
+      },
+      {
+        "early_fraction": 0.31,
+        "summary": {
+          "pfdr": 0.9687392222912697
+        }
+      },
+      {
+        "early_fraction": 0.315,
+        "summary": {
+          "pfdr": 0.9684013293218544
+        }
+      },
+      {
+        "early_fraction": 0.32,
+        "summary": {
+          "pfdr": 0.9680527846592513
+        }
+      },
+      {
+        "early_fraction": 0.325,
+        "summary": {
+          "pfdr": 0.9676934388712797
+        }
+      },
+      {
+        "early_fraction": 0.33,
+        "summary": {
+          "pfdr": 0.967323143736604
+        }
+      },
+      {
+        "early_fraction": 0.335,
+        "summary": {
+          "pfdr": 0.9669417522789258
+        }
+      },
+      {
+        "early_fraction": 0.34,
+        "summary": {
+          "pfdr": 0.966549118801407
+        }
+      },
+      {
+        "early_fraction": 0.345,
+        "summary": {
+          "pfdr": 0.9661450989213115
+        }
+      },
+      {
+        "early_fraction": 0.35,
+        "summary": {
+          "pfdr": 0.9657295496048434
+        }
+      },
+      {
+        "early_fraction": 0.355,
+        "summary": {
+          "pfdr": 0.9653023292021643
+        }
+      },
+      {
+        "early_fraction": 0.36,
+        "summary": {
+          "pfdr": 0.9648632974825776
+        }
+      },
+      {
+        "early_fraction": 0.365,
+        "summary": {
+          "pfdr": 0.964412315669852
+        }
+      },
+      {
+        "early_fraction": 0.37,
+        "summary": {
+          "pfdr": 0.9639492464776741
+        }
+      },
+      {
+        "early_fraction": 0.371,
+        "summary": {
+          "pfdr": 0.963855170179501
+        }
+      },
+      {
+        "early_fraction": 0.375,
+        "summary": {
+          "pfdr": 0.9634739541452061
+        }
+      },
+      {
+        "early_fraction": 0.38,
+        "summary": {
+          "pfdr": 0.9629863044727319
+        }
+      },
+      {
+        "early_fraction": 0.385,
+        "summary": {
+          "pfdr": 0.962486164857369
+        }
+      },
+      {
+        "early_fraction": 0.39,
+        "summary": {
+          "pfdr": 0.9619734043288289
+        }
+      },
+      {
+        "early_fraction": 0.395,
+        "summary": {
+          "pfdr": 0.9614478935852059
+        }
+      },
+      {
+        "early_fraction": 0.4,
+        "summary": {
+          "pfdr": 0.9609095050287717
+        }
+      },
+      {
+        "early_fraction": 0.405,
+        "summary": {
+          "pfdr": 0.9603581128017558
+        }
+      },
+      {
+        "early_fraction": 0.41,
+        "summary": {
+          "pfdr": 0.9597935928220919
+        }
+      },
+      {
+        "early_fraction": 0.415,
+        "summary": {
+          "pfdr": 0.9592158228191079
+        }
+      },
+      {
+        "early_fraction": 0.42,
+        "summary": {
+          "pfdr": 0.9586246823691371
+        }
+      },
+      {
+        "early_fraction": 0.425,
+        "summary": {
+          "pfdr": 0.9580200529310307
+        }
+      },
+      {
+        "early_fraction": 0.43,
+        "summary": {
+          "pfdr": 0.9574018178815488
+        }
+      },
+      {
+        "early_fraction": 0.435,
+        "summary": {
+          "pfdr": 0.9567698625506074
+        }
+      },
+      {
+        "early_fraction": 0.44,
+        "summary": {
+          "pfdr": 0.95612407425636
+        }
+      },
+      {
+        "early_fraction": 0.445,
+        "summary": {
+          "pfdr": 0.9554643423400891
+        }
+      },
+      {
+        "early_fraction": 0.45,
+        "summary": {
+          "pfdr": 0.9547905582008885
+        }
+      },
+      {
+        "early_fraction": 0.455,
+        "summary": {
+          "pfdr": 0.9541026153301103
+        }
+      },
+      {
+        "early_fraction": 0.46,
+        "summary": {
+          "pfdr": 0.9534004093455554
+        }
+      },
+      {
+        "early_fraction": 0.465,
+        "summary": {
+          "pfdr": 0.9526838380253846
+        }
+      },
+      {
+        "early_fraction": 0.47,
+        "summary": {
+          "pfdr": 0.9519528013417261
+        }
+      },
+      {
+        "early_fraction": 0.475,
+        "summary": {
+          "pfdr": 0.9512072014939574
+        }
+      },
+      {
+        "early_fraction": 0.48,
+        "summary": {
+          "pfdr": 0.9504469429416373
+        }
+      },
+      {
+        "early_fraction": 0.485,
+        "summary": {
+          "pfdr": 0.9496719324370668
+        }
+      },
+      {
+        "early_fraction": 0.49,
+        "summary": {
+          "pfdr": 0.9488820790574528
+        }
+      },
+      {
+        "early_fraction": 0.495,
+        "summary": {
+          "pfdr": 0.948077294236654
+        }
+      },
+      {
+        "early_fraction": 0.5,
+        "summary": {
+          "pfdr": 0.9472574917964842
+        }
+      },
+      {
+        "early_fraction": 0.505,
+        "summary": {
+          "pfdr": 0.946422587977551
+        }
+      },
+      {
+        "early_fraction": 0.51,
+        "summary": {
+          "pfdr": 0.9455725014696051
+        }
+      },
+      {
+        "early_fraction": 0.515,
+        "summary": {
+          "pfdr": 0.9447071534413819
+        }
+      },
+      {
+        "early_fraction": 0.52,
+        "summary": {
+          "pfdr": 0.9438264675699032
+        }
+      },
+      {
+        "early_fraction": 0.525,
+        "summary": {
+          "pfdr": 0.9429303700692285
+        }
+      },
+      {
+        "early_fraction": 0.53,
+        "summary": {
+          "pfdr": 0.9420187897186239
+        }
+      },
+      {
+        "early_fraction": 0.535,
+        "summary": {
+          "pfdr": 0.9410916578901294
+        }
+      },
+      {
+        "early_fraction": 0.54,
+        "summary": {
+          "pfdr": 0.9401489085755034
+        }
+      },
+      {
+        "early_fraction": 0.545,
+        "summary": {
+          "pfdr": 0.9391904784125222
+        }
+      },
+      {
+        "early_fraction": 0.55,
+        "summary": {
+          "pfdr": 0.9382163067106108
+        }
+      },
+      {
+        "early_fraction": 0.555,
+        "summary": {
+          "pfdr": 0.9372263354757858
+        }
+      },
+      {
+        "early_fraction": 0.56,
+        "summary": {
+          "pfdr": 0.9362205094348885
+        }
+      },
+      {
+        "early_fraction": 0.565,
+        "summary": {
+          "pfdr": 0.9351987760590876
+        }
+      },
+      {
+        "early_fraction": 0.57,
+        "summary": {
+          "pfdr": 0.9341610855866297
+        }
+      },
+      {
+        "early_fraction": 0.575,
+        "summary": {
+          "pfdr": 0.93310739104482
+        }
+      },
+      {
+        "early_fraction": 0.58,
+        "summary": {
+          "pfdr": 0.9320376482712113
+        }
+      },
+      {
+        "early_fraction": 0.585,
+        "summary": {
+          "pfdr": 0.9309518159339821
+        }
+      },
+      {
+        "early_fraction": 0.59,
+        "summary": {
+          "pfdr": 0.9298498555514866
+        }
+      },
+      {
+        "early_fraction": 0.595,
+        "summary": {
+          "pfdr": 0.9287317315109553
+        }
+      },
+      {
+        "early_fraction": 0.6,
+        "summary": {
+          "pfdr": 0.9275974110863313
+        }
+      },
+      {
+        "early_fraction": 0.605,
+        "summary": {
+          "pfdr": 0.9264468644552218
+        }
+      },
+      {
+        "early_fraction": 0.61,
+        "summary": {
+          "pfdr": 0.9252800647149502
+        }
+      },
+      {
+        "early_fraction": 0.615,
+        "summary": {
+          "pfdr": 0.9240969878976893
+        }
+      },
+      {
+        "early_fraction": 0.62,
+        "summary": {
+          "pfdr": 0.9228976129846644
+        }
+      },
+      {
+        "early_fraction": 0.625,
+        "summary": {
+          "pfdr": 0.9216819219194041
+        }
+      },
+      {
+        "early_fraction": 0.63,
+        "summary": {
+          "pfdr": 0.9204498996200308
+        }
+      },
+      {
+        "early_fraction": 0.635,
+        "summary": {
+          "pfdr": 0.9192015339905714
+        }
+      },
+      {
+        "early_fraction": 0.64,
+        "summary": {
+          "pfdr": 0.9179368159312772
+        }
+      },
+      {
+        "early_fraction": 0.645,
+        "summary": {
+          "pfdr": 0.9166557393479399
+        }
+      },
+      {
+        "early_fraction": 0.65,
+        "summary": {
+          "pfdr": 0.9153583011601893
+        }
+      },
+      {
+        "early_fraction": 0.655,
+        "summary": {
+          "pfdr": 0.9140445013087645
+        }
+      },
+      {
+        "early_fraction": 0.66,
+        "summary": {
+          "pfdr": 0.912714342761742
+        }
+      },
+      {
+        "early_fraction": 0.665,
+        "summary": {
+          "pfdr": 0.9113678315197176
+        }
+      },
+      {
+        "early_fraction": 0.67,
+        "summary": {
+          "pfdr": 0.9100049766199253
+        }
+      },
+      {
+        "early_fraction": 0.675,
+        "summary": {
+          "pfdr": 0.9086257901392897
+        }
+      },
+      {
+        "early_fraction": 0.68,
+        "summary": {
+          "pfdr": 0.9072302871964001
+        }
+      },
+      {
+        "early_fraction": 0.685,
+        "summary": {
+          "pfdr": 0.9058184859524007
+        }
+      },
+      {
+        "early_fraction": 0.69,
+        "summary": {
+          "pfdr": 0.9043904076107894
+        }
+      },
+      {
+        "early_fraction": 0.695,
+        "summary": {
+          "pfdr": 0.9029460764161195
+        }
+      },
+      {
+        "early_fraction": 0.7,
+        "summary": {
+          "pfdr": 0.9014855196516001
+        }
+      },
+      {
+        "early_fraction": 0.705,
+        "summary": {
+          "pfdr": 0.9000087676355875
+        }
+      },
+      {
+        "early_fraction": 0.71,
+        "summary": {
+          "pfdr": 0.8985158537169693
+        }
+      },
+      {
+        "early_fraction": 0.715,
+        "summary": {
+          "pfdr": 0.8970068142694326
+        }
+      },
+      {
+        "early_fraction": 0.72,
+        "summary": {
+          "pfdr": 0.895481688684619
+        }
+      },
+      {
+        "early_fraction": 0.725,
+        "summary": {
+          "pfdr": 0.8939405193641619
+        }
+      },
+      {
+        "early_fraction": 0.73,
+        "summary": {
+          "pfdr": 0.8923833517106091
+        }
+      },
+      {
+        "early_fraction": 0.735,
+        "summary": {
+          "pfdr": 0.8908102341172258
+        }
+      },
+      {
+        "early_fraction": 0.74,
+        "summary": {
+          "pfdr": 0.8892212179566872
+        }
+      },
+      {
+        "early_fraction": 0.745,
+        "summary": {
+          "pfdr": 0.8876163575686531
+        }
+      },
+      {
+        "early_fraction": 0.75,
+        "summary": {
+          "pfdr": 0.885995710246237
+        }
+      },
+      {
+        "early_fraction": 0.755,
+        "summary": {
+          "pfdr": 0.8843593362213656
+        }
+      },
+      {
+        "early_fraction": 0.76,
+        "summary": {
+          "pfdr": 0.8827072986490391
+        }
+      },
+      {
+        "early_fraction": 0.765,
+        "summary": {
+          "pfdr": 0.8810396635904927
+        }
+      },
+      {
+        "early_fraction": 0.77,
+        "summary": {
+          "pfdr": 0.8793564999952701
+        }
+      },
+      {
+        "early_fraction": 0.775,
+        "summary": {
+          "pfdr": 0.8776578796822123
+        }
+      },
+      {
+        "early_fraction": 0.78,
+        "summary": {
+          "pfdr": 0.8759438773193721
+        }
+      },
+      {
+        "early_fraction": 0.785,
+        "summary": {
+          "pfdr": 0.8742145704028607
+        }
+      },
+      {
+        "early_fraction": 0.79,
+        "summary": {
+          "pfdr": 0.8724700392346377
+        }
+      },
+      {
+        "early_fraction": 0.795,
+        "summary": {
+          "pfdr": 0.8707103668992545
+        }
+      },
+      {
+        "early_fraction": 0.8,
+        "summary": {
+          "pfdr": 0.8689356392395593
+        }
+      },
+      {
+        "early_fraction": 0.805,
+        "summary": {
+          "pfdr": 0.86714594483138
+        }
+      },
+      {
+        "early_fraction": 0.81,
+        "summary": {
+          "pfdr": 0.8653413749571935
+        }
+      },
+      {
+        "early_fraction": 0.815,
+        "summary": {
+          "pfdr": 0.8635220235787976
+        }
+      },
+      {
+        "early_fraction": 0.82,
+        "summary": {
+          "pfdr": 0.8616879873089963
+        }
+      },
+      {
+        "early_fraction": 0.825,
+        "summary": {
+          "pfdr": 0.8598393653823165
+        }
+      },
+      {
+        "early_fraction": 0.83,
+        "summary": {
+          "pfdr": 0.8579762596247695
+        }
+      },
+      {
+        "early_fraction": 0.835,
+        "summary": {
+          "pfdr": 0.8560987744226739
+        }
+      },
+      {
+        "early_fraction": 0.84,
+        "summary": {
+          "pfdr": 0.8542070166905561
+        }
+      },
+      {
+        "early_fraction": 0.845,
+        "summary": {
+          "pfdr": 0.8523010958381473
+        }
+      },
+      {
+        "early_fraction": 0.85,
+        "summary": {
+          "pfdr": 0.8503811237364939
+        }
+      },
+      {
+        "early_fraction": 0.855,
+        "summary": {
+          "pfdr": 0.8484472146831997
+        }
+      },
+      {
+        "early_fraction": 0.86,
+        "summary": {
+          "pfdr": 0.8464994853668203
+        }
+      },
+      {
+        "early_fraction": 0.865,
+        "summary": {
+          "pfdr": 0.844538054830429
+        }
+      },
+      {
+        "early_fraction": 0.87,
+        "summary": {
+          "pfdr": 0.842563044434374
+        }
+      },
+      {
+        "early_fraction": 0.875,
+        "summary": {
+          "pfdr": 0.8405745778182507
+        }
+      },
+      {
+        "early_fraction": 0.88,
+        "summary": {
+          "pfdr": 0.8385727808621052
+        }
+      },
+      {
+        "early_fraction": 0.885,
+        "summary": {
+          "pfdr": 0.836557781646898
+        }
+      },
+      {
+        "early_fraction": 0.89,
+        "summary": {
+          "pfdr": 0.8345297104142443
+        }
+      },
+      {
+        "early_fraction": 0.895,
+        "summary": {
+          "pfdr": 0.8324886995254572
+        }
+      },
+      {
+        "early_fraction": 0.9,
+        "summary": {
+          "pfdr": 0.8304348834199178
+        }
+      },
+      {
+        "early_fraction": 0.905,
+        "summary": {
+          "pfdr": 0.8283683985727917
+        }
+      },
+      {
+        "early_fraction": 0.91,
+        "summary": {
+          "pfdr": 0.8262893834521226
+        }
+      },
+      {
+        "early_fraction": 0.915,
+        "summary": {
+          "pfdr": 0.8241979784753214
+        }
+      },
+      {
+        "early_fraction": 0.92,
+        "summary": {
+          "pfdr": 0.8220943259650805
+        }
+      },
+      {
+        "early_fraction": 0.925,
+        "summary": {
+          "pfdr": 0.8199785701047348
+        }
+      },
+      {
+        "early_fraction": 0.93,
+        "summary": {
+          "pfdr": 0.8178508568930988
+        }
+      },
+      {
+        "early_fraction": 0.935,
+        "summary": {
+          "pfdr": 0.8157113340988008
+        }
+      },
+      {
+        "early_fraction": 0.94,
+        "summary": {
+          "pfdr": 0.8135601512141465
+        }
+      },
+      {
+        "early_fraction": 0.945,
+        "summary": {
+          "pfdr": 0.8113974594085307
+        }
+      },
+      {
+        "early_fraction": 0.95,
+        "summary": {
+          "pfdr": 0.8092234114814325
+        }
+      },
+      {
+        "early_fraction": 0.955,
+        "summary": {
+          "pfdr": 0.8070381618150109
+        }
+      },
+      {
+        "early_fraction": 0.96,
+        "summary": {
+          "pfdr": 0.8048418663263365
+        }
+      },
+      {
+        "early_fraction": 0.965,
+        "summary": {
+          "pfdr": 0.8026346824192799
+        }
+      },
+      {
+        "early_fraction": 0.97,
+        "summary": {
+          "pfdr": 0.800416768936087
+        }
+      },
+      {
+        "early_fraction": 0.975,
+        "summary": {
+          "pfdr": 0.7981882861086678
+        }
+      },
+      {
+        "early_fraction": 0.98,
+        "summary": {
+          "pfdr": 0.7959493955096237
+        }
+      },
+      {
+        "early_fraction": 0.985,
+        "summary": {
+          "pfdr": 0.7937002600030452
+        }
+      },
+      {
+        "early_fraction": 0.99,
+        "summary": {
+          "pfdr": 0.7914410436951002
+        }
+      },
+      {
+        "early_fraction": 0.995,
+        "summary": {
+          "pfdr": 0.7891719118844468
+        }
+      },
+      {
+        "early_fraction": 1.0,
+        "summary": {
+          "pfdr": 0.7868930310124936
+        }
+      }
+    ]
   }
 }

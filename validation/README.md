@@ -20,6 +20,8 @@ For a candidate terminal rank $r$, choose the identities of the rejected observa
 
 The reference uses the [terminal-rank recurrence](../paper/method.md#independent-reference) to compute the remaining order-statistic probability. It subtracts disjoint later-rank events at every state in exact rational arithmetic. A [nonnegative reverse interval recurrence](nonnegative_reference.py) independently reproduces representative joint laws with exact equality. The browser walks thresholds downward and thins active counts by conditional binomials. The Gaussian probabilities in the reference are rational representations of independently computed, double-precision CDF grid values. The band calculations use rational inputs throughout. The shifted-threshold check uses [Lemma 4.2, Eq. 4.4 at zero rejections](https://projecteuclid.org/journals/annals-of-statistics/volume-30/issue-1/Multiple-hypotheses-testing-and-expected-number-of-type-I-errors/10.1214/aos/1015362191.pdf#page=12).
 
+For Gaussian thresholds below binary64's normal range, the reference inverts the normal tail at the logarithm of the rational threshold. This preserves the mathematical cutoff even if its rounded representation is zero. The Gaussian CDF itself is still tabulated in double precision, with a separate log reference for the extreme one-test tail checks.
+
 The comparison sums probabilities of rare true-signal inclusion directly from the joint cells. It checks absolute and relative error for nonzero true-signal inclusion probabilities. The reference identities, including the adjacent-band mixture law, are tested as exact equalities. The simulation generates raw p-values or Gaussian scores and applies BH to the sorted p-values. Monte Carlo standard errors use the sample variance and the number of observations in the relevant denominator. For conditional metrics the denominator is the observed number of nonempty reports. With zero eligible draws, the estimate and Monte Carlo standard error are unavailable. One draw supplies an estimate. A standard error requires at least two observations.
 
 A standardized error requires a positive Monte Carlo standard error. For Bernoulli metrics, verify the count $x$ against $X\sim\operatorname{Bin}(n,p)$ at the reference probability $p$, with $n$ the number of eligible draws. Accept when both $\Pr(X\le x)$ and $\Pr(X\ge x)$ meet the one-sided standard normal five-sigma tail probability. This uses the binomial distribution directly, including at zero hits. A standardized difference is descriptive for these metrics.
@@ -35,6 +37,18 @@ The fixed-target scenarios change the independent Gaussian effect profile with t
 The shared-factor scenarios reuse the same synthetic noise draws at two targets and several correlations. A positive-term recurrence through ascending threshold intervals computes the grouped terminal-count law conditional on a Gaussian factor value. The integrator refines nested Simpson grids where transitions are resolved and splits Gauss–Legendre panels around the narrow transitions of near-singular factors. Joint-cell refinement and total mass are checked before returning. A one-test calculation also checks the known marginal, and the independent case compares against the rational terminal-rank law. [Conditional integration](dependence.py) · [Sensitivity results](results.md#shared-factor-dependence-and-review-capacity)
 
 Capacity calibration compares independent screens with screens sharing some or all of their common-factor noise. It integrates a conditional binomial list-count distribution over the batch factor. The second calculation uses different quadrature and conditional binomial tails to verify the decision at each selected capacity and its predecessor. The parameter sensitivity varies only the assumed cross-screen correlation. [Overload and capacity calculations](results.md#independent-capacity-tail-check-and-parameter-sensitivity)
+
+For nearly shared factors the two integrations change variables to resolve narrow conditional distributions. The batch routine checks tail refinement and capacity stability, and a zero-risk decision follows the support. A third check draws raw Gaussian scores for whole batches and counts overloads directly. Each estimate uses independent batches. [Raw batch simulation](results.md#raw-batch-simulation)
+
+## JavaScript kernel benchmark
+
+Run the benchmark from the project directory.
+
+```sh
+node validation/benchmark-core.cjs
+```
+
+The benchmark uses a 5% BH target with three cohorts of 63 tests. It reports runtime, hardware, and a SHA-256 of the joint law and summary. It accepts a path to a comparison engine as its first argument. On the measured macOS arm64 machine, three alternating runs per engine gave median times of 11.410 seconds at `e5a43d1` and 2.569 seconds after the change. All runs yielded the same hash. Timing depends on the machine and workload. [Benchmark source](benchmark-core.cjs)
 
 ## Optional package cross-check
 

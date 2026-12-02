@@ -61,29 +61,36 @@ def draw_false_share(rows, setup):
 def draw_review_cover(rows, setup):
     before, after = [row["per_1000"] for row in rows[3:5]]
     fig, ax = new_figure(
-        f"From band 4 to 5, review lists fell from {before['report']:.1f} to {after['report']:.1f}",
-        f"Expected lists per 1,000 screens · {setup['m']} independent tests, "
+        f"Band 5 produces {after['all_false']:.1f} entirely false lists per 1,000 screens",
+        f"Expected BH lists · {setup['m']} independent tests, "
         f"{setup['signals']} signals, {setup['q']:.0%} target",
+        height_px=1020,
         dpi=250,
-        title_chars=40,
+        title_chars=44,
         subtitle_chars=79,
     )
     position = ax.get_position()
-    bottom = 0.145
+    bottom = 0.17
     ax.set_position([position.x0, bottom, position.width, position.y1 - bottom])
-    positions = [1.0, 0.43]
-    ax.set(xlim=(0, 185), ylim=(0.24, 1.27))
+    positions = [1.24, 0.65]
+    ax.set(xlim=(0, 185), ylim=(0.32, 1.57))
     ax.set_xticks([])
     ax.set_yticks(positions, ["Band 4", "Band 5"])
     style_axes(ax, grid_axis=None)
     ax.tick_params(axis="y", colors=COLORS["ink"], labelsize=13)
     for position, case in zip(positions, (before, after)):
-        ax.barh(position, case["report"], height=0.25, color=COLORS["main"])
+        ax.barh(position, case["with_true"], height=0.21, color=COLORS["main"])
+        if case["all_false"]:
+            ax.barh(position, case["all_false"], left=case["with_true"], height=0.21, color=COLORS["second"])
         ax.text(case["report"] + 4, position, f"{case['report']:.1f}", va="center",
                 fontsize=14, family=SANS, color=COLORS["ink"], fontweight="bold")
 
-    note = f"Band 5 yields {after['all_false']:.1f} entirely false lists per 1,000 screens."
-    finish(fig, note=note, source=SOURCE,
+    ax.text(1, positions[0] + 0.16, "With a true discovery", va="bottom",
+            fontsize=11, family=SANS, color=COLORS["ink"])
+    ax.text(after["with_true"], positions[1] - 0.16, f"{after['all_false']:.1f} entirely false", va="top",
+            fontsize=11, family=SANS, color=COLORS["ink"])
+    fig._layout["u"] = 1.08
+    finish(fig, note="", source=SOURCE,
            credit=CREDIT, path=OUTPUT / "cover.png")
 
 

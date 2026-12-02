@@ -6,18 +6,18 @@ import os
 import subprocess
 from dataclasses import dataclass
 from fractions import Fraction as Q
-from math import erfc, expm1, fsum, isfinite, log, sqrt
+from math import asin, erfc, expm1, fsum, isfinite, log, pi, sqrt
 from pathlib import Path
 from statistics import NormalDist
 from typing import Optional, Tuple
 
-from dependence import (batch_capacity_reference, batch_dependence_checks, capacity_tails,
+from dependence import (batch_capacity_reference, batch_dependence_checks, batch_overload_probability, capacity_tails,
                         integrate_gaussian_law, minimum_capacity)
-from figure import draw_sensitivity
+from figure import build_split_curves, draw_sensitivity
 from nonnegative_reference import nonnegative_terminal_law
 from reference import band_cdf, extreme_gaussian_log_cdf, gaussian_cdf, split_cdf, summarize, terminal_law
 from simulate import (binomial_inclusive_tail, condition_on_low_nulls, gaussian_draws,
-                      shared_factor_gaussian_draws, simulate, uniform_band_draws)
+                      shared_factor_gaussian_draws, simulate, simulate_batch_counts, uniform_band_draws)
 
 
 OUTPUT = Path(__file__).resolve().parent
@@ -370,6 +370,24 @@ def rare_event_check(exact: float) -> dict:
             "binomial_inclusive_tail": checked["binomial_inclusive_tail"]}
 
 
+def raw_batch_check(effects: tuple, nulls: int, q: float, rho: float, cross_correlation: float,
+                    screens: int, repetitions: int, seed: int, references: dict) -> dict:
+    counts = simulate_batch_counts(effects, nulls, q, rho, cross_correlation, screens, repetitions, seed)
+    rows = []
+    for slots, reference in references.items():
+        hits = sum(count > slots for count in counts)
+        estimate = hits / repetitions
+        mcse = sqrt(estimate * (1 - estimate) / (repetitions - 1))
+        tail = binomial_inclusive_tail(repetitions, hits, reference)
+        if tail < BINOMIAL_TAIL_LIMIT:
+            raise ArithmeticError(f"Raw batch simulation disagreed with the overload probability at {slots} slots")
+        rows.append({"capacity": slots, "hits": hits, "estimate": estimate, "mcse": mcse,
+                     "reference": reference, "binomial_inclusive_tail": tail})
+    return {"q": q, "rho": rho, "correlation": cross_correlation, "tests": nulls + len(effects),
+            "screens": screens, "repetitions": repetitions, "seed": seed,
+            "mean_lists": sum(counts) / repetitions, "overload": rows}
+
+
 def dependence_checks(laws: dict) -> dict:
     effects = (0,) * (M - SIGNALS) + EFFECTS
     seed = 6_021_301
@@ -448,6 +466,23 @@ def dependence_checks(laws: dict) -> dict:
         M - SIGNALS, EFFECTS, benchmark["q"], benchmark["rho"], screens, overload_target, batches["rows"],
         sensitivity_correlations=(.04, .0499, .05, .06),
     )
+    partial = batches["rows"][1]
+    partial_capacity = partial["minimum_capacity"]
+    almost_shared = .499999
+    almost_shared_tail = batch_overload_probability(1, (), .05, .5, 100, almost_shared, 10)
+    raw_batches = [raw_batch_check(
+        EFFECTS, M - SIGNALS, benchmark["q"], benchmark["rho"], partial["cross_screen_correlation"],
+        screens, 2_000, 6_021_501, {benchmark_capacity: partial["reference_overload"],
+                                  partial_capacity - 1: partial["previous_overload"],
+                                  partial_capacity: partial["calibrated_overload"]},
+    ), raw_batch_check((), 1, .05, .5, almost_shared, 100, 20_000, 6_021_502, {10: almost_shared_tail})]
+    near_one = .999999
+    near_one_risk = .4996
+    near_one_batch = batch_dependence_checks(1, (), .5, near_one, 2, 1, near_one_risk)["rows"][-1]
+    orthant = .25 + asin(near_one) / (2 * pi)
+    orthant_gap = abs(near_one_batch["reference_overload"] - orthant)
+    if orthant_gap > FACTOR_ABSOLUTE_TOLERANCE or near_one_batch["minimum_capacity"] != 2:
+        raise ArithmeticError("The near-singular two-screen batch disagreed with its normal orthant probability")
     return {
         "effects": list(EFFECTS), "review_capacity_per_1000": capacity, "screens_per_batch": screens,
         "cases": records, "paired_report_gain": paired, "maximum_error_in_mcse": max_standardized_gap,
@@ -460,6 +495,11 @@ def dependence_checks(laws: dict) -> dict:
         },
         "batch_dependence": batches,
         "batch_capacity_reference": capacity_reference,
+        "raw_batch_simulation": raw_batches,
+        "near_singular_batch": {"rho": near_one, "q": .5, "risk": near_one_risk,
+                                "minimum_capacity": near_one_batch["minimum_capacity"],
+                                "overload_at_one_slot": near_one_batch["reference_overload"],
+                                "orthant_probability": orthant, "absolute_error": orthant_gap},
         "quadrature": {
             "limit": FACTOR_LIMIT, "intervals_per_unit": FACTOR_LEVELS,
             "omitted_normal_mass": erfc(FACTOR_LIMIT / sqrt(2)), "absolute_tolerance": FACTOR_ABSOLUTE_TOLERANCE,
@@ -594,9 +634,11 @@ def write_tables(results: dict) -> None:
                      f"{row['reference_overload']:.2%} | {row['minimum_capacity']} | {row['previous_overload']:.4%} | {row['calibrated_overload']:.4%} |")
     batch_grid = batches["quadrature"]
     coarse_batch, fine_batch = batch_grid["intervals_per_unit"]
+    near_singular = dependence["near_singular_batch"]
     lines.extend([
         "",
         f"Refining the Simpson step from 1/{coarse_batch} to 1/{fine_batch} changed any overload probability by at most {batch_grid['maximum_tail_refinement_gap']:.3g}. The largest single-screen list-probability difference between rows was {batch_grid['maximum_marginal_gap']:.3g}.",
+        f"For two one-null screens at a {near_singular['q']:.0%} target and shared score correlation {near_singular['rho']}, one-slot overload is {near_singular['overload_at_one_slot']:.7%}. The bivariate normal orthant calculation gives {near_singular['orthant_probability']:.7%}. The minimum capacity at a {near_singular['risk']:.2%} risk limit is {near_singular['minimum_capacity']} slots.",
         "", "### Independent capacity-tail check and parameter sensitivity", "",
     ])
     capacity_reference = dependence["batch_capacity_reference"]
@@ -619,6 +661,17 @@ def write_tables(results: dict) -> None:
         lines.append(f"| {row['cross_screen_correlation']:.4f} | {row['overload_at_reference_capacity']:.5%} | "
                      f"{row['capacity']} | {row['overload']:.5%} |")
     lines.extend([
+        "", "### Raw batch simulation", "",
+        "The simulation draws a batch score, a separate shock for each screen, and the test residuals. It applies the BH crossings to sorted scores. This check uses neither the conditional joint law nor quadrature. Each Monte Carlo standard error uses independent batches.",
+        "", "| Tests per screen | Within-screen correlation | Cross-screen correlation | Screens per batch | Simulated batches | Slots | Integrated overload | Simulated overload | MCSE |",
+        "| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ])
+    for study in dependence["raw_batch_simulation"]:
+        for row in study["overload"]:
+            lines.append(f"| {study['tests']} | {study['rho']:g} | {study['correlation']:g} | {study['screens']:,} | "
+                         f"{study['repetitions']:,} | {row['capacity']} | {row['reference']:.4%} | {row['estimate']:.4%} | {100 * row['mcse']:.3f} pp |")
+    lines.extend([
+        "", "The simulation checks the overall tail scale. Its Monte Carlo error at the operating point is larger than the difference between adjacent capacity decisions.",
         "", "### Paired change in list volume", "",
         "A list found at the lower target is also found at the higher target on the same screen. The gain indicator is therefore Bernoulli. The reported paired MCSE uses its empirical one-screen variance and the number of paired draws.",
         "",
@@ -691,6 +744,7 @@ def main() -> None:
         "smooth_bands": smooth, "rare_event_simulation": conditioned,
     }
     result["fixed_q_effects"].append(next(row for row in result["fixed_gaussian"] if row["q"] == float(DEFAULT_Q)))
+    result["split_curves"] = build_split_curves(result)
     simulation_rows = [
         (
             case["id"], case["seed"], case["repetitions"], row["effective_repetitions"], row["metric"],
@@ -714,6 +768,7 @@ def main() -> None:
     print(f"Integrated and simulated {len(shared_factor['cases'])} shared-factor settings. Max grid-refinement gap {shared_factor['quadrature']['max_grid_refinement_gap']:.3g}; max simulation difference {shared_factor['maximum_error_in_mcse']:.3f} MCSE.")
     print(f"Integrated {len(shared_factor['batch_dependence']['rows'])} batch-dependence settings and checked {2 * len(smooth['rows'])} continuous alternative laws.")
     print(f"Independently checked {len(shared_factor['batch_capacity_reference']['checks'])} batch overload tails. Max gap {shared_factor['batch_capacity_reference']['max_tail_gap']:.3g}.")
+    print(f"Checked raw batch simulations for {len(shared_factor['raw_batch_simulation'])} factor settings.")
 
 
 if __name__ == "__main__":

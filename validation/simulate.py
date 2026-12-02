@@ -8,6 +8,8 @@ from math import comb, erfc, exp, expm1, fsum, lgamma, log, log1p, sqrt
 from random import Random
 from typing import Callable, Sequence
 
+from reference import normal_quantile
+
 
 @dataclass
 class Moments:
@@ -110,14 +112,41 @@ def shared_factor_gaussian_draws(rng: Random, effects: Sequence[float], rho: flo
 
 
 @lru_cache(maxsize=128)
-def _exact_bh_thresholds(m: int, q: float) -> tuple:
+def exact_bh_thresholds(m: int, q: float) -> tuple:
     target = Fraction(str(q))
     return tuple(target * j / m for j in range(1, m + 1))
 
 
 @lru_cache(maxsize=128)
 def bh_thresholds(m: int, q: float) -> tuple:
-    return tuple(map(float, _exact_bh_thresholds(m, q)))
+    return tuple(map(float, exact_bh_thresholds(m, q)))
+
+
+def simulate_batch_counts(effects: Sequence[float], nulls: int, q: float, rho: float,
+                          cross_correlation: float, screens: int, repetitions: int, seed: int) -> tuple:
+    """Apply BH to raw Gaussian scores for each independent simulated batch."""
+    all_effects = (0.,) * nulls + tuple(effects)
+    if not 0 <= cross_correlation <= rho <= 1 or not 0 <= q <= 1:
+        raise ValueError("Use 0 <= cross-screen correlation <= rho <= 1 and a target in [0, 1].")
+    if q in (0, 1):
+        return (screens if q == 1 else 0,) * repetitions
+    score_cutoffs = tuple(-normal_quantile(t) for t in exact_bh_thresholds(len(all_effects), q))
+    rng = Random(seed)
+    gauss = rng.gauss
+    batch_sd = sqrt(cross_correlation)
+    screen_sd = sqrt(rho - cross_correlation)
+    test_sd = sqrt(1 - rho)
+    counts = []
+    for _ in range(repetitions):
+        batch_shift = batch_sd * gauss(0., 1.)
+        lists = 0
+        for _ in range(screens):
+            shift = batch_shift + screen_sd * gauss(0., 1.)
+            scores = sorted((effect + shift + test_sd * gauss(0., 1.) for effect in all_effects), reverse=True)
+            # In descending score order, any BH crossing opens a list.
+            lists += any(score >= cutoff for score, cutoff in zip(scores, score_cutoffs))
+        counts.append(lists)
+    return tuple(counts)
 
 
 def simulate(
@@ -133,7 +162,7 @@ def simulate(
         rank = 0
         for j, ((value, _), cutoff) in enumerate(zip(ordered, bh_thresholds(m, q)), 1):
             # A floating-point tie is ambiguous if the exact cutoff rounded up.
-            if value < cutoff or (value == cutoff and Fraction(str(value)) <= _exact_bh_thresholds(m, q)[j - 1]):
+            if value < cutoff or (value == cutoff and Fraction(str(value)) <= exact_bh_thresholds(m, q)[j - 1]):
                 rank = j
         false = sum(i < nulls for _, i in ordered[:rank])
         fdp = false / rank if rank else 0

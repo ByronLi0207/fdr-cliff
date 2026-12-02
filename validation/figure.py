@@ -12,6 +12,25 @@ ORANGE = "#a64026"
 TEAL = "#1a6764"
 
 
+def build_split_curves(results: dict) -> dict:
+    """Evaluate pFDR from the adjacent-band mixture, including an off-grid witness."""
+    signals = results["setup"]["signals"]
+    moving = {row["band"]: row["summary"] for row in results["moving_band"]}
+    fractions = sorted({index / 200 for index in range(201)} | {0.371})
+    curves = {}
+    for band in (4, 5):
+        earlier, later = moving[band], moving[band + 1]
+        rows = []
+        for early in fractions:
+            # With any late signal the rejection law is the all-late law.
+            weight = early**signals
+            report = weight * earlier["reportProbability"] + (1 - weight) * later["reportProbability"]
+            fdr = weight * earlier["fdr"] + (1 - weight) * later["fdr"]
+            rows.append({"early_fraction": early, "summary": {"pfdr": fdr / report}})
+        curves[str(band)] = rows
+    return curves
+
+
 def draw_sensitivity(results: dict, output: Path) -> None:
     width, height = 1080, 414
     top, base, plot_width = 132, 320, 420
@@ -41,15 +60,16 @@ def draw_sensitivity(results: dict, output: Path) -> None:
             label(x, base + 20, f"{value:.0%}", 12, MUTED, 'class="axis" text-anchor="middle"')
         label(left + plot_width / 2, base + 43, x_caption, 13, MUTED, 'text-anchor="middle"')
 
-    def series(left, records, x_key, y_key, x_max, color, dash=""):
-        coords = []
-        for row in records:
+    def series(left, records, x_key, y_key, x_max, color, dash="", markers=None):
+        def point(row):
             x = left + plot_width * row[x_key] / x_max
             y = base - (base - top) * row["summary"][y_key]
-            coords.append((x, y))
+            return x, y
+
+        coords = [point(row) for row in records]
         points = " ".join(f"{x:.2f},{y:.2f}" for x, y in coords)
         markup.append(f'<polyline points="{points}" fill="none" stroke="{color}" stroke-width="3" stroke-dasharray="{dash}"/>')
-        for x, y in coords:
+        for x, y in (coords if markers is None else map(point, markers)):
             markup.append(f'<circle cx="{x:.2f}" cy="{y:.2f}" r="3.6" fill="white" stroke="{color}" stroke-width="2"/>')
 
     def legend(x, y, words, color, dash=""):
@@ -63,7 +83,7 @@ def draw_sensitivity(results: dict, output: Path) -> None:
     panel(left_a, "Spread three signals across adjacent bands", [0, .25, .5, .75, 1], "Chance each signal enters the earlier band", 1)
     for band, color, dash in ((4, PURPLE, ""), (5, ORANGE, "6 4")):
         rows = [row for row in results["split_band"] if row["band"] == band]
-        series(left_a, rows, "early_fraction", "pfdr", 1, color, dash)
+        series(left_a, results["split_curves"][str(band)], "early_fraction", "pfdr", 1, color, dash, markers=rows)
     legend(left_a, 391, "Bands 4–5 pFDR", PURPLE)
     legend(left_a + 183, 391, "Bands 5–6 pFDR", ORANGE, "6 4")
 

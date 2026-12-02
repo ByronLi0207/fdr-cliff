@@ -4,9 +4,9 @@ import itertools
 import unittest
 from collections import defaultdict
 from fractions import Fraction as Q
-from math import prod
+from math import log, prod
 
-from reference import band_cdf, split_cdf, terminal_law
+from reference import band_cdf, gaussian_cdf, split_cdf, terminal_law
 
 
 def labeled_law(cdfs, nulls):
@@ -26,6 +26,21 @@ def labeled_law(cdfs, nulls):
 
 
 class TerminalRankTests(unittest.TestCase):
+    def test_subnormal_gaussian_grid_keeps_the_first_positive_threshold(self):
+        q = Q.from_float(5e-324)
+        self.assertEqual(gaussian_cdf(2, q, 0), (0, q / 2, q))
+        cdf = gaussian_cdf(2, q, 2)
+        self.assertLess(0, cdf[1])
+        self.assertLess(cdf[1], cdf[2])
+        # R's log-probability qnorm and pnorm, using log(2)*(-1075,-1074).
+        self.assertAlmostEqual(log(float(cdf[1])), -670.10911145356181, places=10)
+        self.assertAlmostEqual(log(float(cdf[2])), -669.45194416459697, places=10)
+
+    def test_gaussian_grid_preserves_an_interior_threshold_rounded_to_one(self):
+        q = 1 - Q(1, 10**18)
+        self.assertEqual(float(q), 1.0)
+        self.assertLess(gaussian_cdf(1, q, -1)[1], 1)
+
     def test_all_null_two_test_closed_form(self):
         q = Q(1, 10)
         self.assertEqual(terminal_law(2, q, ()), {(0, 0): 1 - q, (1, 1): q * (1 - q), (2, 2): q**2})

@@ -45,7 +45,7 @@ Group the $p$-values by their CDF, keeping the null group distinct. Use $n_g$ fo
 
 To justify the transition, first condition on the identities of the observations below $t_j$. The higher-threshold history says nothing about the positions of those observations inside $[0,t_j]$. They remain independent draws from their CDFs truncated there. Within identical groups the binomial thinning probabilities depend on the active counts alone. Marginalizing over identities gives the displayed transition.
 
-The engine sums nonnegative joint masses for the review components, including rare true discoveries, and reports floating-point results. The number of possible count states is bounded by $\prod_g(n_g+1)$, which motivates grouping identical alternatives and limiting the interface to small screens. Direct sums avoid recovering rare probabilities from differences of large, almost equal totals.
+The engine sums nonnegative joint masses for the review components, including rare true discoveries, and reports floating-point results. The number of possible count states is bounded by $\prod_g(n_g+1)$, which motivates grouping identical alternatives and limiting the interface to small screens. Thinning can only reduce the total count, so after processing rank $j+1$ each group transform can skip source states with total count above $j$. The implementation applies one group at a time along count-state strides, accumulating each surviving destination directly. Direct sums avoid recovering rare probabilities from differences of large, almost equal totals.
 
 The browser represents each positive transition or state mass as a binary64 mantissa and a separate base-two scale. It adds the contributions to each cell and forms conditional ratios before converting the output to binary64. Thus a conditional mean can remain defined when its positive conditioning probability rounds to zero. A joint cell may be omitted if its absolute mass rounds to zero. The summary keeps natural log values for the list, true-discovery, and false-only probabilities to distinguish such events from events of zero mass. The ascending diagnostic also uses scaled transition masses.
 
@@ -121,7 +121,7 @@ wherever the denominator is positive. This relation also explains why changing e
 
 ![Positive false discovery rate for signals spread over bands 4–5 and 5–6 as the earlier-band probability varies.](figures/split-sensitivity.png)
 
-<sub>Exact adjacent-band sensitivity from the [validation data](../validation/key-results.json).</sub>
+<sub>pFDR evaluated from the adjacent-band mixture formula. Markers show the settings checked by the rational joint law. [Validation data](../validation/key-results.json)</sub>
 
 ### Smooth alternatives near a band boundary
 
@@ -172,6 +172,8 @@ With the other nulls above $q$, that one null opens a list exactly when it falls
 
 For the independent Gaussian benchmark, use one-sided $p=1-\Phi(Z)$ with independent $Z\sim N(\delta,1)$. Its alternative CDF is $F_\delta(t)=\Phi(\Phi^{-1}(t)+\delta)$. Each nonzero $\delta$ stays fixed as $q$ changes. This model can have simultaneous effects from a changing review probability and changing FDR because $q\,m_0/m$ changes with $q$. The band and fixed-effect scenarios and their absolute and conditional probabilities are reported in the [validation evidence](../validation/README.md).
 
+The Python reference computes threshold probabilities as rationals before taking the normal quantile. For a subnormal threshold it solves for the quantile using the logarithm of the rational threshold and the Gaussian tail expansion. This keeps the first mathematical cutoff positive even when rounding that cutoff to binary64 would give zero. A zero shift at unit scale gives the exact uniform CDF.
+
 At fixed $m$ with at least one positive effect $\delta$, the Gaussian model also has a different small-$q$ behavior. For $z=\Phi^{-1}(1-t)$, the shifted tail satisfies
 
 $$
@@ -214,7 +216,7 @@ Index screens by $a=1,\ldots,N$. Let $B$ be a common standard normal batch facto
 
 $$
 Z_{ai}=\delta_i+\sqrt{h}\,B+\sqrt{\rho-h}\,W_a+\sqrt{1-\rho}\,\varepsilon_{ai},
-\qquad 0\le h\le\rho<1.
+\qquad 0\le h\le\rho\le1.
 $$
 
 For fixed $\rho$, within-screen score correlation is still $\rho$ and cross-screen score correlation is $h$. Let $p_h(b)=\Pr(R_a>0\mid B=b)$. At $\rho>0$ this is the average of the single-screen conditional list probability with its factor distributed as $N(\sqrt{h/\rho}\,b,1-h/\rho)$. At $h=\rho$ the conditional factor equals $b$. Given $B=b$, the batch list count is $\operatorname{Bin}(N,p_h(b))$. Its overload probability at capacity $K$ is
@@ -226,3 +228,7 @@ $$
 The mean remains $N\bar p$ where $\bar p=E[p_h(B)]$. Variance is $N\bar p(1-\bar p)+N(N-1)\operatorname{Var}[p_h(B)]$. This explains why the same single-screen law can imply different capacity. At within-screen correlation 0.50 and a 5% target, the synthetic comparison holds the mean fixed at 595.9 lists per 1,000 screens. The required capacity for 5% overload rises from 621 with fresh screen factors to 747 at cross-screen score correlation 0.05. With a fully shared factor, the risk of exceeding 600 slots reaches 53.01%. These are model-based probabilities for the specified effects and batch design. [Batch-dependence table and refinement](../validation/results.md#dependence-across-screens-in-a-batch)
 
 The capacity boundary uses a strict overload event $L>K$ and accepts a capacity when its overload probability is at most the risk target. Composite Gauss–Legendre panels with direct conditional binomial tails verify both the selected integer and its predecessor, using the same single-screen conditional law as the Simpson implementation. At 746 slots, decreasing the assumed cross-screen score correlation from 0.0500 to 0.0499 moves the overload estimate from 5.0074% to 4.9893%. The sensitivity calculation holds the screen distribution fixed. Empirical calibration would fit parameters to historical batches, propagate uncertainty at the batch level, and compare predicted overload with observed exceedances on held-out batches. [Independent tails and correlation sensitivity](../validation/results.md#independent-capacity-tail-check-and-parameter-sensitivity)
+
+When $h$ approaches $\rho$, the conditional screen factor becomes concentrated. Integrating over a standard normal residual after substituting the conditional mean and scale resolves that narrow density. A single-test screen can integrate both its screen factor and its test residual directly. Its report probability given $B=b$ is $\Phi((\Phi^{-1}(q)+\delta+\sqrt h\,b)/\sqrt{1-h})$ for $h<1$. At $h=1$, the score is deterministic given $B$. The batch integrator splits panels at narrow transitions and checks tail refinement, single-screen marginals, probability mass, and stability of the selected capacity before returning. For a positive risk bound it also checks that numerical uncertainty and omitted Gaussian mass leave the capacity decision resolved. At zero tolerated risk it uses the support. With a positive target and a finite Gaussian score model, all screens can report in the same batch, so the capacity is $N$ even if the probability of that event underflows.
+
+A separate simulation draws $B$, $W_a$ and the test residuals for every synthetic batch and applies BH to the raw sorted scores. The simulation checks the integrated risk without using the conditional count recurrence. Its batch-level Monte Carlo error supports comparison of risk levels. The numerical bracket remains the evidence for decisions separated by a single slot near the target risk. [Raw batch simulation](../validation/results.md#raw-batch-simulation)

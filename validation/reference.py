@@ -6,6 +6,7 @@ from functools import cache
 from itertools import product
 from math import comb, erfc, fsum, log, pi, prod, sqrt
 from statistics import NormalDist
+from sys import float_info
 from typing import Dict, Sequence, Tuple
 
 
@@ -28,31 +29,52 @@ def split_cdf(m: int, band: int, early_fraction: Fraction) -> CDF:
     return tuple(values)
 
 
+def _mills_log_tail(x: float) -> float:
+    # Repeated Gaussian integration by parts yields alternating terms.
+    # In the region used here (x >= 32), the next term is below rounding error.
+    terms = [1.0]
+    for k in range(1, 10):
+        terms.append(terms[-1] * (1 - 2 * k) / (x * x))
+    return -x * x / 2 - log(x) - log(2 * pi) / 2 + log(fsum(terms))
+
+
+def normal_quantile(probability: Fraction) -> float:
+    """Evaluate a normal quantile at an interior, exact rational probability."""
+    if probability > Fraction(1, 2):
+        return -normal_quantile(1 - probability)
+    rounded = float(probability)
+    if rounded >= float_info.min:
+        return NormalDist().inv_cdf(rounded)
+    log_probability = log(probability.numerator) - log(probability.denominator)
+    lo, hi = 32., sqrt(-2 * log_probability)
+    for _ in range(55):
+        mid = (lo + hi) / 2
+        if _mills_log_tail(mid) > log_probability:
+            lo = mid
+        else:
+            hi = mid
+    return -(lo + hi) / 2
+
+
 def gaussian_cdf(m: int, q: Fraction, effect: float, *, scale: float = 1.0) -> CDF:
     """Tabulate the one-sided Gaussian p-value CDF in double precision."""
-    normal = NormalDist()
     cdf = [ZERO]
     for j in range(1, m + 1):
         threshold = q * j / m
-        if threshold in (ZERO, ONE):
+        if threshold in (ZERO, ONE) or (effect == 0 and scale == 1):
             cdf.append(threshold)
             continue
-        z = normal.inv_cdf(float(threshold)) + effect
+        z = normal_quantile(threshold) + effect
         cdf.append(Fraction(str(erfc(-z / (sqrt(2) * scale)) / 2)))
     return tuple(cdf)
 
 
 def extreme_gaussian_log_cdf(q: float, effect: float) -> float:
     """Reference for the far tail of the one-test Gaussian model."""
-    x = -(NormalDist().inv_cdf(q) + effect)
+    x = -(normal_quantile(Fraction(q)) + effect)
     if x < 40:
         raise ValueError("This reference is for standardized tail distances of at least 40.")
-    # Integrating the Gaussian tail by parts gives an alternating Mills
-    # expansion. At x >= 40 the next term is smaller than binary64 error.
-    terms = [1.0]
-    for k in range(1, 10):
-        terms.append(terms[-1] * (1 - 2 * k) / (x * x))
-    return -x * x / 2 - log(x) - log(2 * pi) / 2 + log(fsum(terms))
+    return _mills_log_tail(x)
 
 
 def terminal_law(m: int, q: Fraction, alternatives: Sequence[Group]) -> JointLaw:

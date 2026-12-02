@@ -127,6 +127,24 @@ test("different independent alternative CDFs keep their own conditional thinning
   close(masses.get("0,0"), 0.36);
 });
 
+test("three grouped populations retain the positive joint support across ranks", () => {
+  const m = 18;
+  const ranks = Array.from({ length: m + 1 }, (_, j) => j);
+  const { joint, summary } = bhLaw({ m, q: 0.1, alternatives: [
+    { count: 6, cdf: ranks.map(j => j / 20) },
+    { count: 6, cdf: ranks.map(j => j * j / 400) },
+  ] });
+  // Independently enumerated by the rational terminal-rank factorization.
+  const masses = jointMap(joint);
+  assert.equal(masses.size, 91);
+  close(masses.get("0,0"), 0.6281104345641347);
+  close(masses.get("6,3"), 8.044889701710237e-5, 1e-18);
+  close(masses.get("17,5"), 2.1767898516028695e-6, 1e-20);
+  close(masses.get("18,6"), 1.5009463529699913e-7, 1e-21);
+  close(summary.reportProbability, 0.37188956543586527);
+  close(summary.fdr, 1 / 30);
+});
+
 test("raw and paired CDFs admit alternative point masses at zero", () => {
   assert.deepEqual(bhLaw({ m: 1, q: 0.05, alternatives: [{ count: 1, cdf: [1, 1] }] }).joint,
     [{ rejections: 1, falseRejections: 0, mass: 1 }]);

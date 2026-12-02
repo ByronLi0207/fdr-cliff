@@ -3,10 +3,10 @@
 from collections import defaultdict
 from functools import lru_cache
 from itertools import product
-from math import comb, cos, erf, erfc, exp, expm1, fsum, inf, log, log1p, pi, prod, sqrt
-from statistics import NormalDist
+from math import comb, cos, erf, erfc, exp, expm1, fsum, inf, log, log1p, pi, prod, sqrt, ulp
 
-from simulate import bh_thresholds
+from reference import normal_quantile
+from simulate import exact_bh_thresholds
 
 
 @lru_cache(maxsize=8)
@@ -26,9 +26,8 @@ def _binomial(count, p, s):
 
 @lru_cache(maxsize=32)
 def _normal_grid(m, q):
-    normal = NormalDist()
-    return tuple(-inf if cutoff == 0 else inf if cutoff == 1 else normal.inv_cdf(cutoff)
-                 for cutoff in bh_thresholds(m, q))
+    return tuple(-inf if cutoff == 0 else inf if cutoff == 1 else normal_quantile(cutoff)
+                 for cutoff in exact_bh_thresholds(m, q))
 
 
 def conditional_gaussian_law(nulls, effects, q, rho, factor):
@@ -151,20 +150,25 @@ def _legendre_grid(order, knots):
             yield center + half * node, half * weight
 
 
-def _threshold_knots(nulls, effects, q, rho, limit):
-    # Conditional CDFs change most rapidly where a factor value centers
-    # one score at a rank cutoff. Place panel edges on that local scale.
-    scales = (-8, 0, 8)
-    width = sqrt((1 - rho) / rho)
+def _cutoff_centers(nulls, effects, q, rho):
     load = sqrt(rho)
-    knots = set(range(-limit, limit + 1))
     means = (0.,) + tuple(effects) if nulls else effects
-    for cutoff in _normal_grid(nulls + len(effects), q):
-        for effect in means:
-            center = -(cutoff + effect) / load
-            knots.update(knot for offset in scales
-                         if -limit < (knot := center + offset * width) < limit)
+    return tuple(-(cutoff + effect) / load for cutoff in _normal_grid(nulls + len(effects), q)
+                 for effect in means)
+
+
+def _transition_knots(centers, width, limit, base):
+    # Put panel edges around each transition and at its center.
+    knots = set(base)
+    for center in centers:
+        knots.update(knot for offset in (-8, 0, 8)
+                     if -limit < (knot := center + offset * width) < limit)
     return sorted(knots)
+
+
+def _threshold_knots(nulls, effects, q, rho, limit):
+    return _transition_knots(_cutoff_centers(nulls, effects, q, rho), sqrt((1 - rho) / rho),
+                             limit, range(-limit, limit + 1))
 
 
 def _legendre_laws(evaluate, levels, knots):
@@ -289,23 +293,67 @@ def _conditional_list_probability(nulls, effects, q, rho, factor):
     return min(1., fsum(mass for (rank, _), mass in law.items() if rank))
 
 
-def _batch_distribution(screens, shared_fraction, grid, list_curve):
+def _conditional_batch_rates(nulls, effects, q, rho, correlation, grid, screen_grid,
+                             screen_rate, resolution, limit):
+    """Evaluate the list probability conditional on each batch factor."""
+    if nulls + len(effects) == 1:
+        # Integrate the screen and test residuals analytically. This also
+        # avoids sampling a near point mass when correlation is near rho.
+        if nulls and correlation == 0.:
+            return [float(q)] * len(grid)
+        center = _normal_grid(1, q)[0] + (effects[0] if effects else 0.)
+        loading = sqrt(correlation)
+        scale = sqrt(2 * (1 - correlation))
+        return [erfc(-(center + loading * b) / scale) / 2 if scale else float(center + b >= 0)
+                for b, _ in grid]
+    if correlation == 0.:
+        marginal = fsum(weight * _normal_density(w) * screen_rate(w) for w, weight in screen_grid)
+        return [marginal] * len(grid)
+    if correlation == rho:
+        return [screen_rate(b) for b, _ in grid]
+
+    loading = sqrt(correlation / rho)
+    residual = sqrt((rho - correlation) / rho)
+    if residual * resolution >= 1:
+        inner = [(w, weight * screen_rate(w) / residual) for w, weight in screen_grid]
+        return [min(1., fsum(weighted_p * _normal_density((w - loading * b) / residual)
+                             for w, weighted_p in inner)) for b, _ in grid]
+
+    # Change variables when the conditional density is too narrow for the
+    # screen grid. W given B=b is loading*b + residual*U for U standard normal.
+    centers = _cutoff_centers(nulls, effects, q, rho)
+    width = sqrt((1 - rho) / rho) / residual
+    order = max(12, resolution)
+    base = (-limit, 0, limit) if limit <= 4 else (-limit, -4, 0, 4, limit)
+    rates = []
+    for b, _ in grid:
+        mean = loading * b
+        nodes = (_transition_knots(((center - mean) / residual for center in centers), width, limit, base)
+                 if width * order < 1 else base)
+        rates.append(min(1., fsum(weight * _normal_density(u) * screen_rate(mean + residual * u)
+                                  for u, weight in _legendre_grid(order, nodes))))
+    return rates
+
+
+def _exact_batch_atom(nulls, effects, q, correlation):
+    # These cases have only the empty and full batch counts in their support.
+    if q in (0, 1) or (nulls == 1 and not effects and correlation == 1):
+        return q
+    return None
+
+
+def _batch_distribution(screens, correlation, grid, given_batch, atom):
+    if atom is not None:
+        mass = [0.] * (screens + 1)
+        mass[0] = 1 - atom
+        mass[-1] += atom
+        return mass, atom, float(0 < atom < 1)
     normal_weights = [weight * _normal_density(factor) for factor, weight in grid]
-    if shared_fraction == 0.:
-        marginal = fsum(weight * p for weight, p in zip(normal_weights, list_curve))
+    if correlation == 0.:
+        # At independence the factor is irrelevant. In particular, avoid
+        # multiplying the already integrated marginal by a second normal mass.
+        marginal = given_batch[0]
         return _batch_mass(screens, marginal), marginal, 0.
-
-    given_batch = list_curve
-    if shared_fraction < 1.:
-        # The original standardized screen factor, conditional on the batch
-        # factor b, is N(sqrt(shared_fraction)*b, 1-shared_fraction).
-        loading = sqrt(shared_fraction)
-        residual = sqrt(1 - shared_fraction)
-        inner = [(factor, weight * p / residual) for (factor, weight), p in zip(grid, list_curve)]
-        given_batch = [min(1., fsum(weighted_p * _normal_density((factor - loading * b) / residual)
-                                    for factor, weighted_p in inner))
-                       for b, _ in grid]
-
     marginal = fsum(weight * p for weight, p in zip(normal_weights, given_batch))
     variance = fsum(weight * (p - marginal)**2 for weight, p in zip(normal_weights, given_batch))
     correlation = variance / (marginal * (1 - marginal)) if 0 < marginal < 1 else 0.
@@ -323,54 +371,122 @@ def _overload_curve(mass):
     return excess
 
 
-def batch_dependence_checks(nulls, effects, q, rho, screens, capacity, risk, *, levels=(64, 128), limit=8):
-    """Compare independent, partially shared, and fully shared Gaussian factor batches."""
-    levels, fine = _simpson_levels(levels, limit)
-    finest_grid = _simpson_grid(fine, limit)
-    finest_curve = [_conditional_list_probability(nulls, effects, q, rho, factor)
-                    for factor, _ in finest_grid]
-    rows = []
-    baseline = None
-    max_gap = 0.
-    marginal_gap = 0.
-    mass_gap = 0.
-    for shared_fraction in ((0., .1, 1.) if rho > 0 else (0.,)):
-        by_level = {}
-        for level in levels:
-            curve = finest_curve[::fine // level]
-            grid = _simpson_grid(level, limit)
-            mass, marginal, correlation = _batch_distribution(screens, shared_fraction, grid, curve)
-            by_level[level] = (_overload_curve(mass), marginal, correlation)
-            mass_gap = max(mass_gap, abs(fsum(mass) - 1.))
+def _batch_capacity(screens, q, correlation, marginal, risk, excess):
+    if q == 0 or risk == 1:
+        return 0
+    if q == 1 or risk == 0:
+        # For positive q, any Gaussian screen has positive chance of a
+        # list. Simultaneous reporting in all screens is in the support.
+        return screens
+    if correlation == 0.:
+        return minimum_capacity(screens, marginal, risk)
+    return next(slots for slots, overload in enumerate(excess) if overload <= risk)
 
-        excess, marginal, correlation = by_level[fine]
-        calibrated = minimum_capacity(screens, marginal, risk) if shared_fraction == 0. else next(
-            slots for slots, overload in enumerate(excess) if overload <= risk)
-        row_gap = max(abs(a - b) for coarser, _, _ in by_level.values() for a, b in zip(coarser, excess))
-        max_gap = max(max_gap, row_gap)
-        if baseline is None:
-            baseline = marginal
-        marginal_gap = max(marginal_gap, abs(baseline - marginal))
-        rows.append({
-            "cross_screen_correlation": shared_fraction * rho,
-            "mean_lists": screens * marginal,
-            "report_indicator_correlation": correlation,
-            "reference_overload": excess[capacity],
-            "minimum_capacity": calibrated,
-            "previous_overload": excess[calibrated - 1] if calibrated else None,
-            "calibrated_overload": excess[calibrated],
-            "tail_refinement_gap": row_gap,
-        })
-    return {
-        "rows": rows,
-        "quadrature": {
-            "intervals_per_unit": levels,
-            "limit": limit,
-            "maximum_tail_refinement_gap": max_gap,
-            "maximum_marginal_gap": marginal_gap,
-            "maximum_total_mass_gap": mass_gap,
-        },
-    }
+
+def _batch_truncation_bound(nulls, effects, rho, correlation, limit, screens):
+    omitted = erfc(limit / sqrt(2))
+    # An omitted inner normal mass can change a binomial tail by at most
+    # N times the missing conditional probability, by coupling its trials.
+    # The inner expectation is analytic for one test, and absent at h=rho.
+    if nulls + len(effects) > 1 and 0 < correlation < rho:
+        omitted *= 1 + screens
+    return omitted
+
+
+def _tail_separates_risk(estimates, risk, truncation, feasible):
+    lower, upper = min(estimates), max(estimates)
+    refinement = upper - lower + 4 * ulp(upper)
+    # Omitting positive normal contributions can only reduce an exact tail.
+    return (upper + refinement + truncation <= risk if feasible
+            else lower - refinement > risk)
+
+
+def batch_dependence_checks(nulls, effects, q, rho, screens, capacity, risk, *, levels=(64, 128), limit=8):
+    """Compare batch laws only after probability and capacity checks converge."""
+    levels, _ = _simpson_levels(levels, limit)
+    if not 0 <= rho <= 1 or not 0 <= risk <= 1:
+        raise ValueError("Correlation and risk must be in [0, 1].")
+    if not 0 <= capacity <= screens:
+        raise ValueError("Capacity must be between zero and the batch size.")
+    tolerance = 2e-12
+    if erfc(limit / sqrt(2)) > tolerance:
+        raise ArithmeticError("The truncated Gaussian mass exceeds the batch convergence tolerance.")
+    effects = tuple(effects)
+    starting = levels if len(set(levels)) > 1 else (levels[0], 2 * levels[0])
+    split = rho and min(starting) * sqrt((1 - rho) / rho) < 1
+    knots = _threshold_knots(nulls, effects, q, rho, limit) if split else None
+    if split:
+        starting = tuple(max(4, level // 4) for level in starting)
+        if len(set(starting)) == 1:
+            starting = (starting[0], 2 * starting[0])
+    shared = (0., .1 * rho, rho) if rho else (0.,)
+
+    @lru_cache(maxsize=8192)
+    def screen_rate(factor):
+        return _conditional_list_probability(nulls, effects, q, rho, factor)
+
+    for refinement in (1, 2, 4, 8):
+        working = tuple(level * refinement for level in starting)
+        grids = [(level, tuple(_legendre_grid(level, knots)) if split else _simpson_grid(level, limit))
+                 for level in working]
+        fine_index = working.index(max(working))
+        rows = []
+        mass_gap = max_gap = marginal_gap = 0.
+        capacities_agree = brackets_separated = True
+        truncation_limited = False
+        for correlation in shared:
+            atom = _exact_batch_atom(nulls, effects, q, correlation)
+            estimates = []
+            for level, grid in grids:
+                rates = (_conditional_batch_rates(nulls, effects, q, rho, correlation, grid, grid,
+                                                  screen_rate, level, limit) if atom is None else None)
+                mass, marginal, indicator_correlation = _batch_distribution(screens, correlation, grid, rates, atom)
+                excess = _overload_curve(mass)
+                calibrated = _batch_capacity(screens, q, correlation, marginal, risk, excess)
+                mass_gap = max(mass_gap, abs(fsum(mass) - 1.))
+                estimates.append((excess, marginal, indicator_correlation, calibrated))
+
+            excess, marginal, indicator_correlation, calibrated = estimates[fine_index]
+            row_gap = max(abs(a - b) for earlier, _, _, _ in estimates for a, b in zip(earlier, excess))
+            max_gap = max(max_gap, row_gap)
+            baseline = rows[0]["mean_lists"] / screens if rows and screens else marginal
+            marginal_gap = max(marginal_gap, *(abs(p - baseline) for _, p, _, _ in estimates))
+            capacities_agree &= all(candidate == calibrated for _, _, _, candidate in estimates)
+            if correlation and 0 < risk < 1 and atom is None:
+                omitted = _batch_truncation_bound(nulls, effects, rho, correlation, limit, screens)
+                for slots, feasible in ((calibrated - 1, False), (calibrated, True)):
+                    if 0 <= slots < screens:
+                        values = [earlier[slots] for earlier, _, _, _ in estimates]
+                        brackets_separated &= _tail_separates_risk(values, risk, omitted, feasible)
+                truncation_limited |= calibrated < screens and risk <= omitted
+            rows.append({
+                "cross_screen_correlation": correlation,
+                "mean_lists": screens * marginal,
+                "report_indicator_correlation": indicator_correlation,
+                "reference_overload": excess[capacity],
+                "minimum_capacity": calibrated,
+                "previous_overload": excess[calibrated - 1] if calibrated else None,
+                "calibrated_overload": excess[calibrated],
+                "tail_refinement_gap": row_gap,
+            })
+        if max(max_gap, marginal_gap, mass_gap) <= tolerance and capacities_agree:
+            if truncation_limited:
+                raise ArithmeticError("The Gaussian truncation bound is too large to resolve the batch risk threshold.")
+            if not brackets_separated:
+                continue
+            return {
+                "rows": rows,
+                "quadrature": {
+                    "method": "split-gauss-legendre" if split else "simpson",
+                    "intervals_per_unit": working if not split else None,
+                    "orders": working if split else None,
+                    "limit": limit,
+                    "maximum_tail_refinement_gap": max_gap,
+                    "maximum_marginal_gap": marginal_gap,
+                    "maximum_total_mass_gap": mass_gap,
+                },
+            }
+    raise ArithmeticError("Batch integration failed its refinement, mass, marginal or capacity check.")
 
 
 @lru_cache(maxsize=128)
@@ -406,31 +522,54 @@ def _direct_binomial_overload(n, capacity, probability):
 
 def _legendre_batch_overload(nulls, effects, q, rho, screens, order):
     limit = 8
-    grid = tuple(_legendre_grid(order, range(-limit, limit + 1)))
-    curve = [_conditional_list_probability(nulls, effects, q, rho, factor) for factor, _ in grid]
-    normal_weights = [weight * _normal_density(factor) for factor, weight in grid]
+
+    def grid_at(correlation):
+        split = correlation and order * sqrt((1 - correlation) / correlation) < 1
+        knots = (_threshold_knots(nulls, effects, q, correlation, limit) if split
+                 else range(-limit, limit + 1))
+        return tuple(_legendre_grid(order, knots))
+
+    screen_grid = grid_at(rho)
+
+    @lru_cache(maxsize=8192)
+    def screen_rate(factor):
+        return _conditional_list_probability(nulls, effects, q, rho, factor)
 
     @lru_cache(maxsize=None)
-    def conditional_rates(correlation):
+    def weighted_rates(correlation):
+        grid = screen_grid if correlation == rho else grid_at(correlation)
+        rates = _conditional_batch_rates(nulls, effects, q, rho, correlation, grid, screen_grid,
+                                         screen_rate, order, limit)
         if correlation == 0.:
-            rate = fsum(weight * p for weight, p in zip(normal_weights, curve))
-            return (rate,) * len(grid)
-        if correlation == rho:
-            return curve
-        loading = sqrt(correlation / rho)
-        residual = sqrt(1 - correlation / rho)
-        weighted_curve = [(factor, weight * p / residual) for (factor, weight), p in zip(grid, curve)]
-        return [
-            min(1., fsum(weighted_p * _normal_density((factor - loading * b) / residual)
-                         for factor, weighted_p in weighted_curve))
-            for b, _ in grid
-        ]
+            return ((1., rates[0]),)
+        return tuple((weight * _normal_density(factor), p) for (factor, weight), p in zip(grid, rates))
 
     @lru_cache(maxsize=None)
     def overload(correlation, capacity):
+        if capacity < 0:
+            return 1.
+        if capacity >= screens:
+            return 0.
+        atom = _exact_batch_atom(nulls, effects, q, correlation)
+        if atom is not None:
+            return atom
         return fsum(weight * _direct_binomial_overload(screens, capacity, p)
-                    for weight, p in zip(normal_weights, conditional_rates(correlation)))
+                    for weight, p in weighted_rates(correlation))
     return overload
+
+
+def batch_overload_probability(nulls, effects, q, rho, screens, correlation, capacity):
+    """Return a batch overload probability after independent grid refinement."""
+    if not 0 <= correlation <= rho <= 1:
+        raise ValueError("Cross-screen correlation must be between zero and the within-screen correlation.")
+    effects = tuple(effects)
+    previous = None
+    for order in (20, 28, 40, 56):
+        value = _legendre_batch_overload(nulls, effects, q, rho, screens, order)(correlation, capacity)
+        if previous is not None and abs(value - previous) <= 2e-10:
+            return value
+        previous = value
+    raise ArithmeticError("Batch overload probability failed its Gauss–Legendre refinement check.")
 
 
 def batch_capacity_reference(nulls, effects, q, rho, screens, risk, benchmark_rows, *, sensitivity_correlations=()):
@@ -442,6 +581,24 @@ def batch_capacity_reference(nulls, effects, q, rho, screens, risk, benchmark_ro
         raise ValueError("Cross-screen correlation must be between zero and the within-screen correlation.")
     orders = 20, 28
     coarse, fine = (_legendre_batch_overload(nulls, effects, q, rho, screens, order) for order in orders)
+
+    def feasible(integral, correlation, capacity):
+        if capacity < 0:
+            return False
+        if risk == 0:
+            return q == 0 or capacity >= screens
+        return integral(correlation, capacity) <= risk
+
+    def check_threshold(correlation, capacity, expected):
+        if any(feasible(integral, correlation, capacity) != expected for integral in (fine, coarse)):
+            raise ArithmeticError("The independent overload estimates disagree on the capacity bracket.")
+        atom = _exact_batch_atom(nulls, effects, q, correlation)
+        if correlation and 0 < risk < 1 and atom is None and 0 <= capacity < screens:
+            values = (coarse(correlation, capacity), fine(correlation, capacity))
+            omitted = _batch_truncation_bound(nulls, effects, rho, correlation, 8, screens)
+            if not _tail_separates_risk(values, risk, omitted, expected):
+                raise ArithmeticError("Independent batch-tail uncertainty overlaps the risk threshold.")
+
     checks = []
     for row in benchmark_rows:
         correlation, capacity = row["cross_screen_correlation"], row["minimum_capacity"]
@@ -449,8 +606,7 @@ def batch_capacity_reference(nulls, effects, q, rho, screens, risk, benchmark_ro
             if tested < 0:
                 continue
             probability = fine(correlation, tested)
-            if any((p <= risk) != (tested == capacity) for p in (probability, coarse(correlation, tested))):
-                raise ArithmeticError("The independent overload bracket did not reproduce the Simpson capacity.")
+            check_threshold(correlation, tested, tested == capacity)
             checks.append({"cross_screen_correlation": correlation, "capacity": tested, "overload": probability,
                            "simpson_overload": row[field], "absolute_difference": abs(probability - row[field])})
 
@@ -461,10 +617,13 @@ def batch_capacity_reference(nulls, effects, q, rho, screens, risk, benchmark_ro
         lower, upper = -1, screens
         while upper - lower > 1:
             midpoint = (lower + upper) // 2
-            if fine(correlation, midpoint) <= risk:
+            if feasible(fine, correlation, midpoint):
                 upper = midpoint
             else:
                 lower = midpoint
+        check_threshold(correlation, upper, True)
+        if lower >= 0:
+            check_threshold(correlation, lower, False)
         sensitivity.append({
             "cross_screen_correlation": correlation, "capacity": upper, "overload": fine(correlation, upper),
             "previous_overload": fine(correlation, lower) if lower >= 0 else None,

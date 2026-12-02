@@ -357,22 +357,85 @@
 
   // An index encodes one active count per cohort in mixed radix. Thinning
   // one cohort changes only that digit, so the group transforms compose.
-  function thinCohort(active, stride, count, retain, remove, retainBlock, removeBlock) {
+  function thinCohort(active, stride, count, totals, rank, retain, remove, retainBlock, removeBlock) {
     if (count === 0 || remove === 0) return active;
     const rows = binomialRows(count, retain, remove, retainBlock, removeBlock);
     const { values, blocks } = active;
     const next = massVector(values.length);
-    const blockSize = (count + 1) * stride;
+    const width = count + 1;
+    const blockSize = width * stride;
+
+    // Store binomial weights by destination so each dot product reads one
+    // contiguous column. Collect live source counts once for each stride line.
+    const columns = massVector(width * width);
+    const commonWeightBlocks = new Float64Array(width).fill(-1);
+    for (let to = 0; to < width; to++) {
+      let commonBlock = -1;
+      let uniform = true;
+      for (let from = to; from < width; from++) {
+        const index = to * width + from;
+        const { values: rowValues, blocks: rowBlocks } = rows[from];
+        const value = rowValues[to];
+        const block = rowBlocks[to];
+        columns.values[index] = value;
+        columns.blocks[index] = block;
+        if (value > 0) {
+          if (commonBlock < 0) commonBlock = block;
+          else if (commonBlock !== block) uniform = false;
+        }
+      }
+      if (uniform) commonWeightBlocks[to] = commonBlock;
+    }
+    const sourceCounts = new Uint16Array(width);
+    const { values: sourceValues, blocks: sourceBlocks } = massVector(width);
+    const accumulator = massVector(1);
+    const { values: outputValues, blocks: outputBlocks } = next;
+    const { values: weights, blocks: weightBlocks } = columns;
     for (let block = 0; block < values.length; block += blockSize) {
       for (let offset = 0; offset < stride; offset++) {
         const base = block + offset;
-        for (let from = 0; from <= count; from++) {
+        // A state with more than rank active values would have crossed at
+        // an earlier (larger) rank. Thinning only decreases those counts.
+        const limit = Math.min(count, rank - totals[base]);
+        let size = 0;
+        let sourceBlock = -1;
+        let uniform = true;
+        for (let from = 0; from <= limit; from++) {
           const index = base + from * stride;
           const mass = values[index];
           if (mass === 0) continue;
-          const row = rows[from];
-          for (let to = 0; to <= from; to++) {
-            addMass(next, base + to * stride, mass * row.values[to], blocks[index] + row.blocks[to]);
+          sourceCounts[size] = from;
+          sourceValues[size] = mass;
+          sourceBlocks[size] = blocks[index];
+          if (sourceBlock < 0) sourceBlock = blocks[index];
+          else if (sourceBlock !== blocks[index]) uniform = false;
+          size++;
+        }
+        if (size === 0) continue;
+
+        let first = 0;
+        const last = sourceCounts[size - 1];
+        for (let to = 0; to <= last; to++) {
+          while (sourceCounts[first] < to) first++;
+          const column = to * width;
+          const index = base + to * stride;
+          const weightBlock = commonWeightBlocks[to];
+          const productBlock = sourceBlock + weightBlock;
+          if (uniform && weightBlock >= 0 && productBlock < Number.MAX_SAFE_INTEGER) {
+            // Products of nonzero mantissas are normal and a shared
+            // power-of-two scale preserves every addition in source order.
+            let sum = 0;
+            for (let i = first; i < size; i++) sum += sourceValues[i] * weights[column + sourceCounts[i]];
+            addMass(next, index, sum, productBlock);
+          } else {
+            accumulator.values[0] = 0;
+            for (let i = first; i < size; i++) {
+              const weightIndex = column + sourceCounts[i];
+              addMass(accumulator, 0, sourceValues[i] * weights[weightIndex],
+                sourceBlocks[i] + weightBlocks[weightIndex]);
+            }
+            outputValues[index] = accumulator.values[0];
+            outputBlocks[index] = accumulator.blocks[0];
           }
         }
       }
@@ -488,7 +551,7 @@
       for (let group = 0; group < groups.length; group++) {
         const { count, cdf } = groups[group];
         const transition = group === 0 ? nullThinning(q, rank, m) : alternativeThinning(cdf, rank, m);
-        active = thinCohort(active, strides[group], count, ...transition);
+        active = thinCohort(active, strides[group], count, totals, rank, ...transition);
       }
       const hits = massVector(Math.min(rank, nulls) + 1);
       for (let state = 0; state < stateCount; state++) {

@@ -56,10 +56,13 @@ def main():
         )
         fractions = [row["early_fraction"] for row in rows]
         pfdr = [row["summary"]["pfdr"] for row in rows]
+        curve = results["split_curves"][str(band)]
         ax.plot(
-            fractions, pfdr, color=color, linestyle=linestyle, lw=1.45 * u,
-            marker="o", markersize=4.3 * u,
+            [row["early_fraction"] for row in curve],
+            [row["summary"]["pfdr"] for row in curve],
+            color=color, linestyle=linestyle, lw=1.45 * u,
         )
+        ax.plot(fractions, pfdr, color=color, linestyle="None", marker="o", markersize=4.3 * u)
         ax.text(
             1.028, pfdr[-1], f"Bands {band}\N{EN DASH}{band + 1}",
             family=SANS, fontsize=10.5 * u, fontweight="semibold",
@@ -75,7 +78,7 @@ def main():
     (ROOT / OUTPUT).parent.mkdir(parents=True, exist_ok=True)
     finish(
         fig,
-        note="Markers show tabulated exact probabilities. Gaps use unrounded values.",
+        note="Curves use the adjacent-band mixture. Markers show tabulated probabilities.",
         source=SOURCE.as_posix(),
         credit="ByronLi0207/false-discovery-cliff",
         path=ROOT / OUTPUT,

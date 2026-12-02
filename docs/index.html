@@ -26,8 +26,8 @@
   <main>
     <h1>Reviewing BH discovery lists</h1>
     <p class="byline">ByronLi0207 · version 0.1.0 · <time datetime="2026-12-02">2 Dec 2026</time></p>
-    <p>Benjamini–Hochberg (BH) screens flag experiments for review. Similar effects can put p-values near one cutoff.</p>
-    <p>FDR averages the false share over all screens (<strong id="fdr">4.375%</strong> here). Among lists reaching review, that average is pFDR.</p>
+    <p>One low p-value can unlock a cluster. At a 5% target, unit-SD synthetic Gaussian signals shrink the gap to 0.37 percentage points.</p>
+    <p>FDR averages false shares over all screens (<strong id="fdr">4.375%</strong> here). pFDR averages only nonempty lists.</p>
 
     <figure class="wide" id="explorer" aria-labelledby="plot-title">
       <p class="plot-title" id="plot-title"></p>
@@ -44,15 +44,15 @@
           </div>
         </div>
         <div class="control">
-          <label for="signal-model">Model</label>
+          <label for="signal-model">Signals</label>
           <select id="signal-model">
-            <option value="moving" selected>Moving band</option>
-            <option value="split">Split bands</option>
+            <option value="moving" selected>One band</option>
+            <option value="split">Two bands</option>
             <option value="fixed">Fixed effects</option>
           </select>
         </div>
         <details id="model-settings" class="model-settings">
-          <summary>Test settings</summary>
+          <summary>Target &amp; count</summary>
           <div id="settings-controls" class="controls">
             <div class="control" id="signal-control">
               <label for="signals">True signals</label>
@@ -78,13 +78,13 @@
         </details>
       </div>
       <canvas id="chart" role="img" aria-label="False discovery rates under the selected signal model" aria-describedby="chart-note">
-        All plotted values are available in the chart data table below.
+        Rounded probabilities are available in the chart data table below.
       </canvas>
       <p class="readout" id="results-status" role="status" aria-live="polite" aria-atomic="true">
         Lists appear in <strong id="report">—</strong> of screens, with a mean false share of <strong id="pfdr">—</strong> among those lists.
       </p>
       <figcaption>
-        <span id="chart-note"></span> <a href="core.js">Calculation</a>.
+        <span id="chart-note"></span> <a href="#method">Read the method</a>.
       </figcaption>
     </figure>
 
@@ -107,7 +107,7 @@
     <details id="chart-data">
       <summary>Chart values</summary>
       <table id="series-table" class="data-table" role="table" aria-labelledby="series-caption">
-        <caption id="series-caption">Probabilities for all locations on the current chart.</caption>
+        <caption id="series-caption">Rounded probabilities for all locations on the current chart.</caption>
         <thead role="rowgroup">
           <tr role="row">
             <th id="series-setting" scope="col" role="columnheader">Signal band</th>
@@ -184,7 +184,8 @@
       </tbody>
     </table>
 
-    <p>A second rational calculation verifies the terminal probabilities by adding nonnegative interval masses. The repository's <code>validation/results.md</code> also compares continuous effect profiles and checks paired simulations against Gaussian factor integration. In that synthetic model, integration gives a 38.33% chance of exceeding 600 review slots at a 5% BH target and within-screen score correlation of 0.50. Each batch has 1,000 independently generated screens.</p>
+    <p>A second rational calculation verifies the terminal probabilities by adding nonnegative interval masses. At a 5% BH target, centering the Gaussian signals in bands 4 and 5 with unit sampling standard deviation gives a pFDR gap of 0.37 percentage points. The repository's <code>validation/results.md</code> reports how the gap changes with signal spread.</p>
+    <p>The same validation compares paired simulations against Gaussian factor integration. In that synthetic model, integration gives a 38.33% chance of exceeding 600 review slots at a 5% BH target and within-screen score correlation of 0.50. Each batch has 1,000 independently generated screens.</p>
 
     <h2 id="limitations">Limitations</h2>
     <p>The screen assumes independent tests, calibrated uniform null p-values and known truth labels. The clustered and split-band models deliberately position the signals relative to the rejection cutoffs. The fixed-effects benchmark uses synthetic Gaussian shifts. Test statistics with shared traffic or outcomes can be dependent, and their discovery probabilities require a model for that dependence. The review frequencies describe repeated screens at fixed design inputs.</p>

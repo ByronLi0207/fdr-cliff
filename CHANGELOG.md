@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Resolve narrow batch-factor transitions and check capacity convergence. Preserve zero-risk capacity by support.
+- Verify batch tails with raw-score simulation and keep subnormal cutoffs in the Gaussian reference.
+- Reduce grouped-kernel work at high state counts and document how to install pinned runtime versions.
+- Plot the adjacent-band mixture formula and clarify rounded chart values and small-screen labels.
 - Preserve Gaussian log tails below binary64 probability range and expose cutoffs aligned with raw-test selection.
 - Refine unresolved Gaussian factor integrals, independently check the capacity bracket, and show sensitivity to batch correlation.
 - Align the zero-variance simulation acceptance level and add a conditional rare-event simulation.

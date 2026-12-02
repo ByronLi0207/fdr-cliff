@@ -120,16 +120,17 @@ The batch factor contributes the displayed correlation between scores in differe
 | 0.05 | 595.866 | 0.0358 | 49.12% | 747 | 5.0074% | 4.8817% |
 | 0.50 | 595.866 | 0.3842 | 53.01% | 996 | 5.1050% | 4.6488% |
 
-Refining the Simpson step from 1/64 to 1/128 changed any overload probability by at most 4.54e-14. The largest single-screen list-probability difference between rows was 6.66e-16.
+Refining the Simpson step from 1/64 to 1/128 changed any overload probability by at most 4.54e-14. The largest single-screen list-probability difference between rows was 7.77e-16.
+For two one-null screens at a 50% target and shared score correlation 0.999999, one-slot overload is 49.9774921%. The bivariate normal orthant calculation gives 49.9774921%. The minimum capacity at a 49.96% risk limit is 2 slots.
 
 ### Independent capacity-tail check and parameter sensitivity
 
-Composite Gauss–Legendre quadrature and direct binomial tails independently check the selected capacity and the preceding integer. The conditional screen law is shared across the two calculations. Changing the panel order from 20 to 28 changes the evaluated tails by at most 2.63e-11. The maximum difference from the Simpson calculation is 2.3e-15.
+Composite Gauss–Legendre quadrature and direct binomial tails independently check the selected capacity and the preceding integer. The conditional screen law is shared across the two calculations. Changing the panel order from 20 to 28 changes the evaluated tails by at most 2.63e-11. The maximum difference from the Simpson calculation is 2.26e-15.
 
 | Cross-screen score correlation | Slots | Simpson overload | Independent overload | Absolute difference |
 | ---: | ---: | ---: | ---: | ---: |
-| 0.00 | 620 | 5.58275% | 5.58275% | 1.73e-16 |
-| 0.00 | 621 | 4.88900% | 4.88900% | 2.3e-15 |
+| 0.00 | 620 | 5.58275% | 5.58275% | 1.25e-16 |
+| 0.00 | 621 | 4.88900% | 4.88900% | 2.26e-15 |
 | 0.05 | 746 | 5.00738% | 5.00738% | 1.6e-16 |
 | 0.05 | 747 | 4.88173% | 4.88173% | 1.39e-16 |
 | 0.50 | 995 | 5.10500% | 5.10500% | 3.33e-16 |
@@ -143,6 +144,19 @@ The following perturbations hold the effects, within-screen correlation and marg
 | 0.0499 | 4.98932% | 746 | 4.98932% |
 | 0.0500 | 5.00738% | 747 | 4.88173% |
 | 0.0600 | 6.80541% | 760 | 4.95678% |
+
+### Raw batch simulation
+
+The simulation draws a batch score, a separate shock for each screen, and the test residuals. It applies the BH crossings to sorted scores. This check uses neither the conditional joint law nor quadrature. Each Monte Carlo standard error uses independent batches.
+
+| Tests per screen | Within-screen correlation | Cross-screen correlation | Screens per batch | Simulated batches | Slots | Integrated overload | Simulated overload | MCSE |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 24 | 0.5 | 0.05 | 1,000 | 2,000 | 600 | 49.1208% | 49.2000% | 1.118 pp |
+| 24 | 0.5 | 0.05 | 1,000 | 2,000 | 746 | 5.0074% | 5.7500% | 0.521 pp |
+| 24 | 0.5 | 0.05 | 1,000 | 2,000 | 747 | 4.8817% | 5.6000% | 0.514 pp |
+| 1 | 0.5 | 0.499999 | 100 | 20,000 | 10 | 14.4156% | 14.0100% | 0.245 pp |
+
+The simulation checks the overall tail scale. Its Monte Carlo error at the operating point is larger than the difference between adjacent capacity decisions.
 
 ### Paired change in list volume
 

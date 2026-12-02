@@ -8,7 +8,11 @@ This project computes the finite-sample distribution of total and false discover
 
 ## Installation
 
-The static article opens from a local checkout and runs offline. For reproduction, install the Node.js, Python and `uv` versions in [.tool-versions](.tool-versions). Make checks the executable versions and uses the standard libraries of Node.js and Python for the tests and tables. The figure build resolves pinned Matplotlib dependencies with `uv`. [Validation guide](validation/README.md)
+The static article opens from a local checkout and runs offline. To regenerate the results, use a shell with `make` and the versions in [.tool-versions](.tool-versions).
+
+1. Download the archive for your system and CPU, extract it, and add its `bin` directory to `PATH`. [Node.js 24.16.0](https://nodejs.org/en/blog/release/v24.16.0)
+2. Select Python 3.9.6. On macOS, check `/usr/bin/python3 --version` first. If needed, use the matching macOS installer. On Linux, build the release tarball with the distribution's compiler and Python build dependencies, then select the installed interpreter. [Python 3.9.6 installers and source](https://www.python.org/downloads/release/python-396/#files)
+3. Extract the matching archive and add the directory containing `uv` to `PATH`. From the project directory, run `make check-runtimes check-uv` to verify all three versions. The figure build uses the same selected Python interpreter and resolves pinned plot dependencies through `uv`. [uv 0.11.26](https://github.com/astral-sh/uv/releases/tag/0.11.26) · [Validation guide](validation/README.md)
 
 ## Usage
 
@@ -41,7 +45,9 @@ console.log(selection.rejectedIndices); // [1, 2, 4]
 
 `bhLaw` takes a target in $(0,1]$ and independent alternative groups. The unlisted tests form a group of uniform nulls. The engine accepts $1\le m\le256$ and at most 262,144 count states, computed as the product of each group size plus one, including the null group. Grouping identical alternative CDFs reduces that product. Each custom grid has $m+1$ entries for $t_j=qj/m$, including any point mass at zero. `gaussianCdf(m, q, effect, { paired: true })` serializes both tails and the originating target. Use the same target in `bhLaw`.
 
-`joint` contains `(rejections, falseRejections, mass)` cells. In `summary`, probability and false-share fields are on the 0–1 scale. `expectedTrueRejections` and `expectedFalseRejections` are counts and can exceed one. The `logReportProbability`, `logTrueDiscoveryProbability`, and `logFalseOnlyProbability` fields retain natural log masses when the ordinary probabilities round to zero. Conditional summaries are `null` when the conditioning event has zero mass. [Numerical representation](paper/method.md#joint-distribution-of-rejections)
+For the 189-test benchmark with three groups of 63, median runtime on an Apple M4 Pro with Node.js 24.16.0 fell from 11.410 to 2.569 seconds. All six benchmark runs returned the same serialized joint law and summary. [Benchmark command](validation/README.md#javascript-kernel-benchmark)
+
+`joint` contains `(rejections, falseRejections, mass)` cells. In `summary`, probability and false-share fields are on the 0–1 scale. `expectedTrueRejections` and `expectedFalseRejections` are counts and can exceed one. The `logReportProbability`, `logTrueDiscoveryProbability`, and `logFalseOnlyProbability` fields retain natural log masses when the ordinary probabilities round to zero. The Gaussian grid caps log-tail magnitudes at `Number.MAX_VALUE / 257`. Values beyond that represent the capped calculation. Conditional summaries are `null` when the conditioning event has zero mass. [Numerical representation](paper/method.md#joint-distribution-of-rejections)
 
 `bhOutcome` takes raw p-values and allows a target in $[0,1]$. It returns the rejection count, zero-based `rejectedIndices` in input order, and a rounded `cutoff` for display. Use the indices to recover the selected tests. For numeric inputs, the rule compares the shortest round-trip decimal of each p-value with the exact rational cutoff from the target's shortest decimal. A p-value computed with binary64 arithmetic can be above the exact cutoff even if the rounded cutoff display matches it.
 
@@ -73,7 +79,7 @@ Center all three Gaussian alternatives at the midpoint of either band. The cente
 
 At a 5% BH target and within-screen score correlation 0.50, the synthetic Gaussian model produces **595.9 expected lists per 1,000 screens**. With capacity for 600 lists, changing cross-screen score correlation from zero to 0.05 raises overload risk from **38.33% to 49.12%**. Capacity for at most 5% overload rises from **621 to 747** while the single-screen distribution stays fixed. If all screens share the same factor, the risk at 600 slots rises to **53.01%**, and the 5% risk capacity rises to **996**. [Batch-dependence results](validation/results.md#dependence-across-screens-in-a-batch)
 
-A second quadrature and direct binomial tail calculation verify the capacity brackets. At 746 slots, the overload probability is **5.0074%** under cross-screen correlation 0.05. The sensitivity table shows how small changes in the assumed correlation can change the capacity decision. [Independent check and parameter sensitivity](validation/results.md#independent-capacity-tail-check-and-parameter-sensitivity)
+A second quadrature and direct binomial tail calculation verify the capacity brackets. At 746 slots, the overload probability is **5.0074%** under cross-screen correlation 0.05. Simulating raw scores for **2,000 synthetic batches** gives an overload rate of **49.20%** at 600 slots, compared with **49.12%** by integration. The simulation checks the scale of overload risk. The numerical comparison resolves the adjacent-slot decision. [Independent check and parameter sensitivity](validation/results.md#independent-capacity-tail-check-and-parameter-sensitivity) · [Raw batch simulation](validation/results.md#raw-batch-simulation)
 
 ## Exact Benjamini–Hochberg distribution
 

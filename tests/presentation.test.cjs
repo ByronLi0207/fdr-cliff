@@ -31,7 +31,7 @@ class Element {
   addEventListener(type, handler) { this.listeners[type] = handler; }
 }
 
-function render({signals, band, mode = 'moving', target = 1}) {
+function render({signals, band, mode = 'moving', target = 1, canvasWidth = 0}) {
   const elements = new Map();
   const add = id => {
     if (!elements.has(id)) elements.set(id, new Element());
@@ -46,6 +46,14 @@ function render({signals, band, mode = 'moving', target = 1}) {
   ]) {
     Object.assign(add(id), {value}, settings);
   }
+  const canvas = add('chart');
+  canvas.clientWidth = canvasWidth;
+  canvas.clientHeight = 255;
+  canvas.labels = [];
+  canvas.getContext = () => ({
+    scale() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, setLineDash() {}, arc() {}, fill() {},
+    measureText: () => ({width: 32}), fillText: text => canvas.labels.push(text),
+  });
   runInNewContext(app, {
     FalseDiscoveryCliff: core,
     document: {getElementById: add, createElement: () => new Element()},
@@ -130,4 +138,20 @@ test('each comparison and chart cell retains its column label when rows stack', 
       assert.equal(cell.firstChild.attributes['aria-hidden'], 'true');
     }
   }
+});
+
+test('a narrow chart gives its selected percentage in the readout without overlaying a step', () => {
+  const narrow = render({signals: 3, band: 4, target: 20, canvasWidth: 360});
+  assert.equal(narrow.get('pfdr').textContent, '33.79%');
+  assert.ok(!narrow.get('chart').labels.includes('33.8%'));
+  const justWide = render({signals: 3, band: 4, target: 20, canvasWidth: 490});
+  assert.ok(!justWide.get('chart').labels.includes('33.8%'));
+  const wide = render({signals: 3, band: 4, target: 20, canvasWidth: 850});
+  assert.ok(wide.get('chart').labels.includes('33.8%'));
+});
+
+test('the accessible chart describes displayed values as rounded', () => {
+  const page = render({signals: 3, band: 4, target: 5});
+  assert.match(page.get('chart').attributes['aria-label'], /rounded/);
+  assert.doesNotMatch(page.get('chart').attributes['aria-label'], /exact/);
 });

@@ -199,7 +199,7 @@
       element.dataset.probability = String(selected[key]);
     }
     const {model} = activeView;
-    canvas.setAttribute('aria-label', `False discovery rates by ${model.axis.toLowerCase()}. See the readout and chart data table for exact values.`);
+    canvas.setAttribute('aria-label', `False discovery rates by ${model.axis.toLowerCase()}. The readout and chart table show rounded values.`);
   }
 
   function comparisonValues(mode, signals) {
@@ -356,17 +356,26 @@
     ctx.beginPath();
     ctx.arc(selectedX, selectedY, 4, 0, 2 * Math.PI);
     ctx.fill();
-    const label = metricPercent(selected, 'pfdr', 1);
-    const labelHalfWidth = ctx.measureText(label).width / 2;
-    const labelX = Math.min(right - labelHalfWidth, Math.max(left + labelHalfWidth, selectedX));
-    const labelY = selectedY < padding.top + 12 ? selectedY + 13 : selectedY - 12;
-    ctx.fillText(label, labelX, labelY);
+    // The readout below the canvas already supplies the selected value.
+    if (!narrow) {
+      const label = metricPercent(selected, 'pfdr', 1);
+      const labelHalfWidth = ctx.measureText(label).width / 2;
+      const labelX = Math.min(right - labelHalfWidth, Math.max(left + labelHalfWidth, selectedX));
+      const labelY = selectedY < padding.top + 12 ? selectedY + 13 : selectedY - 12;
+      const halfStep = (right - left) / (2 * (last - first));
+      if (!stepped || labelHalfWidth + Math.abs(labelX - selectedX) + 2 <= halfStep) {
+        ctx.fillText(label, labelX, labelY);
+      }
 
-    if (stepped && !narrow) {
-      const opposite = comparisons.findLast(value => value !== selected.value);
-      const point = points.find(candidate => candidate.value === opposite);
-      if (point && Math.abs(y(point.pfdr) - selectedY) > 35) {
-        ctx.fillText(metricPercent(point, 'pfdr', 1), x(point.value), Math.max(13, y(point.pfdr) - 15));
+      if (stepped) {
+        const opposite = comparisons.findLast(value => value !== selected.value);
+        const point = points.find(candidate => candidate.value === opposite);
+        if (point && Math.abs(y(point.pfdr) - selectedY) > 35) {
+          const comparisonLabel = metricPercent(point, 'pfdr', 1);
+          if (ctx.measureText(comparisonLabel).width / 2 + 2 <= halfStep) {
+            ctx.fillText(comparisonLabel, x(point.value), Math.max(13, y(point.pfdr) - 15));
+          }
+        }
       }
     }
 
