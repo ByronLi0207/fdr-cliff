@@ -6,11 +6,13 @@ import os
 import subprocess
 from dataclasses import dataclass
 from fractions import Fraction as Q
-from math import isfinite
+from math import erfc, expm1, fsum, isfinite, log, sqrt
 from pathlib import Path
 from typing import Optional, Tuple
 
+from dependence import capacity_tails, integrate_gaussian_law, minimum_capacity
 from figure import draw_sensitivity
+from nonnegative_reference import nonnegative_terminal_law
 from reference import band_cdf, gaussian_cdf, split_cdf, summarize, terminal_law
 from simulate import gaussian_draws, shared_factor_gaussian_draws, simulate, uniform_band_draws
 
@@ -26,6 +28,9 @@ ENGINE_TOLERANCE = 2e-12
 RELATIVE_TRUE_TOLERANCE = 2e-8
 SIMULATION_REPETITIONS = 100_000
 SIMULATION_MAX_SE = 5
+FACTOR_LEVELS = (8, 16)
+FACTOR_LIMIT = 8
+FACTOR_ABSOLUTE_TOLERANCE = 2e-12
 
 
 @dataclass(frozen=True)
@@ -99,12 +104,19 @@ def human_row(case: Scenario, summary: dict) -> dict:
 
 
 def reference_checks(cases: list, laws: dict, summaries: dict) -> dict:
+    nonnegative_names = ("all-null", "band-4", "band-5", "band-12", "split-4-early-0.5", "gaussian-q-0.05")
+    nonnegative_cells = 0
     for case in cases:
         summary = summaries[case.id]
         if summary["fdr"] != case.q * (M - case.signals) / M:
             raise ArithmeticError(f"Exact BH FDR identity failed for {case.id}")
         if summary["reportProbability"] != summary["trueDiscoveryProbability"] + summary["falseOnlyProbability"]:
             raise ArithmeticError(f"Report composition failed for {case.id}")
+        if case.id in nonnegative_names:
+            positive_law = nonnegative_terminal_law(M, case.q, case.alternatives())
+            if positive_law != laws[case.id]:
+                raise ArithmeticError(f"Exact nonnegative law disagreed for {case.id}")
+            nonnegative_cells += len(positive_law)
 
     adjacent_cases = 0
     for case in cases:
@@ -138,6 +150,8 @@ def reference_checks(cases: list, laws: dict, summaries: dict) -> dict:
         "shifted_threshold_cases": 2,
         "small_q_largest_limit_gap": float(largest_limit_gap),
         "small_q_limits": {name: float(limit) for name, limit in limits.items()},
+        "nonnegative_cases": list(nonnegative_names),
+        "nonnegative_joint_cells": nonnegative_cells,
     }
 
 
@@ -213,14 +227,30 @@ def compare_engine(cases: list, laws: dict, summaries: dict) -> Tuple[dict, list
     }, rows
 
 
-def compare_simulation_metric(estimate: dict, exact: float) -> dict:
+def compare_simulation_metric(estimate: dict, exact: float, scenario: str = "simulation") -> dict:
     observed, mcse = estimate["estimate"], estimate["mcse"]
     error = abs(observed - exact) if observed is not None else None
+    gap_se = error / mcse if mcse else None
+    label = f"{scenario} {estimate.get('metric', 'metric')}"
+    zero_upper = estimate["zero_event_upper_95"]
+    if zero_upper is not None:
+        if exact > zero_upper:
+            raise ArithmeticError(f"Reference exceeds the zero-event bound for {label}")
+    elif mcse == 0:
+        # Condition on the first observation to fix the atom, then use the
+        # independent remaining observations to bound its complement.
+        outside = -expm1(log(0.05) / (estimate["effective_repetitions"] - 1))
+        low = observed * (1 - outside)
+        high = observed + (1 - observed) * outside
+        if not low - 2e-15 <= exact <= high + 2e-15:
+            raise ArithmeticError(f"Reference is outside the constant-outcome interval for {label}")
+    elif gap_se is not None and gap_se > SIMULATION_MAX_SE and error > 2e-15:
+        raise ArithmeticError(f"Monte Carlo estimate disagreed for {label}")
     return {
         **estimate,
         "reference": exact,
         "absolute_error": error,
-        "error_in_mcse": error / mcse if mcse else None,
+        "error_in_mcse": gap_se,
     }
 
 
@@ -247,43 +277,92 @@ def simulation_checks(cases: list, summaries: dict) -> dict:
 
         simulation = simulate(draw_screen, float(case.q), M - case.signals, SIMULATION_REPETITIONS, seed)
         compared = [
-            compare_simulation_metric(row, float(summaries[name][row["metric"]]))
+            compare_simulation_metric(row, float(summaries[name][row["metric"]]), name)
             for row in simulation["estimates"]
         ]
         for row in compared:
             gap_se = row["error_in_mcse"]
-            bound = row["zero_event_upper_95"]
             if gap_se is not None:
-                if gap_se > SIMULATION_MAX_SE and row["absolute_error"] > 2e-15:
-                    raise ArithmeticError(f"Simulation of {name} disagreed on {row['metric']}")
                 greatest_gap_se = max(greatest_gap_se, gap_se)
-            if bound is not None and row["reference"] > bound:
-                raise ArithmeticError(f"Reference exceeds the zero-event bound for {name} {row['metric']}")
         simulation["estimates"] = compared
         records.append({"id": name, **simulation})
     return {"cases": records, "maximum_error_in_mcse": greatest_gap_se, "tolerance_in_mcse": SIMULATION_MAX_SE}
 
 
-def dependence_checks(summaries: dict) -> dict:
+def dependence_checks(laws: dict) -> dict:
     effects = (0,) * (M - SIGNALS) + EFFECTS
     seed = 6_021_301
+    screens = 1000
     capacity = 500
     records = []
+    paired = []
+    max_standardized_gap = 0.
+    max_quadrature_gap = 0.
+    max_independent_gap = 0.
     # Use the same draws at every setting to make the target comparison paired.
     for rho in (0.0, 0.25, 0.5):
         for q in (0.01, 0.05):
             def draw_screen(rng):
                 return shared_factor_gaussian_draws(rng, effects, rho)
 
+            name = f"shared-rho-{rho:g}-q-{q:g}"
+            quadrature = integrate_gaussian_law(M - SIGNALS, EFFECTS, q, rho, FACTOR_LEVELS, FACTOR_LIMIT)
+            coarse, fine = (quadrature[level] for level in FACTOR_LEVELS)
+            coarse_summary, exact = summarize(coarse), summarize(fine)
+            joint_gap = max(abs(fine[key] - coarse[key]) for key in fine)
+            summary_gap = max(abs(exact[metric] - coarse_summary[metric]) for metric in exact)
+            max_quadrature_gap = max(max_quadrature_gap, joint_gap, summary_gap)
+            if max(joint_gap, summary_gap, abs(fsum(fine.values()) - 1.)) > FACTOR_ABSOLUTE_TOLERANCE or min(fine.values()) < 0:
+                raise ArithmeticError(f"Conditional Gaussian integral did not converge for {name}")
             record = simulate(draw_screen, q, M - SIGNALS, SIMULATION_REPETITIONS, seed)
+            record["estimates"] = [compare_simulation_metric(row, exact[row["metric"]], name) for row in record["estimates"]]
+            max_standardized_gap = max(max_standardized_gap, *(row["error_in_mcse"] or 0. for row in record["estimates"]))
             if rho == 0:
-                exact = summaries[f"gaussian-q-{q:g}"]
-                compared = [compare_simulation_metric(row, float(exact[row["metric"]])) for row in record["estimates"]]
-                if any(row["error_in_mcse"] is not None and row["error_in_mcse"] > SIMULATION_MAX_SE for row in compared):
-                    raise ArithmeticError(f"Independent shared-factor control disagreed at q={q:g}")
-                record["estimates"] = compared
-            records.append({"id": f"shared-rho-{rho:g}-q-{q:g}", "rho": rho, "q": q, **record})
-    return {"effects": list(EFFECTS), "review_capacity_per_1000": capacity, "cases": records}
+                independent = laws[f"gaussian-q-{q:g}"]
+                independent_gap = max(abs(fine.get(key, 0.) - float(independent.get(key, 0))) for key in independent.keys() | fine.keys())
+                if independent_gap > FACTOR_ABSOLUTE_TOLERANCE:
+                    raise ArithmeticError(f"Conditional Gaussian integral disagreed with the independent law at q={q:g}")
+                max_independent_gap = max(max_independent_gap, independent_gap)
+            records.append({
+                "id": name, "rho": rho, "q": q, **record,
+                "integrated": exact, "capacity_tail": capacity_tails(screens, capacity, exact["reportProbability"]),
+                "quadrature_joint_gap": joint_gap, "quadrature_summary_gap": summary_gap,
+            })
+
+        low, high = records[-2:]
+        n = SIMULATION_REPETITIONS
+        # The low-target list indicator is below the high-target indicator
+        # on every draw. Thus their paired gain is itself a Bernoulli outcome.
+        gained = high["reports"] - low["reports"]
+        delta = gained / n
+        mcse = sqrt(delta * (1 - delta) / (n - 1))
+        pair = compare_simulation_metric({
+            "metric": "pairedReportGain", "estimate": delta, "mcse": mcse,
+            "effective_repetitions": n, "zero_event_upper_95": -expm1(log(.05) / n) if not gained else None,
+        }, high["integrated"]["reportProbability"] - low["integrated"]["reportProbability"], f"shared rho={rho:g}")
+        paired.append({"rho": rho, "q_low": low["q"], "q_high": high["q"], **pair})
+
+    benchmark = records[-1]
+    probability = benchmark["integrated"]["reportProbability"]
+    benchmark_capacity = 600
+    overload_target = .05
+    calibrated = minimum_capacity(screens, probability, overload_target)
+    return {
+        "effects": list(EFFECTS), "review_capacity_per_1000": capacity, "screens_per_batch": screens,
+        "cases": records, "paired_report_gain": paired, "maximum_error_in_mcse": max_standardized_gap,
+        "capacity_calibration": {
+            "rho": benchmark["rho"], "q": benchmark["q"], "mean_lists": screens * probability,
+            "reference_capacity": benchmark_capacity, "reference_overload": capacity_tails(screens, benchmark_capacity, probability)["overload"],
+            "risk_target": overload_target, "minimum_capacity": calibrated,
+            "previous_overload": capacity_tails(screens, calibrated - 1, probability)["overload"],
+            "calibrated_overload": capacity_tails(screens, calibrated, probability)["overload"],
+        },
+        "quadrature": {
+            "limit": FACTOR_LIMIT, "intervals_per_unit": FACTOR_LEVELS,
+            "omitted_normal_mass": erfc(FACTOR_LIMIT / sqrt(2)), "absolute_tolerance": FACTOR_ABSOLUTE_TOLERANCE,
+            "max_grid_refinement_gap": max_quadrature_gap, "max_independent_joint_gap": max_independent_gap,
+        },
+    }
 
 
 def write_csv(filename: str, header: tuple, rows: list) -> None:
@@ -336,18 +415,18 @@ def write_tables(results: dict) -> None:
 
     dependence = results["shared_factor"]
     capacity = dependence["review_capacity_per_1000"]
+    screens = dependence["screens_per_batch"]
     lines.extend([
         "", "## Shared-factor dependence and review capacity", "",
-        "Each screen uses Gaussian scores `Z_i = effect_i + sqrt(rho) * W + sqrt(1 - rho) * e_i` with independent standard-normal `W` and `e_i`. The scores have fixed marginal variances and effects, with pairwise correlation rho. The one-sided null p-values retain uniform marginals. The same random draws are used at every setting. The independent setting is also compared with the exact law.",
+        "Each screen uses Gaussian scores `Z_i = effect_i + sqrt(rho) * W + sqrt(1 - rho) * e_i` with independent standard-normal `W` and `e_i`. The scores have fixed marginal variances and effects, with pairwise correlation rho. The one-sided null p-values retain uniform marginals.",
         "",
-        f"Each cell uses {SIMULATION_REPETITIONS:,} simulated screens. Values in parentheses are Monte Carlo standard errors on the displayed scale. The illustrative capacity of {capacity} lists per 1,000 screens is compared with each estimated mean workload. The results describe this shared-factor model and the listed targets.",
+        f"Each cell uses {SIMULATION_REPETITIONS:,} simulated screens. Values in parentheses are Monte Carlo standard errors on the displayed scale. The same draws are used at every setting.",
         "",
-        "| Correlation | BH target | Lists per 1,000 | With true per 1,000 | All false per 1,000 | FDR | pFDR | Mean capacity |",
-        "| ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
+        "| Correlation | BH target | Simulated lists per 1,000 | With true per 1,000 | All false per 1,000 | FDR | pFDR |",
+        "| ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ])
     for case in dependence["cases"]:
         metrics = {row["metric"]: row for row in case["estimates"]}
-        workload = metrics["reportProbability"]["estimate"] * 1000
         cells = []
         for name in ("reportProbability", "trueDiscoveryProbability", "falseOnlyProbability", "fdr", "pfdr"):
             row = metrics[name]
@@ -355,8 +434,46 @@ def write_tables(results: dict) -> None:
                 cells.append(f"{row['estimate']:.2%} ({100 * row['mcse']:.2f} pp)")
             else:
                 cells.append(f"{1000 * row['estimate']:.1f} ({1000 * row['mcse']:.2f})")
-        usage = "Within" if workload <= capacity else "Over"
-        lines.append(f"| {case['rho']:.2f} | {case['q']:.0%} | {' | '.join(cells)} | {usage} |")
+        lines.append(f"| {case['rho']:.2f} | {case['q']:.0%} | {' | '.join(cells)} |")
+
+    quadrature = dependence["quadrature"]
+    coarse, fine = quadrature["intervals_per_unit"]
+    limit = quadrature["limit"]
+    lines.extend([
+        "", "### Conditional integration and overload probability", "",
+        f"The integration combines conditional joint laws before calculating the metrics. Composite Simpson steps were 1/{coarse} and 1/{fine} over [{-limit}, {limit}]. The largest absolute change in any joint cell or summary was {quadrature['max_grid_refinement_gap']:.3g}. The omitted standard-normal mass was {quadrature['omitted_normal_mass']:.3g}. The independent joint law agreed to {quadrature['max_independent_joint_gap']:.3g}. Across all shared-factor simulations, the largest standardized difference from the integral was {dependence['maximum_error_in_mcse']:.3f} MCSE.",
+        "",
+        f"For this synthetic capacity example, each batch contains {screens:,} independent screens, each with a fresh Gaussian factor. The number of lists is binomial with the integrated list probability. Overload means more than {capacity} lists. Small probabilities of staying within capacity are shown as complements.",
+        "",
+        f"| Correlation | BH target | Mean lists per {screens:,} | With true per 1,000 | All false per 1,000 | FDR | pFDR | Overload probability |",
+        "| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ])
+    for case in dependence["cases"]:
+        row = case["integrated"]
+        tail = case["capacity_tail"]
+        overload = f"1 − {tail['within']:.3g}" if tail["overload"] >= .9995 else f"{tail['overload']:.3g}"
+        lines.append(
+            f"| {case['rho']:.2f} | {case['q']:.0%} | {screens * row['reportProbability']:.3f} | "
+            f"{1000 * row['trueDiscoveryProbability']:.3f} | {1000 * row['falseOnlyProbability']:.3f} | "
+            f"{row['fdr']:.4%} | {row['pfdr']:.4%} | {overload} |"
+        )
+
+    calibration = dependence["capacity_calibration"]
+    minimum = calibration["minimum_capacity"]
+    lines.extend([
+        "",
+        f"At correlation {calibration['rho']:.2f} and target {calibration['q']:.0%}, a capacity of {calibration['reference_capacity']} covers the mean of {calibration['mean_lists']:.1f} lists and is exceeded in {calibration['reference_overload']:.2%} of batches. To keep overload at or below {calibration['risk_target']:.0%}, the minimum capacity is {minimum} lists ({calibration['calibrated_overload']:.2%} overload). A capacity of {minimum - 1} is exceeded in {calibration['previous_overload']:.2%} of batches.",
+        "", "### Paired change in list volume", "",
+        "A list found at the lower target is also found at the higher target on the same screen. The gain indicator is therefore Bernoulli. The reported paired MCSE uses its empirical one-screen variance and the number of paired draws.",
+        "",
+        "| Correlation | Lower and higher targets | Integrated extra lists per 1,000 | Simulated extra lists per 1,000 | Paired MCSE per 1,000 |",
+        "| ---: | --- | ---: | ---: | ---: |",
+    ])
+    for row in dependence["paired_report_gain"]:
+        lines.append(
+            f"| {row['rho']:.2f} | {row['q_low']:.0%} and {row['q_high']:.0%} | {1000 * row['reference']:.3f} | "
+            f"{1000 * row['estimate']:.3f} | {1000 * row['mcse']:.3f} |"
+        )
 
     numerical = results["crosscheck"]
     rare = numerical["band_12_true"]
@@ -374,6 +491,7 @@ def write_tables(results: dict) -> None:
         f"- Joint-mass comparison across {numerical['cases']} cases and {numerical['joint_cells']} cells gave a maximum absolute difference of {numerical['max_joint_absolute_error']:.3g}. The maximum absolute difference across summary metrics was {numerical['max_summary_absolute_error']:.3g}.",
         f"- Band 12 true-signal selection probability was {rare['reference']:.14g} in the rational reference and {rare['browser']:.14g} in the browser kernel. Absolute difference was {rare['absolute_error']:.3g}. These are analytic calculations at fixed model inputs.",
         f"- The exact FDR and report-composition identities held across {algebra['fdr_identity_cases']} rational cases. The adjacent-band joint-law identity held across {algebra['adjacent_mixture_cases']} mixed cases, including endpoint and small-target cases.",
+        f"- An exact nonnegative reverse interval recurrence matched every positive joint cell in {len(algebra['nonnegative_cases'])} cases, totaling {algebra['nonnegative_joint_cells']} cells.",
         f"- The shifted-linear-threshold formula held exactly in {algebra['shifted_threshold_cases']} cases. At target {float(SMALL_Q):.0e}, the largest absolute difference from the corresponding limit was {algebra['small_q_largest_limit_gap']:.3g}.",
         f"- An observed rank witness crosses first at rank {numerical['first_vs_last']['first_crossing']} and has BH rejection rank {numerical['first_vs_last']['bh_rank']}.",
         "", "## Monte Carlo checks", "",
@@ -393,7 +511,7 @@ def main() -> None:
     algebra = reference_checks(cases, laws, summaries)
     numerical, comparison_rows = compare_engine(cases, laws, summaries)
     simulation = simulation_checks(cases, summaries)
-    shared_factor = dependence_checks(summaries)
+    shared_factor = dependence_checks(laws)
     result = {
         "setup": {"m": M, "signals": SIGNALS, "q": float(DEFAULT_Q), "effects": list(EFFECTS)},
         **{name: [human_row(case, summaries[case.id]) for case in group] for name, group in cases_by_group.items()},
@@ -422,8 +540,9 @@ def main() -> None:
     print(f"Compared {numerical['cases']} cases and {numerical['joint_cells']} joint cells across implementations.")
     print(f"Maximum absolute joint error {numerical['max_joint_absolute_error']:.3g}; summary error {numerical['max_summary_absolute_error']:.3g}.")
     print(f"Verified {algebra['adjacent_mixture_cases']} exact adjacent-band identities and {algebra['shifted_threshold_cases']} shifted-threshold checks.")
+    print(f"Matched {algebra['nonnegative_joint_cells']} joint cells exactly with the nonnegative rational recurrence.")
     print(f"Monte Carlo checks passed on {len(simulation['cases'])} seeded cases of {SIMULATION_REPETITIONS:,} screens. Max error {simulation['maximum_error_in_mcse']:.3f} MCSE.")
-    print(f"Simulated {len(shared_factor['cases'])} shared-factor settings, including two independent controls.")
+    print(f"Integrated and simulated {len(shared_factor['cases'])} shared-factor settings. Max grid-refinement gap {shared_factor['quadrature']['max_grid_refinement_gap']:.3g}; max simulation difference {shared_factor['maximum_error_in_mcse']:.3f} MCSE.")
 
 
 if __name__ == "__main__":

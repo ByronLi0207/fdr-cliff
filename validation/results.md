@@ -64,24 +64,52 @@ For the same 24 tests and a BH target of 5%, the signals have the standardized e
 
 ## Shared-factor dependence and review capacity
 
-Each screen uses Gaussian scores `Z_i = effect_i + sqrt(rho) * W + sqrt(1 - rho) * e_i` with independent standard-normal `W` and `e_i`. The scores have fixed marginal variances and effects, with pairwise correlation rho. The one-sided null p-values retain uniform marginals. The same random draws are used at every setting. The independent setting is also compared with the exact law.
+Each screen uses Gaussian scores `Z_i = effect_i + sqrt(rho) * W + sqrt(1 - rho) * e_i` with independent standard-normal `W` and `e_i`. The scores have fixed marginal variances and effects, with pairwise correlation rho. The one-sided null p-values retain uniform marginals.
 
-Each cell uses 100,000 simulated screens. Values in parentheses are Monte Carlo standard errors on the displayed scale. The illustrative capacity of 500 lists per 1,000 screens is compared with each estimated mean workload. The results describe this shared-factor model and the listed targets.
+Each cell uses 100,000 simulated screens. Values in parentheses are Monte Carlo standard errors on the displayed scale. The same draws are used at every setting.
 
-| Correlation | BH target | Lists per 1,000 | With true per 1,000 | All false per 1,000 | FDR | pFDR | Mean capacity |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| 0.00 | 1% | 437.4 (1.57) | 433.3 (1.57) | 4.1 (0.20) | 0.88% (0.03 pp) | 2.01% (0.06 pp) | Within |
-| 0.00 | 5% | 679.9 (1.48) | 669.1 (1.49) | 10.7 (0.33) | 4.38% (0.05 pp) | 6.45% (0.07 pp) | Over |
-| 0.25 | 1% | 418.6 (1.56) | 417.4 (1.56) | 1.2 (0.11) | 0.83% (0.02 pp) | 1.98% (0.05 pp) | Within |
-| 0.25 | 5% | 632.9 (1.52) | 630.6 (1.53) | 2.3 (0.15) | 4.02% (0.04 pp) | 6.35% (0.07 pp) | Over |
-| 0.50 | 1% | 396.8 (1.55) | 396.7 (1.55) | 0.2 (0.04) | 0.77% (0.02 pp) | 1.93% (0.05 pp) | Within |
-| 0.50 | 5% | 598.2 (1.55) | 598.0 (1.55) | 0.2 (0.04) | 3.58% (0.04 pp) | 5.99% (0.07 pp) | Over |
+| Correlation | BH target | Simulated lists per 1,000 | With true per 1,000 | All false per 1,000 | FDR | pFDR |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.00 | 1% | 437.4 (1.57) | 433.3 (1.57) | 4.1 (0.20) | 0.88% (0.03 pp) | 2.01% (0.06 pp) |
+| 0.00 | 5% | 679.9 (1.48) | 669.1 (1.49) | 10.7 (0.33) | 4.38% (0.05 pp) | 6.45% (0.07 pp) |
+| 0.25 | 1% | 418.6 (1.56) | 417.4 (1.56) | 1.2 (0.11) | 0.83% (0.02 pp) | 1.98% (0.05 pp) |
+| 0.25 | 5% | 632.9 (1.52) | 630.6 (1.53) | 2.3 (0.15) | 4.02% (0.04 pp) | 6.35% (0.07 pp) |
+| 0.50 | 1% | 396.8 (1.55) | 396.7 (1.55) | 0.2 (0.04) | 0.77% (0.02 pp) | 1.93% (0.05 pp) |
+| 0.50 | 5% | 598.2 (1.55) | 598.0 (1.55) | 0.2 (0.04) | 3.58% (0.04 pp) | 5.99% (0.07 pp) |
+
+### Conditional integration and overload probability
+
+The integration combines conditional joint laws before calculating the metrics. Composite Simpson steps were 1/8 and 1/16 over [-8, 8]. The largest absolute change in any joint cell or summary was 6.41e-13. The omitted standard-normal mass was 1.24e-15. The independent joint law agreed to 3.44e-15. Across all shared-factor simulations, the largest standardized difference from the integral was 1.673 MCSE.
+
+For this synthetic capacity example, each batch contains 1,000 independent screens, each with a fresh Gaussian factor. The number of lists is binomial with the integrated list probability. Overload means more than 500 lists. Small probabilities of staying within capacity are shown as complements.
+
+| Correlation | BH target | Mean lists per 1,000 | With true per 1,000 | All false per 1,000 | FDR | pFDR | Overload probability |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.00 | 1% | 438.021 | 433.856 | 4.165 | 0.8750% | 1.9976% | 3.63e-05 |
+| 0.00 | 5% | 678.336 | 667.775 | 10.561 | 4.3750% | 6.4496% | 1 − 1.36e-31 |
+| 0.25 | 1% | 416.010 | 414.781 | 1.229 | 0.8344% | 2.0056% | 3.66e-08 |
+| 0.25 | 5% | 632.028 | 629.598 | 2.431 | 4.0616% | 6.4263% | 1 − 1.21e-17 |
+| 0.50 | 1% | 394.746 | 394.634 | 0.112 | 0.7617% | 1.9296% | 6.63e-12 |
+| 0.50 | 5% | 595.866 | 595.675 | 0.191 | 3.5813% | 6.0102% | 1 − 5.65e-10 |
+
+At correlation 0.50 and target 5%, a capacity of 600 covers the mean of 595.9 lists and is exceeded in 38.33% of batches. To keep overload at or below 5%, the minimum capacity is 621 lists (4.89% overload). A capacity of 620 is exceeded in 5.58% of batches.
+
+### Paired change in list volume
+
+A list found at the lower target is also found at the higher target on the same screen. The gain indicator is therefore Bernoulli. The reported paired MCSE uses its empirical one-screen variance and the number of paired draws.
+
+| Correlation | Lower and higher targets | Integrated extra lists per 1,000 | Simulated extra lists per 1,000 | Paired MCSE per 1,000 |
+| ---: | --- | ---: | ---: | ---: |
+| 0.00 | 1% and 5% | 240.314 | 242.520 | 1.355 |
+| 0.25 | 1% and 5% | 216.018 | 214.240 | 1.297 |
+| 0.50 | 1% and 5% | 201.120 | 201.370 | 1.268 |
 
 ## Exact and numerical checks
 
 - Joint-mass comparison across 60 cases and 1998 cells gave a maximum absolute difference of 2e-15. The maximum absolute difference across summary metrics was 4.44e-15.
 - Band 12 true-signal selection probability was 8.6386603952569e-10 in the rational reference and 8.6386603952569e-10 in the browser kernel. Absolute difference was 6.2e-25. These are analytic calculations at fixed model inputs.
 - The exact FDR and report-composition identities held across 60 rational cases. The adjacent-band joint-law identity held across 20 mixed cases, including endpoint and small-target cases.
+- An exact nonnegative reverse interval recurrence matched every positive joint cell in 6 cases, totaling 202 cells.
 - The shifted-linear-threshold formula held exactly in 2 cases. At target 1e-08, the largest absolute difference from the corresponding limit was 6.25e-08.
 - An observed rank witness crosses first at rank 1 and has BH rejection rank 3.
 

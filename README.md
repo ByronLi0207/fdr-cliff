@@ -8,7 +8,7 @@ This project computes the finite-sample distribution of total and false discover
 
 ## Installation
 
-The static article opens from a local checkout and runs offline. The reference runtimes are pinned in [.tool-versions](.tool-versions). Reproducing the tables and unit tests uses the standard libraries of Node.js and Python. The figure build resolves pinned Matplotlib dependencies with `uv`. [Validation guide](validation/README.md)
+The static article opens from a local checkout and runs offline. For reproduction, install the Node.js, Python and `uv` versions in [.tool-versions](.tool-versions). Make checks the executable versions and uses the standard libraries of Node.js and Python for the tests and tables. The figure build resolves pinned Matplotlib dependencies with `uv`. [Validation guide](validation/README.md)
 
 ## Usage
 
@@ -20,6 +20,7 @@ make all
 ```
 
 Use `make figures` to regenerate the [README figure](docs/figures/first-view.png), the [cover](docs/figures/cover.png) and the [technical figure](paper/figures/split-sensitivity.png) from the checked results.
+If you keep several runtime versions, pass the pinned executable paths as `NODE=...`, `PYTHON=...`, or `UV=...` to Make.
 
 ## Review workload
 
@@ -43,7 +44,7 @@ At a 5% target, changing independent Gaussian effects from $(2,2,2)$ to $(1,2,3)
 
 ### Shared noise and review capacity
 
-In a synthetic shared-factor screen with correlation 0.50, a 1% BH target produced about **397 lists per 1,000 screens** and a 5% target about **598**. For an illustrative capacity of 500, the first target met the expected workload constraint across the simulated correlation settings. The comparison concerns the two targets and the specified Gaussian model. [Simulation and Monte Carlo errors](validation/results.md#shared-factor-dependence-and-review-capacity)
+In a synthetic shared-factor model with correlation 0.50 within each screen, Gaussian integration gives **394.7** expected lists per 1,000 screens at a 1% BH target and **595.9** at 5%. At the 5% target, capacity for 600 lists is exceeded in **38.33%** of batches. A capacity of **621** is the smallest that limits overload to at most 5% of batches, assuming a fresh factor for each screen. The paired simulation measures the workload increase on the same screens at both targets. [Integration, paired Monte Carlo errors, and capacity](validation/results.md#shared-factor-dependence-and-review-capacity)
 
 ## Exact Benjamini–Hochberg distribution
 
@@ -61,11 +62,11 @@ For signals together in band $b$, the small-$q$ pFDR limits for $b\le s$, $b=s+1
 
 ## Validation against exact probabilities
 
-An independent terminal-rank factorization checks the browser engine's joint probabilities using rational arithmetic. For the fixed-effect check, the Gaussian CDF grid is evaluated separately in double precision. The validation also checks the independent BH equality, the closed form at $b=s+1$, all-null and no-report cases, and a fixture with different first and last eligible ranks. Seeded simulations use sorted raw $p$-values and report Monte Carlo standard errors for the quantities they can resolve. The band-12 probability of selecting any signal is about **$8.64\times10^{-10}$**. The exact reference checks this tail directly. [Validation guide and outputs](validation/README.md)
+An independent terminal-rank factorization checks the browser engine's joint probabilities using rational arithmetic. A second rational calculation fills reverse intervals with nonnegative contributions and checks the terminal-rank factorization on selected cases. For the fixed-effect check, the Gaussian CDF grid is evaluated separately in double precision. The validation also checks the independent BH equality, the closed form at $b=s+1$, all-null and no-report cases, and a fixture with different first and last eligible ranks. Seeded simulations use sorted raw $p$-values and report Monte Carlo standard errors when they are positive. The band-12 probability of selecting any signal is about **$8.64\times10^{-10}$**. The exact reference checks this tail directly. [Validation guide and outputs](validation/README.md)
 
 ## Limitations
 
-The exact explorer fixes the true-null count and assumes independent $p$-values with calibrated uniform nulls. The band model positions alternative $p$-values relative to BH thresholds, so changing $q$ also moves the alternative distributions. The Gaussian benchmark varies either the effects or the target at a time. The shared-noise study describes repeated screens under its synthetic factor model. Real experiment metrics can have other dependence structures and unknown truth labels. [Model and data assumptions](paper/method.md)
+The exact explorer fixes the true-null count and assumes independent $p$-values with calibrated uniform nulls. The band model positions alternative $p$-values relative to BH thresholds, so changing $q$ also moves the alternative distributions. The Gaussian benchmark varies either the effects or the target at a time. The shared-noise study uses synthetic effects and assumes independence across screens for the capacity calculation. Applying its capacity probabilities to a real review queue would require estimates of the effects and dependence both within and across screens. [Model and data assumptions](paper/method.md)
 
 ## Related software
 

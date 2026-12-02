@@ -1,6 +1,8 @@
 """Generate labeled synthetic screens and apply BH directly to each draw."""
 
 from dataclasses import dataclass
+from fractions import Fraction
+from functools import lru_cache
 from math import erfc, expm1, log, sqrt
 from random import Random
 from typing import Callable, Sequence
@@ -55,6 +57,17 @@ def shared_factor_gaussian_draws(rng: Random, effects: Sequence[float], rho: flo
     ]
 
 
+@lru_cache(maxsize=128)
+def _exact_bh_thresholds(m: int, q: float) -> tuple:
+    target = Fraction(str(q))
+    return tuple(target * j / m for j in range(1, m + 1))
+
+
+@lru_cache(maxsize=128)
+def bh_thresholds(m: int, q: float) -> tuple:
+    return tuple(map(float, _exact_bh_thresholds(m, q)))
+
+
 def simulate(
     draw_screen: Callable[[Random], list], q: float, nulls: int, repetitions: int, seed: int
 ) -> dict:
@@ -66,8 +79,9 @@ def simulate(
         ordered = sorted((value, i) for i, value in enumerate(draw_screen(rng)))
         m = len(ordered)
         rank = 0
-        for j, (value, _) in enumerate(ordered, 1):
-            if value <= q * (j / m):
+        for j, ((value, _), cutoff) in enumerate(zip(ordered, bh_thresholds(m, q)), 1):
+            # A floating-point tie is ambiguous if the exact cutoff rounded up.
+            if value < cutoff or (value == cutoff and Fraction(str(value)) <= _exact_bh_thresholds(m, q)[j - 1]):
                 rank = j
         false = sum(i < nulls for _, i in ordered[:rank])
         fdp = false / rank if rank else 0

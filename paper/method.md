@@ -2,7 +2,7 @@
 
 ## Abstract
 
-An independent Benjamini–Hochberg screen can have the same false discovery rate across two designs that send very different lists to review. We calculate the finite-sample law of the rejection counts, isolate the threshold-band mechanism, and show how the law changes when signals spread across two adjacent bands. A fixed Gaussian-effect benchmark separates this mechanism from the response to changing the target on an unchanged set of alternatives.
+An independent Benjamini–Hochberg screen can have the same false discovery rate across two designs that send very different lists to review. The adjacent-band result identifies the mechanism: once any signal arrives in the later band, the entire rejection-count law follows the later-band design. We derive the resulting mixture and check the joint law with two exact factorizations. We also compare fixed Gaussian effects and calculate the risk that repeated synthetic screens exceed review capacity under a common-factor model.
 
 ## Screen and review quantities
 
@@ -47,7 +47,11 @@ To justify the transition, first condition on the identities of the observations
 
 The engine sums nonnegative joint masses for the review components, including rare true discoveries, and reports floating-point results. The number of possible count states is bounded by $\prod_g(n_g+1)$, which motivates grouping identical alternatives and limiting the interface to small screens. Direct sums avoid recovering rare probabilities from differences of large, almost equal totals.
 
-The Gaussian calculation carries both the CDF and its survival function, so a rounded CDF near one can still supply a small upper tail. The descending recursion conditions on scaled masses before rounding the returned absolute probabilities back to binary64. This keeps pFDR available at targets where an individual absolute mass can round to zero. For deterministic bands at subnormal thresholds, the ascending diagnostic uses the probability of crossing with zero or one low null. The omitted contribution is of order $q^2$, below the scale of the representable absolute probabilities in that branch.
+The browser represents each positive transition or state mass as a binary64 mantissa and a separate base-two scale. It adds the contributions to each cell and forms conditional ratios before converting the output to binary64. Thus a conditional mean can remain defined when its positive conditioning probability rounds to zero. A joint cell may be omitted if its absolute mass rounds to zero. The ascending diagnostic also uses scaled transition masses. These calculations extend the intermediate exponent range while retaining floating-point precision for the mantissas and input CDFs.
+
+Both Gaussian and split-band calculations carry lower and upper CDF values. Calling `.slice()` on the full grid retains both tails. To serialize a grid for reuse with `bhLaw`, request `{paired: true}` when calling `gaussianCdf` or `splitBandCdf`. The resulting `{lower, upper, scale}` stores the two tails in units of the common scale. A CDF copied as ordinary numeric values retains the information in those values. For example, once a CDF has rounded to one, it takes an explicit upper-tail value to distinguish a small positive tail from zero.
+
+For BH applied directly to raw p-values, the browser and the simulator construct every cutoff from the target's shortest round-trip decimal representation. They compare against the rounded cutoff first. At a floating-point tie, they compare the p-value's shortest round-trip decimal with the exact rational cutoff to preserve inclusivity without admitting a value above that cutoff. The analytic law for a uniform null uses the rank ratio $j/(j+1)$ when thinning, avoiding a ratio of separately rounded absolute thresholds at tiny targets.
 
 The original ascending first-crossing calculation remains a separate check for deterministic bands. At rank $j$, a surviving path with $c$ nulls below $t_{j-1}$ acquires $\operatorname{Bin}(m_0-c,(t_j-t_{j-1})/(1-t_{j-1}))$ new nulls. Add the deterministic number of signals whose bands have entered, and absorb on any crossing. This computes $P_{\mathrm{list}}$. A path's first crossing in this ascending scan can differ from its terminal rejection rank.
 
@@ -71,6 +75,17 @@ $$
 
 At a crossing $j$ in this partition, exactly $\sum_g(c_g-d_g)=j-r$ of the remaining observations lie in $(t_r,t_j]$, since additional observations there would imply a later crossing. The others contribute the factor $S(\boldsymbol d)$. Exact rational arithmetic is available for the band models. This implements the terminal-rank factorization underlying published exact joint laws. [Exact Calculations of Average Power](https://pmc.ncbi.nlm.nih.gov/articles/PMC3020656/) · [Fixed-configuration joint law, Theorem 3](https://www3.stat.sinica.edu.tw/statistica/oldpdf/A24n11.pdf#page=15)
 
+### Nonnegative suffix calculation
+
+An independent check obtains $S$ by allocating observations to intervals from the upper end. Set $t_{m+1}=1$ and let $\Delta_{g,h}=\Pr(t_{m-h+1}<p_g\le t_{m-h+2})$ for $h=1,\ldots,m$. For any fixed labeled set with group counts $\boldsymbol a$, let $D_h(\boldsymbol a)$ be the probability that all its observations lie in the first $h$ of these reverse intervals and at least $j$ lie in the first $j$ for every $j\le h$. Start at $D_0(\boldsymbol 0)=1$, set $D_0=0$ elsewhere, and set $D_h(\boldsymbol a)=0$ for $\sum_g a_g<h$. The other entries satisfy
+
+$$
+D_h(\boldsymbol a)=\sum_{\boldsymbol k\le\boldsymbol a}
+D_{h-1}(\boldsymbol k)\prod_g {a_g\choose k_g}\Delta_{g,h}^{a_g-k_g}.
+$$
+
+The condition at reverse step $j$ means at least $j$ observations exceed $t_{m-j+1}$. For $d=m-r>0$ remaining observations, these constraints clear all later BH ranks, and the last one places every remaining observation above $t_{r+1}$. Thus $S(\boldsymbol c)=D_d(\boldsymbol c)$ when $\sum_g c_g=d$. This is a reverse-interval version of Noé's nonnegative recurrence. The two terminal-rank implementations agree exactly in the checked rational cases. [Noé recurrence, §3.3](https://arxiv.org/html/1812.09063v1#S3.SS3) · [Exact cross-checks](../validation/test_nonnegative_reference.py)
+
 ## Threshold bands and review probability
 
 Let every alternative lie in band $b$, the interval $(t_{b-1},t_b]$, and write $L_b$ for the resulting law of $(R,V)$. Which $p$-value a signal draws inside its band has no effect on $L_b$. To include the signals, the screen must cross at a rank at least $b$. At $b=s+1$, any nonempty list contains the signals. A crossing at rank $j\le s$ would already include at least one null below $t_j$, and the $s$ signals then force a crossing at $s+1$. At $b=s+2$, a single null below $t_1$ can open an entirely false list. A crossing that includes the signals needs at least two nulls.
@@ -93,7 +108,14 @@ $$
 L_{\mathrm{split}}=\omega L_b+(1-\omega)L_{b+1}.
 $$
 
-For independent assignments with early probabilities $\pi_1,\ldots,\pi_s$, $\omega=\prod_i\pi_i$. With a common probability $\pi$, $\omega=\pi^s$. These weights apply to joint masses and unconditional probabilities. For a conditional metric, combine the unconditional numerator and denominator before taking their ratio.
+For independent assignments with early probabilities $\pi_1,\ldots,\pi_s$, $\omega=\prod_i\pi_i$. With a common probability $\pi$, $\omega=\pi^s$. These weights apply to joint masses and unconditional probabilities. For a conditional metric, combine the unconditional numerator and denominator before taking their ratio. In particular, writing $P_b=\Pr_{L_b}(R>0)$, the earlier-band design weakly increases the list probability under the same null draws. At fixed $q$, pFDR is therefore nonincreasing in the all-early probability, with
+
+$$
+\operatorname{pFDR}(\omega)
+=\frac{q\,m_0/m}{P_{b+1}+\omega(P_b-P_{b+1})}
+$$
+
+wherever the denominator is positive. This relation also explains why changing each signal's early probability near zero has little effect when several signals must all be early.
 
 ![Positive false discovery rate for signals spread over bands 4–5 and 5–6 as the earlier-band probability varies.](figures/split-sensitivity.png)
 
@@ -155,6 +177,16 @@ Z_i=\delta_i+\sqrt{\rho}\,W+\sqrt{1-\rho}\,\varepsilon_i,
 \qquad p_i=1-\Phi(Z_i),
 $$
 
-with $W,\varepsilon_1,\ldots,\varepsilon_m$ mutually independent standard normal variables. Every score retains unit marginal variance, and distinct scores have correlation $\rho$. The null $p$-values remain marginally uniform. Conditional on $W$, their distribution changes with the shared shift. The simulation applies BH directly and estimates FDR over all screens and pFDR over the nonempty ones. At $\rho=0$, the independent exact distribution checks the simulation.
+with $W,\varepsilon_1,\ldots,\varepsilon_m$ mutually independent standard normal variables. Every score retains unit marginal variance, distinct scores have correlation $\rho$, and null $p$-values remain marginally uniform. Conditional on $W=w$, all $p$-values are independent with threshold CDF
 
-For a workload constraint on the expected number of lists per screen, compare $\Pr(R>0)$ at the two prespecified targets under each correlation setting. This uses a mean capacity criterion and leaves day-to-day variability outside the criterion. The result depends on the common Gaussian factor and the specified effects. Other forms of shared noise need a separate analysis. [Shared-factor workload table](../validation/results.md#shared-factor-dependence-and-review-capacity)
+$$
+G_{\delta,w}(t)=\Phi\!\left(\frac{\Phi^{-1}(t)+\delta+\sqrt{\rho}\,w}{\sqrt{1-\rho}}\right).
+$$
+
+Use this CDF for every group, including the nulls, in the conditional joint-law calculation. Integrating the conditional masses against $\phi(w)$ yields the marginal joint law. FDR is the integral of the conditional FDR, and pFDR is this integral divided by the integrated list probability. At positive correlation the conditional null CDF varies with $w$, so the independent-null equality requires a separate check on the unconditional model.
+
+The calculation compares two nested composite Simpson grids on $[-8,8]$, with spacings $1/8$ and $1/16$. The omitted standard normal mass is below $1.25\times10^{-15}$, which bounds the truncation error for each unconditional event probability. Grid agreement measures numerical sensitivity over the retained interval. The zero-correlation result is also compared against the independent rational law. [Integration diagnostics](../validation/results.md#shared-factor-dependence-and-review-capacity)
+
+The simulation applies BH directly to raw $p$-values. At both targets it uses the same screen and records the two list indicators. With targets $q_1<q_2$ the indicators are nested. The paired increase $D=\mathbf1\{R(q_2)>0\}-\mathbf1\{R(q_1)>0\}$ is itself a Bernoulli variable and its sample standard deviation divided by the square root of the number of screens gives the paired Monte Carlo standard error.
+
+For a review period with $N$ independently generated screens and capacity $K$, draw a new common factor in each screen. With integrated list probability $P_{\mathrm{list}}$, the list count has the $\operatorname{Bin}(N,P_{\mathrm{list}})$ law. The expected workload is $N P_{\mathrm{list}}$ and the probability of insufficient capacity is $\Pr\{\operatorname{Bin}(N,P_{\mathrm{list}})>K\}$. The latter depends on the batch size and capacity as well as the mean. Reusing the factor across screens would instead produce a mixture of binomial laws, so these workload probabilities apply to the specified independent-screen design. The comparison uses synthetic effects at two prespecified targets. [Shared-factor workload table](../validation/results.md#shared-factor-dependence-and-review-capacity)

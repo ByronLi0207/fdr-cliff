@@ -43,6 +43,20 @@ test("BH retains q exactly as the last cutoff for a tied screen", () => {
   });
 });
 
+test("BH rounds the interior decimal cutoff once, preserving exact ties", () => {
+  const screen = value => [...Array(7).fill(value), 1, 1, 1];
+  assert.deepEqual(bhOutcome(screen(0.007), 0.01), { rejections: 7, cutoff: 0.007 });
+  assert.deepEqual(bhOutcome(screen(0.007000000000000001), 0.01), {
+    rejections: 0, cutoff: 0,
+  });
+});
+
+test("rounding an interior cutoff to a subnormal value does not admit a larger p-value", () => {
+  const q = Number.MIN_VALUE;
+  assert.deepEqual(bhOutcome([q, q, 1], q), { rejections: 0, cutoff: 0 });
+  assert.deepEqual(bhOutcome([q, q, q], q), { rejections: 3, cutoff: q });
+});
+
 test("null-only and true-signal reports contribute to different event probabilities", () => {
   // With one signal in band 3, two nulls below .3 admit all three tests.
   // One null below .1 and the other above .3 is a false-only report.
@@ -117,6 +131,45 @@ test("subnormal targets retain the conditional false share", () => {
   assert.equal(summary.pfdr, 0.5);
 });
 
+test("identical alternative groups have the same law merged or split at a subnormal target", () => {
+  const cdf = [0, 0, 1e-162, 1e-162];
+  const q = Number.MIN_VALUE;
+  // Two signals in band 2 have mass p^2. The false-only contribution
+  // is (1-p)^2*q/3, and one signal plus the null in rank 2 is O(p*q).
+  for (const counts of [[2], [1, 1]]) {
+    const { summary } = bhLaw({ m: 3, q, alternatives: counts.map(count => ({ count, cdf })) });
+    assert.equal(summary.reportProbability, q);
+    close(summary.pfdr, 0.6221974825744099, 2e-15);
+  }
+});
+
+test("summing several tiny binomial paths can produce a representable report mass", () => {
+  const cdf = [0, 0, 1e-162, 1e-162];
+  const { joint, summary } = bhLaw({ m: 3, q: 0.05, alternatives: [{ count: 3, cdf }] });
+  // Three ways to have two signals below rank 2 make report mass about 3e-324.
+  assert.equal(jointMap(joint).get("2,0"), Number.MIN_VALUE);
+  assert.equal(summary.reportProbability, Number.MIN_VALUE);
+  assert.equal(summary.pfdr, 0);
+});
+
+test("the conditional ratio survives even when all joint report cells round to zero", () => {
+  const cdf = [0, 0, 1e-200, 1e-200];
+  const { joint, summary } = bhLaw({ m: 3, q: 0.05, alternatives: [{ count: 3, cdf }] });
+  assert.deepEqual(joint, [{ rejections: 0, falseRejections: 0, mass: 1 }]);
+  assert.equal(summary.reportProbability, 0);
+  assert.equal(summary.pfdr, 0);
+});
+
+test("a large binomial cohort retains tiny but collectively representable report mass", () => {
+  const q = Number.MIN_VALUE;
+  const cdf = new Float64Array(257).fill(9e-164, 2);
+  const { summary } = bhLaw({ m: 256, q, alternatives: [{ count: 255, cdf }] });
+  // Independently sum the Binomial(255, 9e-164) tail at count 2 and
+  // the null's crossings when zero or one signal is in the early band.
+  assert.equal(summary.reportProbability, 2.6e-322);
+  close(summary.pfdr, 7.356713112606521e-5, 2e-19);
+});
+
 test("ascending first crossing preserves a subnormal report probability", () => {
   const q = Number.MIN_VALUE;
   assert.equal(firstCrossingReportProbability({ m: 2, q, bands: [2] }), q);
@@ -155,6 +208,16 @@ test("split-band CDF endpoints match the corresponding homogeneous bands", () =>
   assert.deepEqual([...splitBandCdf(5, 2, 0.5)], [0, 0, 0.5, 1, 1, 1]);
 });
 
+test("a small late-band fraction still contributes to false-only lists", () => {
+  const late = 1e-20;
+  for (const cdf of [splitBandCdf(3, 2, late), splitBandCdf(3, 2, late, { paired: true })]) {
+    const { summary } = bhLaw({ m: 3, q: 0.3, alternatives: [{ count: 1, cdf }] });
+    // Conditional on a late signal, one of two nulls below .1 and the
+    // other above .3 gives false-only probability 2*.1*.7.
+    close(summary.falseOnlyProbability, 1.4e-21, 2e-36);
+  }
+});
+
 test("the fixed-effect one-sided Gaussian CDF agrees with independent normal evaluations", () => {
   // References use NormalDist().inv_cdf and erfc, independent of the engine.
   const cdf = gaussianCdf(2, 0.1, 2);
@@ -175,6 +238,22 @@ test("Gaussian survival probabilities preserve false-only and empty lists", () =
   // The empty probability is (1-q)*S(q/2) + q/2*S(q).
   close(summary.falseOnlyProbability, 4.95724379118603e-27, 3e-40);
   close(jointMap(joint).get("0,0"), 4.832716701858864e-24, 3e-37);
+});
+
+test("a serialized paired Gaussian CDF preserves its survival probabilities", () => {
+  const q = 0.05;
+  const cdf = JSON.parse(JSON.stringify(gaussianCdf(2, q, 12, { paired: true })));
+  const { joint, summary } = bhLaw({ m: 2, q, alternatives: [{ count: 1, cdf }] });
+  close(summary.falseOnlyProbability, 4.95724379118603e-27, 3e-40);
+  close(jointMap(joint).get("0,0"), 4.832716701858864e-24, 3e-37);
+});
+
+test("a full Gaussian CDF slice preserves its survival probabilities", () => {
+  const q = 0.05;
+  const cdf = gaussianCdf(2, q, 12).slice().slice(0, 3);
+  assert.ok(cdf instanceof Float64Array);
+  const { summary } = bhLaw({ m: 2, q, alternatives: [{ count: 1, cdf }] });
+  close(summary.falseOnlyProbability, 4.95724379118603e-27, 3e-40);
 });
 
 test("a Gaussian signal uses the first cutoff even below the smallest double", () => {

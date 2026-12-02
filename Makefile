@@ -1,22 +1,35 @@
 NODE ?= node
 PYTHON ?= python3
 UV ?= uv
-PLOT_PYTHON := $(UV) run --no-project --python 3.9.6 --with-requirements scripts/plot-requirements.txt python -B
+NODE_VERSION := $(shell awk '$$1 == "nodejs" { print $$2 }' .tool-versions)
+PYTHON_VERSION := $(shell awk '$$1 == "python" { print $$2 }' .tool-versions)
+UV_VERSION := $(shell awk '$$1 == "uv" { print $$2 }' .tool-versions)
+PLOT_PYTHON := "$(UV)" run --no-project --python $(PYTHON_VERSION) --with-requirements scripts/plot-requirements.txt python -B
 
 .DEFAULT_GOAL := all
-.PHONY: all test reproduce figures
+.PHONY: all test reproduce figures check-runtimes check-uv
 
-all: test
+all: test check-uv
 	$(MAKE) reproduce
 
-test:
-	$(NODE) --test tests/*.test.cjs
-	$(PYTHON) -B -m unittest discover -s validation -p 'test_*.py'
+check-runtimes:
+	@actual=$$("$(NODE)" --version) && test "$$actual" = "v$(NODE_VERSION)" || \
+	  { printf 'Node.js %s required, found %s. Set NODE to the pinned executable.\n' '$(NODE_VERSION)' "$${actual:-none}" >&2; exit 1; }
+	@actual=$$("$(PYTHON)" -c 'import platform; print(platform.python_version())') && test "$$actual" = "$(PYTHON_VERSION)" || \
+	  { printf 'Python %s required, found %s. Set PYTHON to the pinned executable.\n' '$(PYTHON_VERSION)' "$${actual:-none}" >&2; exit 1; }
 
-reproduce:
-	NODE="$(NODE)" $(PYTHON) -B validation/run.py
+check-uv:
+	@set -- $$("$(UV)" --version); test "$$2" = "$(UV_VERSION)" || \
+	  { printf 'uv %s required, found %s. Set UV to the pinned executable.\n' '$(UV_VERSION)' "$${2:-none}" >&2; exit 1; }
+
+test: check-runtimes
+	"$(NODE)" --test tests/*.test.cjs
+	"$(PYTHON)" -B -m unittest discover -s validation -p 'test_*.py'
+
+reproduce: check-runtimes check-uv
+	NODE="$(NODE)" "$(PYTHON)" -B validation/run.py
 	$(MAKE) figures
 
-figures:
+figures: check-uv
 	$(PLOT_PYTHON) scripts/plot_summary.py
 	$(PLOT_PYTHON) scripts/plot_paper.py

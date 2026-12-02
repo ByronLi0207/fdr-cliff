@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="An exact comparison of false discovery rates and the lists produced by independent Benjamini–Hochberg screens.">
   <meta name="color-scheme" content="light">
+  <link rel="icon" href="data:,">
   <title>False discovery rates in Benjamini–Hochberg screening</title>
   <link rel="stylesheet" href="article.css">
   <link rel="stylesheet" href="styles.css">
@@ -23,10 +24,10 @@
     </div>
   </nav>
   <main>
-    <h1>BH false discovery rates</h1>
+    <h1>False discovery rates</h1>
     <p class="byline">ByronLi0207 · version 0.1.0 · <time datetime="2026-12-02">2 December 2026</time></p>
-    <p>Under independence, Benjamini–Hochberg (BH) controls the average false share across all screens (FDR). Positive FDR (pFDR) averages the false share among screens with a discovery.</p>
-    <p>In this example, FDR stays at <strong>4.375%</strong> as the signals move. Move the slider to see how the false share among discovery lists changes.</p>
+    <p>For independent tests, the Benjamini–Hochberg rule (BH) controls the mean false share across all screens (FDR). Positive FDR (pFDR) averages the false share among nonempty lists.</p>
+    <p>FDR is <strong id="fdr">4.375%</strong> for the selected target and signal count.</p>
 
     <figure class="wide" id="explorer" aria-labelledby="plot-title">
       <p class="plot-title" id="plot-title"></p>
@@ -39,11 +40,11 @@
             <label for="band" id="band-label">Signal p-value band</label>
             <input id="band" type="range" min="1" max="12" step="1" value="4" aria-describedby="interval">
             <output id="band-value" for="band">4</output>
-            <span id="interval" class="sr-only"></span>
+            <span id="interval" class="band-interval"></span>
           </div>
         </div>
         <details id="model-settings" class="model-settings">
-          <summary>Model and settings</summary>
+          <summary>Signal model and test settings</summary>
           <div id="settings-controls" class="controls">
             <div class="control">
               <label for="signal-model">Signal model</label>
@@ -62,7 +63,7 @@
               <label for="late-fraction">Chance of later band</label>
               <input id="late-fraction" type="range" min="0" max="100" step="5" value="50" aria-describedby="split-bands">
               <output id="late-value" for="late-fraction">50%</output>
-              <span id="split-bands" class="sr-only"></span>
+              <span id="split-bands" class="band-interval"></span>
             </div>
             <div class="control" id="fixed-control" hidden>
               <span>Gaussian shifts</span> <span id="fixed-effects"></span>
@@ -80,7 +81,7 @@
         All plotted values are available in the chart data table below.
       </canvas>
       <p class="readout" id="results-status" role="status" aria-live="polite" aria-atomic="true">
-        At <span id="current-setting">band 4</span>, the false share averages <span id="pfdr">—</span> among nonempty lists and <span id="fdr">—</span> across all screens, with lists from <span id="report">—</span> of screens, a true discovery in <span id="true-discovery">—</span> of screens, and only false discoveries in <span id="false-only-given-report">—</span> of nonempty lists.
+        Lists appear in <strong id="report">—</strong> of screens, with a mean false share of <strong id="pfdr">—</strong> among those lists.
       </p>
       <figcaption>
         Figure 1. <span id="chart-note"></span> The solid pFDR line averages nonempty lists. The dashed FDR line counts empty lists as zero. The computation is in <a href="core.js"><code>docs/core.js</code></a>.
@@ -163,7 +164,7 @@
       </table>
     </div>
 
-    <p>The repository's <code>validation/results.md</code> also compares continuous effect profiles at a fixed target and reports the simulated review workload under shared Gaussian noise. The rare-event table separates a zero-hit simulation bound from the much smaller exact probability.</p>
+    <p>A second rational calculation verifies the terminal probabilities by adding nonnegative interval masses. The repository's <code>validation/results.md</code> also compares continuous effect profiles at a fixed target and checks paired simulations of shared Gaussian noise by conditioning on the common factor. In that synthetic model, 600 review slots are exceeded in 38.33% of batches at the 5% target and correlation 0.50. Each batch has 1,000 independently generated screens.</p>
 
     <h2 id="limitations">Limitations</h2>
     <p>The screen assumes independent tests, calibrated uniform null p-values and known truth labels. The clustered and split-band models deliberately position the signals relative to the rejection cutoffs. The fixed-effects benchmark uses synthetic Gaussian shifts. Test statistics with shared traffic or outcomes can be dependent, and their discovery probabilities require a model for that dependence. The review frequencies describe repeated screens at fixed design inputs.</p>

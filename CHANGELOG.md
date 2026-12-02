@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Evaluate raw BH thresholds as inclusive decimal cutoffs and preserve rare grouped masses until final rounding.
+- Check constant Monte Carlo outcomes against finite-sample bounds when standardization is unavailable.
+- Add a nonnegative rational reference, shared-factor integration, paired workload errors, and review overflow probabilities.
+- Check pinned executable versions during reproduction and show the active BH target and signal band interval in the article.
 - Preserve the inclusive final BH cutoff and small Gaussian survival probabilities.
 - Distinguish near-certainty from certainty and independent band assignment from fixed allocation in the article.
 - Handle sparse Monte Carlo denominators and report a one-sided bound for zero hits.

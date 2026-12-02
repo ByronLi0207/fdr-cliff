@@ -27,7 +27,7 @@
       controlGroup: 'band-control',
       axis: 'Signal p-value band',
       heading: 'Signal band',
-      note: 'Average false share (%) as the true signals move together between p-value bands. Changing the BH target moves both the cutoffs and these bands.',
+      note: 'All signals move together through p-value bands set by successive BH cutoffs.',
       setting: value => `Band ${value}`,
       tick: value => String(value),
     },
@@ -36,7 +36,7 @@
       controlGroup: 'split-control',
       axis: 'Chance a signal lands in the later band',
       heading: 'Chance of later band',
-      note: 'Average false share (%) against the chance (%) that each signal independently lands in the later band. At either endpoint every signal lands in the same band.',
+      note: 'Each signal independently lands in one of two adjacent bands.',
       setting: value => `${value}% late`,
       tick: value => `${value}%`,
     },
@@ -45,7 +45,7 @@
       controlGroup: 'target-control',
       axis: 'BH target',
       heading: 'BH target',
-      note: 'Average false share (%) across BH targets (%). The three Gaussian effect sizes stay fixed at every target.',
+      note: 'The Gaussian effect sizes stay fixed at every target.',
       setting: value => `${value}% target`,
       tick: value => `${value}%`,
     },
@@ -169,7 +169,7 @@
     setText('band-value', band);
     setText('late-value', `${late}%`);
     setText('target-value', `${state.target}%`);
-    const interval = `Band ${band} spans BH cutoffs ${((band - 1) * increment).toFixed(5)} to ${(band * increment).toFixed(5)}.`;
+    const interval = `Band ${band} p-values ≈ (${((band - 1) * increment).toFixed(5)}, ${(band * increment).toFixed(5)}]`;
     setText('interval', interval);
     setText('split-bands', `Each signal can arrive in band ${band} or ${band + 1}.`);
     setText('target-note', mode === 'fixed' ? 'The effect sizes stay fixed.' : 'Changing the target rescales every band.');
@@ -181,8 +181,7 @@
     setText('plot-subtitle', mode === 'fixed' ?
       `${m} independent tests · ${fixedEffects.length} fixed Gaussian effects` :
       `${m} independent tests · ${state.signals} ${state.signals === 1 ? 'signal' : 'signals'} · ${state.target}% BH target`);
-    const bandNote = mode === 'moving' ? ` ${interval}` : mode === 'split' ? ` The current pair is bands ${band} and ${band + 1}.` : '';
-    setText('chart-note', selectedModel.note + bandNote);
+    setText('chart-note', selectedModel.note);
     const [title, detail] = mechanism(mode, state);
     setText('mechanism-title', `${title}.`);
     setText('mechanism-detail', detail);
@@ -193,18 +192,13 @@
       ['pfdr', 'pfdr', 2],
       ['fdr', 'fdr', 3],
       ['report', 'reportProbability', 2],
-      ['true-discovery', 'trueDiscoveryProbability', 2],
-      ['false-only-given-report', 'falseOnlyGivenReport', 2],
     ];
     for (const [id, key, digits] of fields) {
       const element = byId(id);
       element.textContent = metricPercent(selected, key, digits);
       element.dataset.probability = String(selected[key]);
     }
-    const {mode, model} = activeView;
-    const setting = mode === 'split' ? `a ${selected.value}% chance of the later band` :
-      mode === 'fixed' ? `a ${selected.value}% BH target` : `band ${selected.value}`;
-    setText('current-setting', setting);
+    const {model} = activeView;
     canvas.setAttribute('aria-label', `False discovery rates by ${model.axis.toLowerCase()}. See the readout and chart data table for exact values.`);
   }
 

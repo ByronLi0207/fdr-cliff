@@ -59,31 +59,35 @@ def draw_false_share(rows, setup):
 
 def draw_review_cover(rows, setup):
     before, after = [row["per_1000"] for row in rows[3:5]]
+    decrease = 1 - after["report"] / before["report"]
     fig, ax = new_figure(
-        f"Expected review lists fell from {before['report']:.1f} to "
-        f"{after['report']:.1f} per 1,000 screens",
-        f"Nonempty BH lists · {setup['m']} independent tests, "
+        f"From band 4 to 5, expected review lists fell {decrease:.0%}",
+        f"BH lists per 1,000 screens · {setup['m']} independent tests, "
         f"{setup['signals']} signals, {setup['q']:.0%} target",
-        title_chars=48,
+        dpi=250,
+        title_chars=39,
         subtitle_chars=79,
     )
-    positions = [3.65, 3.05, 1.45, 0.85]
-    counts = [case[key] for case in (before, after) for key in ("with_true", "all_false")]
-    categories = ["With a true discovery", "Entirely false"] * 2
-    ax.barh(positions, counts, height=0.28, color=[COLORS["main"], COLORS["second"]] * 2)
-    ax.set(xlim=(0, 185), ylim=(0.5, 4.65))
+    positions = [1.05, 0]
+    ax.set(xlim=(0, 185), ylim=(-0.45, 1.51))
     ax.set_xticks([0, 40, 80, 120, 160])
-    ax.set_yticks(positions, categories)
-    ax.tick_params(axis="y", colors=COLORS["ink"], labelsize=11)
-    for position, count in zip(positions, counts):
-        ax.annotate(f"{count:.1f}", (count, position), xytext=(6, 0),
-                    textcoords="offset points", va="center", fontsize=12,
-                    family=SANS, color=COLORS["ink"], fontweight="bold")
-    for band, position, case in ((4, 4.25, before), (5, 2.05, after)):
-        ax.text(0, position, f"Band {band}", va="center", fontsize=13,
-                family=SANS, color=COLORS["ink"], fontweight="bold")
-        ax.text(185, position, f"{case['report']:.1f} total", ha="right", va="center",
-                fontsize=11, family=SANS, color=COLORS["dek"])
+    ax.set_yticks(positions, ["Band 4", "Band 5"])
+    style_axes(ax)
+    ax.tick_params(axis="y", colors=COLORS["ink"], labelsize=13)
+    for position, case in zip(positions, (before, after)):
+        ax.barh(position, case["with_true"], height=0.25, color=COLORS["main"])
+        if case["all_false"] > 0:
+            ax.barh(position, case["all_false"], left=case["with_true"],
+                    height=0.25, color=COLORS["second"])
+        ax.text(case["report"] + 4, position, f"{case['report']:.1f}", va="center",
+                fontsize=14, family=SANS, color=COLORS["ink"], fontweight="bold")
+
+    ax.text(4, positions[0], "All contain a true discovery", va="center",
+            fontsize=12, family=SANS, color="white")
+    ax.text(after["with_true"] / 2, positions[1], f"{after['with_true']:.1f}",
+            ha="center", va="center", fontsize=12, family=SANS, color="white")
+    ax.text(after["with_true"], positions[1] + 0.155, f"{after['all_false']:.1f} entirely false",
+            va="bottom", fontsize=12, family=SANS, color=COLORS["ink"])
 
     # Keep the single source line readable in a narrow preview.
     fig._layout["u"] *= 1.25

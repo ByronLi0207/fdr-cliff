@@ -31,6 +31,19 @@ class SimulationTests(unittest.TestCase):
         self.assertEqual(result["reports"], 2)
         self.assertEqual(result["estimates"][1]["estimate"], 1)
 
+    def test_decimal_tie_at_an_interior_rank_is_rejected(self):
+        observed = simulate.simulate(lambda _: [.007] * 7 + [1] * 3, .01, 10, 2, 0)
+        above = simulate.simulate(lambda _: [.007000000000000001] * 7 + [1] * 3, .01, 10, 2, 0)
+        self.assertEqual(observed["reports"], 2)
+        self.assertEqual(above["reports"], 0)
+
+    def test_rounded_subnormal_cutoff_does_not_create_a_tie(self):
+        q = float("5e-324")
+        skipped = simulate.simulate(lambda _: [q, q, 1.], q, 3, 2, 0)
+        endpoint = simulate.simulate(lambda _: [q, q, q], q, 3, 2, 0)
+        self.assertEqual(skipped["reports"], 0)
+        self.assertEqual(endpoint["reports"], 2)
+
     def test_constant_fractional_outcomes_have_zero_standard_error(self):
         result = simulate.simulate(lambda _: [.01] * 3, .05, 1, 10, 0)
         pfdr = next(row for row in result["estimates"] if row["metric"] == "pfdr")
@@ -42,6 +55,15 @@ class SimulationTests(unittest.TestCase):
         result = run.compare_simulation_metric(row, 8.64e-10)
         self.assertEqual(result["absolute_error"], 8.64e-10)
         self.assertIsNone(result["error_in_mcse"])
+
+    def test_constant_nonzero_monte_carlo_draws_still_require_agreement(self):
+        result = simulate.simulate(lambda _: [.01, .01], .05, 1, 10, 0)
+        estimates = {row["metric"]: row for row in result["estimates"]}
+        self.assertIsNone(run.compare_simulation_metric(estimates["reportProbability"], 1)["error_in_mcse"])
+        with self.assertRaisesRegex(ArithmeticError, "reportProbability"):
+            run.compare_simulation_metric(estimates["reportProbability"], .44)
+        with self.assertRaisesRegex(ArithmeticError, "pfdr"):
+            run.compare_simulation_metric(estimates["pfdr"], .8)
 
     def test_perfect_shared_factor_gives_equal_p_values_at_equal_shifts(self):
         shared = simulate.shared_factor_gaussian_draws(Random(123), (0., 0.), 1.)
