@@ -1,0 +1,139 @@
+# The false-discovery cliff
+
+## Abstract
+
+An independent Benjamini–Hochberg screen can have the same false discovery rate across two designs that send very different lists to review. We calculate the finite-sample law of the rejection counts, isolate the threshold-band mechanism, and show how the law changes when signals spread across two adjacent bands. A fixed Gaussian-effect benchmark separates this mechanism from the response to changing the target on an unchanged set of alternatives.
+
+## Screen and review quantities
+
+Let $m=m_0+s$ be fixed, with $m_0$ true nulls and $s$ alternatives. Null $p$-values are independent $\operatorname{Unif}(0,1)$, and all $p$-values are independent except where a pathwise statement explicitly allows arbitrary dependence among band assignments. For target $0<q<1$, the step-up thresholds are $t_j=qj/m$ for $j=1,\ldots,m$, with $t_0=0$. Write $C_j=\#\{i:p_i\le t_j\}$ and define
+
+$$
+R=\max\left(\{j\in\{1,\ldots,m\}:C_j\ge j\}\cup\{0\}\right).
+$$
+
+If $R>0$, then $C_R=R$. If $C_R>R$, the nondecreasing counts would also give a crossing at a greater rank, contrary to maximality. Thus $V=\#\{\text{true null }i:p_i\le t_R\}$ is the count of false rejections, and $R-V$ is the count of true discoveries.
+
+Define the false discovery proportion $\operatorname{FDP}=V/(R\vee1)$. Three quantities describe the queue of screens with discoveries.
+
+$$
+\begin{aligned}
+P_{\mathrm{list}}&=\Pr(R>0),&
+P_{\mathrm{true}}&=\Pr(R>V),&
+P_{\mathrm{false}}&=\Pr(R=V>0).
+\end{aligned}
+$$
+
+The two kinds of nonempty lists partition the queue, so $P_{\mathrm{list}}=P_{\mathrm{true}}+P_{\mathrm{false}}$. The chance a reported list is entirely false equals $P_{\mathrm{false}}/P_{\mathrm{list}}$. The average false share of such a list is $\operatorname{pFDR}=E[V/R\mid R>0]$. The two conditional quantities differ whenever partially false lists have positive probability. Averaging over empty lists as well gives $\operatorname{FDR}=E[\operatorname{FDP}]=P_{\mathrm{list}}\operatorname{pFDR}$. The conditional quantities are undefined if $P_{\mathrm{list}}=0$. [A Direct Approach to False Discovery Rates](https://genomics.princeton.edu/storeylab/papers/directfdr.pdf)
+
+For a true null $i$, let $R_i^0$ be the BH rejection count after replacing $p_i$ by zero and keeping all other $p$-values fixed. If $i$ is rejected in the original screen, this replacement preserves the largest crossing because $p_i$ was already counted at every threshold $t_j$ for $j\ge R$. Conversely, if $p_i\le t_{R_i^0}$, that crossing persists in the original screen, and monotonicity gives $R=R_i^0$. Independence and null uniformity therefore give
+
+$$
+\operatorname{FDR}
+=\sum_{i\text{ null}}E\!\left[\frac{\mathbf 1\{p_i\le qR_i^0/m\}}{R_i^0}\right]
+=q\,m_0/m.
+$$
+
+This is the standard independent-null BH equality. Moving the alternatives at fixed $m,m_0,q$ changes the queue while holding this mean fixed. [The Control of the False Discovery Rate in Multiple Testing under Dependency, Theorem 5.1](https://doi.org/10.1214/aos/1013699998)
+
+## Computing the joint law
+
+Group the $p$-values by their CDF, keeping the null group distinct. Use $n_g$ for the size of group $g$ and $F_g$ for its CDF. Only $F_g(t_j)$ at the BH thresholds matters. The active group counts at $t_m$ are independent binomials, $A_g(m)\sim\operatorname{Bin}(n_g,F_g(t_m))$. Traverse $j=m,m-1,\ldots,1$.
+
+- If $\sum_g A_g(j)\ge j$, absorb the state's mass into the joint cell $(R,V)=(j,A_0(j))$. Every greater rank has already been tested on this path, so the crossing is maximal.
+- Otherwise thin each active count independently. Given $A_g(j)$, the count at $t_{j-1}$ has distribution $\operatorname{Bin}(A_g(j),F_g(t_{j-1})/F_g(t_j))$. A group with $F_g(t_j)=0$ has zero active count on every positive-mass path and stays at zero. A surviving path with no positive-rank crossing contributes to $(0,0)$.
+
+To justify the transition, first condition on the identities of the observations below $t_j$. The higher-threshold history says nothing about the positions of those observations inside $[0,t_j]$. They remain independent draws from their CDFs truncated there. Within identical groups the binomial thinning probabilities depend on the active counts alone. Marginalizing over identities gives the displayed transition.
+
+The engine sums nonnegative joint masses for the review components, including rare true discoveries, and reports floating-point results. The number of possible count states is bounded by $\prod_g(n_g+1)$, which motivates grouping identical alternatives and limiting the interface to small screens. Direct sums avoid recovering rare probabilities from differences of large, almost equal totals.
+
+The original ascending first-crossing calculation remains a separate check for deterministic bands. At rank $j$, a surviving path with $c$ nulls below $t_{j-1}$ acquires $\operatorname{Bin}(m_0-c,(t_j-t_{j-1})/(1-t_{j-1}))$ new nulls. Add the deterministic number of signals whose bands have entered, and absorb on any crossing. This computes $P_{\mathrm{list}}$. A path's first crossing in this ascending scan can differ from its terminal rejection rank.
+
+### Independent reference
+
+The validation starts from a different partition. For a candidate terminal rank $r$ and counts $a_g$ below $t_r$ with $\sum_g a_g=r$, choose those identities and require their observations to fall below $t_r$. For the remaining counts $c_g=n_g-a_g$, let $S(\boldsymbol c)$ be the unnormalized probability that all those observations exceed $t_r$ and that no later rank crosses. The cell contribution is
+
+$$
+S(\boldsymbol c)\prod_g{n_g\choose a_g}F_g(t_r)^{a_g},
+\qquad r=m-\sum_g c_g.
+$$
+
+For $r=0$, the same contribution uses $a_g=0$ in every group, with a zero exponent giving one. Summing the contributions for $a_0=v$ gives the joint mass at $(r,v)$. To obtain $S$, partition the event that all $\boldsymbol c$ observations exceed $t_r$ by the last later crossing. With componentwise $\boldsymbol d\le\boldsymbol c$ and $\boldsymbol d\ne\boldsymbol c$, write $j=m-\sum_g d_g$. The resulting recurrence is
+
+$$
+S(\boldsymbol c)=\prod_g(1-F_g(t_r))^{c_g}
+-\sum_{\substack{\boldsymbol d\le\boldsymbol c\\\boldsymbol d\ne\boldsymbol c}}
+S(\boldsymbol d)\prod_g{c_g\choose d_g}
+\left(F_g(t_j)-F_g(t_r)\right)^{c_g-d_g}.
+$$
+
+At a crossing $j$ in this partition, exactly $\sum_g(c_g-d_g)=j-r$ of the remaining observations lie in $(t_r,t_j]$, since additional observations there would imply a later crossing. The others contribute the factor $S(\boldsymbol d)$. Exact rational arithmetic is available for the band models. This implements the terminal-rank factorization underlying published exact joint laws. [Exact Calculations of Average Power](https://pmc.ncbi.nlm.nih.gov/articles/PMC3020656/) · [Fixed-configuration joint law, Theorem 3](https://www3.stat.sinica.edu.tw/statistica/oldpdf/A24n11.pdf#page=15)
+
+## Where the cliff comes from
+
+Let every alternative lie in band $b$, the interval $(t_{b-1},t_b]$, and write $L_b$ for the resulting law of $(R,V)$. Which $p$-value a signal draws inside its band has no effect on $L_b$. To include the signals, the screen must cross at a rank at least $b$. At $b=s+1$, any nonempty list contains the signals. A crossing at rank $j\le s$ would already include at least one null below $t_j$, and the $s$ signals then force a crossing at $s+1$. At $b=s+2$, a single null below $t_1$ can open an entirely false list. A crossing that includes the signals needs at least two nulls.
+
+The middle band has a useful closed-form check. For $b=s+1$, reporting is equivalent to some null order statistic satisfying $U_{(k)}\le q(s+k)/m$. Set $a=sq/m$. For no report, all nulls must exceed $a$. Conditional on that event, rescale them to independent uniforms on $(0,1)$ and apply the independent Simes identity with target $m_0q/[m(1-a)]$. Multiplying the conditional probability by $(1-a)^{m_0}$ yields
+
+$$
+\Pr(R>0)=1-(1-q)(1-sq/m)^{m_0-1}.
+$$
+
+[Multiple Hypotheses Testing and Expected Number of Type I Errors, Lemmas 3.2 and 4.2](https://doi.org/10.1214/aos/1015362191)
+
+### A pathwise extension to spread-out signals
+
+Fix two adjacent bands $b$ and $b+1$. If all $s$ alternatives are in $b$, BH has the earlier-band outcome. If at least one alternative is in $b+1$, consider the same null $p$-values and move every alternative into $b+1$. Only the count at rank $b$ can change. Before moving, a crossing there requires at least $b-e$ nulls at $t_b$, where $e\le s-1$ is the number of early signals. At $b+1$ all $s$ signals enter and all those nulls remain, yielding at least $b-e+s\ge b+1$ active observations. Hence a crossing at $b$ could never determine the largest crossing. The terminal rank and the false count are unchanged by the move.
+
+If band assignments are independent of the null $p$-values, let $\omega$ be the probability that every signal is early. Then the entire joint law satisfies
+
+$$
+L_{\mathrm{split}}=\omega L_b+(1-\omega)L_{b+1}.
+$$
+
+For independent assignments with early probabilities $\pi_1,\ldots,\pi_s$, $\omega=\prod_i\pi_i$. With a common probability $\pi$, $\omega=\pi^s$. These weights apply to joint masses and unconditional probabilities. For a conditional metric, combine the unconditional numerator and denominator before taking their ratio.
+
+### Small targets
+
+Fix $m,s,b$ with $1\le s<m$ and move the signal bands with $q$. For $b\le s$, the signals alone cross and $P_{\mathrm{list}}=1$. For $b=s+1$, exactly one sufficiently small null opens a list if its $p$-value is at most $t_{s+1}$. For $b\ge s+2$, one low null can open a list only at $t_1$. The probability that two or more nulls are below $q$ is $O(q^2)$ at fixed $m_0$. Therefore
+
+$$
+P_{\mathrm{list}}=
+\begin{cases}
+1 & b\le s,\\
+(m_0/m)(s+1)q+O(q^2) & b=s+1,\\
+(m_0/m)q+O(q^2) & b\ge s+2.
+\end{cases}
+$$
+
+Dividing the fixed-denominator FDR identity by these probabilities gives respective limits $0$, $1/(s+1)$ and $1$ for pFDR. Splitting the boundary pair $b=s+1$ and $b+1=s+2$ instead gives
+
+$$
+\lim_{q\downarrow0}\operatorname{pFDR}
+=\frac{1}{1+s\omega}.
+$$
+
+More generally, let $N_a(j)$ count alternatives that have entered by rank $j$ and let $A=\{\exists j\le s:N_a(j)\ge j\}$ for any fixed distribution of band indices. On $A^c$, the largest rank that a single low null could unlock is
+
+$$
+J=\max\{1\le j\le s+1:N_a(j)\ge j-1\}.
+$$
+
+With the other nulls above $q$, that one null opens a list exactly when it falls below $t_J$. This gives $P_{\mathrm{list}}=\Pr(A)+(m_0/m)q\,E[J\mathbf1_{A^c}]+O(q^2)$. A positive $\Pr(A)$ gives pFDR tending to zero. Otherwise the limit is $1/E[J]$. This expansion describes fixed band assignments as the bands scale with $q$. The large-number-of-tests criticality phenomenon concerns a different asymptotic regime. [On the Performance of FDR Control](https://arxiv.org/abs/0710.3287)
+
+## Fixed effects and interpretation
+
+For the independent Gaussian benchmark, use one-sided $p=1-\Phi(Z)$ with independent $Z\sim N(\delta,1)$. Its alternative CDF is $F_\delta(t)=\Phi(\Phi^{-1}(t)+\delta)$. Each nonzero $\delta$ stays fixed as $q$ changes. This model can have simultaneous effects from a changing review probability and changing FDR because $q\,m_0/m$ changes with $q$. The band and fixed-effect scenarios and their absolute and conditional probabilities are reported in the [validation evidence](../validation/README.md).
+
+At fixed $m$ with at least one positive effect $\delta$, the Gaussian model also has a different small-$q$ behavior. For $z=\Phi^{-1}(1-t)$, the shifted tail satisfies
+
+$$
+\frac{F_\delta(t)}{t}
+=\frac{\int_z^\infty e^{\delta u-\delta^2/2}\phi(u)\,du}{\int_z^\infty\phi(u)\,du}
+\ge e^{\delta z-\delta^2/2}\longrightarrow\infty
+\quad\text{as }t\downarrow0.
+$$
+
+A signal below the first cutoff guarantees a list, so $P_{\mathrm{list}}\ge F_\delta(q/m)$. The FDR identity then gives $\operatorname{pFDR}\le (m_0/m)q/F_\delta(q/m)\to0$. This limit holds for the fixed Gaussian effects used in the benchmark.
+
+The project computes design-level operating characteristics given known truth labels and modeled null and alternative distributions. The synthetic benchmark represents standardized, independent tests. Applied screens can have shared observations, dependent statistics, estimated effects, and decisions that depend on effect size or consequence. A calibrated per-list assessment for any such screen needs its own model and validation.

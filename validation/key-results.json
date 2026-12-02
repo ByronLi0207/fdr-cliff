@@ -1,0 +1,1838 @@
+{
+  "setup": {
+    "m": 24,
+    "signals": 3,
+    "q": 0.05,
+    "effects": [
+      1,
+      2,
+      3
+    ]
+  },
+  "moving_band": [
+    {
+      "id": "band-1",
+      "kind": "moving",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 1,
+      "summary": {
+        "reportProbability": 1.0,
+        "trueDiscoveryProbability": 1.0,
+        "falseOnlyProbability": 0.0,
+        "falseOnlyGivenReport": 0.0,
+        "fdr": 0.04375,
+        "pfdr": 0.04375,
+        "expectedTrueRejections": 3.0,
+        "expectedFalseRejections": 0.18456726373590504
+      },
+      "per_1000": {
+        "report": 1000.0,
+        "with_true": 1000.0,
+        "all_false": 0.0
+      }
+    },
+    {
+      "id": "band-2",
+      "kind": "moving",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 2,
+      "summary": {
+        "reportProbability": 1.0,
+        "trueDiscoveryProbability": 1.0,
+        "falseOnlyProbability": 0.0,
+        "falseOnlyGivenReport": 0.0,
+        "fdr": 0.04375,
+        "pfdr": 0.04375,
+        "expectedTrueRejections": 3.0,
+        "expectedFalseRejections": 0.18456726373590504
+      },
+      "per_1000": {
+        "report": 1000.0,
+        "with_true": 1000.0,
+        "all_false": 0.0
+      }
+    },
+    {
+      "id": "band-3",
+      "kind": "moving",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 3,
+      "summary": {
+        "reportProbability": 1.0,
+        "trueDiscoveryProbability": 1.0,
+        "falseOnlyProbability": 0.0,
+        "falseOnlyGivenReport": 0.0,
+        "fdr": 0.04375,
+        "pfdr": 0.04375,
+        "expectedTrueRejections": 3.0,
+        "expectedFalseRejections": 0.18456726373590504
+      },
+      "per_1000": {
+        "report": 1000.0,
+        "with_true": 1000.0,
+        "all_false": 0.0
+      }
+    },
+    {
+      "id": "band-4",
+      "kind": "moving",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 4,
+      "summary": {
+        "reportProbability": 0.16195673810491795,
+        "trueDiscoveryProbability": 0.16195673810491795,
+        "falseOnlyProbability": 0.0,
+        "falseOnlyGivenReport": 0.0,
+        "fdr": 0.04375,
+        "pfdr": 0.2701338673026257,
+        "expectedTrueRejections": 0.48587021431475386,
+        "expectedFalseRejections": 0.18456726373590504
+      },
+      "per_1000": {
+        "report": 161.95673810491795,
+        "with_true": 161.95673810491795,
+        "all_false": 0.0
+      }
+    },
+    {
+      "id": "band-5",
+      "kind": "moving",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 5,
+      "summary": {
+        "reportProbability": 0.05559840826612349,
+        "trueDiscoveryProbability": 0.020145631653192008,
+        "falseOnlyProbability": 0.03545277661293148,
+        "falseOnlyGivenReport": 0.637658122211623,
+        "fdr": 0.04375,
+        "pfdr": 0.7868930310124937,
+        "expectedTrueRejections": 0.06043689495957603,
+        "expectedFalseRejections": 0.07820893389711057
+      },
+      "per_1000": {
+        "report": 55.59840826612349,
+        "with_true": 20.14563165319201,
+        "all_false": 35.45277661293149
+      }
+    },
+    {
+      "id": "band-6",
+      "kind": "moving",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 6,
+      "summary": {
+        "reportProbability": 0.04484132860433571,
+        "trueDiscoveryProbability": 0.002217165550212372,
+        "falseOnlyProbability": 0.04262416305412334,
+        "falseOnlyGivenReport": 0.950555310932558,
+        "fdr": 0.04375,
+        "pfdr": 0.9756624382393926,
+        "expectedTrueRejections": 0.006651496650637116,
+        "expectedFalseRejections": 0.0523919427088199
+      },
+      "per_1000": {
+        "report": 44.84132860433571,
+        "with_true": 2.217165550212372,
+        "all_false": 42.624163054123336
+      }
+    },
+    {
+      "id": "band-7",
+      "kind": "moving",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 7,
+      "summary": {
+        "reportProbability": 0.04384499205375866,
+        "trueDiscoveryProbability": 0.00022449244905826016,
+        "falseOnlyProbability": 0.043620499604700394,
+        "falseOnlyGivenReport": 0.994879861107444,
+        "fdr": 0.04375,
+        "pfdr": 0.9978334571564711,
+        "expectedTrueRejections": 0.0006734773471747805,
+        "expectedFalseRejections": 0.04824054041474884
+      },
+      "per_1000": {
+        "report": 43.84499205375865,
+        "with_true": 0.22449244905826016,
+        "all_false": 43.62049960470039
+      }
+    },
+    {
+      "id": "band-8",
+      "kind": "moving",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 8,
+      "summary": {
+        "reportProbability": 0.04375786427563316,
+        "trueDiscoveryProbability": 2.119430009878413e-05,
+        "falseOnlyProbability": 0.04373666997553438,
+        "falseOnlyGivenReport": 0.9995156459198904,
+        "fdr": 0.04375,
+        "pfdr": 0.9998202774343915,
+        "expectedTrueRejections": 6.358290029635239e-05,
+        "expectedFalseRejections": 0.04769389616248629
+      },
+      "per_1000": {
+        "report": 43.75786427563317,
+        "with_true": 0.021194300098784133,
+        "all_false": 43.73666997553438
+      }
+    },
+    {
+      "id": "band-9",
+      "kind": "moving",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 9,
+      "summary": {
+        "reportProbability": 0.04375061903003401,
+        "trueDiscoveryProbability": 1.8736451676914252e-06,
+        "falseOnlyProbability": 0.04374874538486631,
+        "falseOnlyGivenReport": 0.9999571744306885,
+        "fdr": 0.04375,
+        "pfdr": 0.9999858509422785,
+        "expectedTrueRejections": 5.620935503074276e-06,
+        "expectedFalseRejections": 0.04763085403525141
+      },
+      "per_1000": {
+        "report": 43.750619030034,
+        "with_true": 0.0018736451676914252,
+        "all_false": 43.74874538486631
+      }
+    },
+    {
+      "id": "band-10",
+      "kind": "moving",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 10,
+      "summary": {
+        "reportProbability": 0.04375004618498548,
+        "trueDiscoveryProbability": 1.55110022110988e-07,
+        "falseOnlyProbability": 0.04374989107496337,
+        "falseOnlyGivenReport": 0.9999964546318088,
+        "fdr": 0.04375,
+        "pfdr": 0.9999989443443035,
+        "expectedTrueRejections": 4.6533006633296397e-07,
+        "expectedFalseRejections": 0.047624306087185674
+      },
+      "per_1000": {
+        "report": 43.75004618498548,
+        "with_true": 0.000155110022110988,
+        "all_false": 43.749891074963365
+      }
+    },
+    {
+      "id": "band-11",
+      "kind": "moving",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 11,
+      "summary": {
+        "reportProbability": 0.043750003251387164,
+        "trueDiscoveryProbability": 1.1998027718731222e-08,
+        "falseOnlyProbability": 0.04374999125335944,
+        "falseOnlyGivenReport": 0.9999997257593868,
+        "fdr": 0.04375,
+        "pfdr": 0.9999999256825847,
+        "expectedTrueRejections": 3.5994083156193664e-08,
+        "expectedFalseRejections": 0.047623685806599994
+      },
+      "per_1000": {
+        "report": 43.75000325138716,
+        "with_true": 1.1998027718731222e-05,
+        "all_false": 43.74999125335944
+      }
+    },
+    {
+      "id": "band-12",
+      "kind": "moving",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 12,
+      "summary": {
+        "reportProbability": 0.043750000214797614,
+        "trueDiscoveryProbability": 8.638660395256851e-10,
+        "falseOnlyProbability": 0.04374999935093157,
+        "falseOnlyGivenReport": 0.9999999802544907,
+        "fdr": 0.04375,
+        "pfdr": 0.9999999950903403,
+        "expectedTrueRejections": 2.5915981185770553e-09,
+        "expectedFalseRejections": 0.047623631940632474
+      },
+      "per_1000": {
+        "report": 43.75000021479761,
+        "with_true": 8.638660395256851e-07,
+        "all_false": 43.749999350931574
+      }
+    },
+    {
+      "id": "band-13",
+      "kind": "moving",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 13,
+      "summary": {
+        "reportProbability": 0.0437500000132311,
+        "trueDiscoveryProbability": 5.7599993933259905e-11,
+        "falseOnlyProbability": 0.04374999995563111,
+        "falseOnlyGivenReport": 0.9999999986834287,
+        "fdr": 0.04375,
+        "pfdr": 0.9999999996975748,
+        "expectedTrueRejections": 1.727999817997797e-10,
+        "expectedFalseRejections": 0.047623627648483775
+      },
+      "per_1000": {
+        "report": 43.7500000132311,
+        "with_true": 5.75999939332599e-08,
+        "all_false": 43.749999955631104
+      }
+    },
+    {
+      "id": "band-14",
+      "kind": "moving",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 14,
+      "summary": {
+        "reportProbability": 0.04375000000075427,
+        "trueDiscoveryProbability": 3.5337316123307206e-12,
+        "falseOnlyProbability": 0.04374999999722054,
+        "falseOnlyGivenReport": 0.9999999999192289,
+        "fdr": 0.04375,
+        "pfdr": 0.9999999999827596,
+        "expectedTrueRejections": 1.0601194836992162e-11,
+        "expectedFalseRejections": 0.04762362733528431
+      },
+      "per_1000": {
+        "report": 43.75000000075427,
+        "with_true": 3.5337316123307206e-09,
+        "all_false": 43.74999999722054
+      }
+    },
+    {
+      "id": "band-15",
+      "kind": "moving",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 15,
+      "summary": {
+        "reportProbability": 0.043750000000039445,
+        "trueDiscoveryProbability": 1.9788816236044054e-13,
+        "falseOnlyProbability": 0.04374999999984156,
+        "falseOnlyGivenReport": 0.9999999999954768,
+        "fdr": 0.04375,
+        "pfdr": 0.9999999999990984,
+        "expectedTrueRejections": 5.936644870813216e-13,
+        "expectedFalseRejections": 0.047623627314443126
+      },
+      "per_1000": {
+        "report": 43.75000000003945,
+        "with_true": 1.9788816236044053e-10,
+        "all_false": 43.749999999841556
+      }
+    },
+    {
+      "id": "band-16",
+      "kind": "moving",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 16,
+      "summary": {
+        "reportProbability": 0.04375000000000187,
+        "trueDiscoveryProbability": 1.0016402223693384e-14,
+        "falseOnlyProbability": 0.04374999999999186,
+        "falseOnlyGivenReport": 0.9999999999997711,
+        "fdr": 0.04375,
+        "pfdr": 0.9999999999999571,
+        "expectedTrueRejections": 3.004920667108015e-14,
+        "expectedFalseRejections": 0.04762362731318643
+      },
+      "per_1000": {
+        "report": 43.750000000001876,
+        "with_true": 1.0016402223693384e-11,
+        "all_false": 43.74999999999186
+      }
+    },
+    {
+      "id": "band-17",
+      "kind": "moving",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 17,
+      "summary": {
+        "reportProbability": 0.04375000000000008,
+        "trueDiscoveryProbability": 4.526664714739003e-16,
+        "falseOnlyProbability": 0.04374999999999963,
+        "falseOnlyGivenReport": 0.9999999999999897,
+        "fdr": 0.04375,
+        "pfdr": 0.9999999999999982,
+        "expectedTrueRejections": 1.357999414421701e-15,
+        "expectedFalseRejections": 0.04762362731311835
+      },
+      "per_1000": {
+        "report": 43.75000000000008,
+        "with_true": 4.526664714739003e-13,
+        "all_false": 43.74999999999963
+      }
+    },
+    {
+      "id": "band-18",
+      "kind": "moving",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 18,
+      "summary": {
+        "reportProbability": 0.043750000000000004,
+        "trueDiscoveryProbability": 1.79813990550927e-17,
+        "falseOnlyProbability": 0.04374999999999998,
+        "falseOnlyGivenReport": 0.9999999999999996,
+        "fdr": 0.04375,
+        "pfdr": 0.9999999999999999,
+        "expectedTrueRejections": 5.3944197165278106e-17,
+        "expectedFalseRejections": 0.04762362731311508
+      },
+      "per_1000": {
+        "report": 43.75,
+        "with_true": 1.79813990550927e-14,
+        "all_false": 43.749999999999986
+      }
+    },
+    {
+      "id": "band-19",
+      "kind": "moving",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 19,
+      "summary": {
+        "reportProbability": 0.04375,
+        "trueDiscoveryProbability": 6.15066383510816e-19,
+        "falseOnlyProbability": 0.04375,
+        "falseOnlyGivenReport": 1.0,
+        "fdr": 0.04375,
+        "pfdr": 1.0,
+        "expectedTrueRejections": 1.845199150532448e-18,
+        "expectedFalseRejections": 0.04762362731311494
+      },
+      "per_1000": {
+        "report": 43.75,
+        "with_true": 6.15066383510816e-16,
+        "all_false": 43.75
+      }
+    },
+    {
+      "id": "band-20",
+      "kind": "moving",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 20,
+      "summary": {
+        "reportProbability": 0.04375,
+        "trueDiscoveryProbability": 1.7614071125857195e-20,
+        "falseOnlyProbability": 0.04375,
+        "falseOnlyGivenReport": 1.0,
+        "fdr": 0.04375,
+        "pfdr": 1.0,
+        "expectedTrueRejections": 5.284221337757159e-20,
+        "expectedFalseRejections": 0.04762362731311493
+      },
+      "per_1000": {
+        "report": 43.75,
+        "with_true": 1.7614071125857195e-17,
+        "all_false": 43.75
+      }
+    },
+    {
+      "id": "band-21",
+      "kind": "moving",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 21,
+      "summary": {
+        "reportProbability": 0.04375,
+        "trueDiscoveryProbability": 4.054357028303709e-22,
+        "falseOnlyProbability": 0.04375,
+        "falseOnlyGivenReport": 1.0,
+        "fdr": 0.04375,
+        "pfdr": 1.0,
+        "expectedTrueRejections": 1.2163071084911125e-21,
+        "expectedFalseRejections": 0.04762362731311493
+      },
+      "per_1000": {
+        "report": 43.75,
+        "with_true": 4.0543570283037085e-19,
+        "all_false": 43.75
+      }
+    },
+    {
+      "id": "band-22",
+      "kind": "moving",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 22,
+      "summary": {
+        "reportProbability": 0.04375,
+        "trueDiscoveryProbability": 7.032175349731125e-24,
+        "falseOnlyProbability": 0.04375,
+        "falseOnlyGivenReport": 1.0,
+        "fdr": 0.04375,
+        "pfdr": 1.0,
+        "expectedTrueRejections": 2.1096526049193377e-23,
+        "expectedFalseRejections": 0.04762362731311493
+      },
+      "per_1000": {
+        "report": 43.75,
+        "with_true": 7.032175349731126e-21,
+        "all_false": 43.75
+      }
+    },
+    {
+      "id": "band-23",
+      "kind": "moving",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 23,
+      "summary": {
+        "reportProbability": 0.04375,
+        "trueDiscoveryProbability": 8.169906037993046e-26,
+        "falseOnlyProbability": 0.04375,
+        "falseOnlyGivenReport": 1.0,
+        "fdr": 0.04375,
+        "pfdr": 1.0,
+        "expectedTrueRejections": 2.4509718113979136e-25,
+        "expectedFalseRejections": 0.04762362731311493
+      },
+      "per_1000": {
+        "report": 43.75,
+        "with_true": 8.169906037993045e-23,
+        "all_false": 43.75
+      }
+    },
+    {
+      "id": "band-24",
+      "kind": "moving",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 24,
+      "summary": {
+        "reportProbability": 0.04375,
+        "trueDiscoveryProbability": 4.76837158203125e-28,
+        "falseOnlyProbability": 0.04375,
+        "falseOnlyGivenReport": 1.0,
+        "fdr": 0.04375,
+        "pfdr": 1.0,
+        "expectedTrueRejections": 1.430511474609375e-27,
+        "expectedFalseRejections": 0.04762362731311493
+      },
+      "per_1000": {
+        "report": 43.75,
+        "with_true": 4.76837158203125e-25,
+        "all_false": 43.75
+      }
+    }
+  ],
+  "split_band": [
+    {
+      "id": "split-3-early-0",
+      "kind": "split",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 3,
+      "early_fraction": 0.0,
+      "summary": {
+        "reportProbability": 0.16195673810491795,
+        "trueDiscoveryProbability": 0.16195673810491795,
+        "falseOnlyProbability": 0.0,
+        "falseOnlyGivenReport": 0.0,
+        "fdr": 0.04375,
+        "pfdr": 0.2701338673026257,
+        "expectedTrueRejections": 0.48587021431475386,
+        "expectedFalseRejections": 0.18456726373590504
+      },
+      "per_1000": {
+        "report": 161.95673810491795,
+        "with_true": 161.95673810491795,
+        "all_false": 0.0
+      }
+    },
+    {
+      "id": "split-3-early-0.25",
+      "kind": "split",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 3,
+      "early_fraction": 0.25,
+      "summary": {
+        "reportProbability": 0.17505116407202861,
+        "trueDiscoveryProbability": 0.17505116407202861,
+        "falseOnlyProbability": 0.0,
+        "falseOnlyGivenReport": 0.0,
+        "fdr": 0.04375,
+        "pfdr": 0.24992692983177256,
+        "expectedTrueRejections": 0.5251534922160858,
+        "expectedFalseRejections": 0.18456726373590504
+      },
+      "per_1000": {
+        "report": 175.0511640720286,
+        "with_true": 175.0511640720286,
+        "all_false": 0.0
+      }
+    },
+    {
+      "id": "split-3-early-0.5",
+      "kind": "split",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 3,
+      "early_fraction": 0.5,
+      "summary": {
+        "reportProbability": 0.2667121458418032,
+        "trueDiscoveryProbability": 0.2667121458418032,
+        "falseOnlyProbability": 0.0,
+        "falseOnlyGivenReport": 0.0,
+        "fdr": 0.04375,
+        "pfdr": 0.16403452441925812,
+        "expectedTrueRejections": 0.8001364375254096,
+        "expectedFalseRejections": 0.18456726373590504
+      },
+      "per_1000": {
+        "report": 266.7121458418032,
+        "with_true": 266.7121458418032,
+        "all_false": 0.0
+      }
+    },
+    {
+      "id": "split-3-early-0.75",
+      "kind": "split",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 3,
+      "early_fraction": 0.75,
+      "summary": {
+        "reportProbability": 0.5155062392169056,
+        "trueDiscoveryProbability": 0.5155062392169056,
+        "falseOnlyProbability": 0.0,
+        "falseOnlyGivenReport": 0.0,
+        "fdr": 0.04375,
+        "pfdr": 0.08486803198824455,
+        "expectedTrueRejections": 1.5465187176507171,
+        "expectedFalseRejections": 0.18456726373590504
+      },
+      "per_1000": {
+        "report": 515.5062392169057,
+        "with_true": 515.5062392169057,
+        "all_false": 0.0
+      }
+    },
+    {
+      "id": "split-3-early-1",
+      "kind": "split",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 3,
+      "early_fraction": 1.0,
+      "summary": {
+        "reportProbability": 1.0,
+        "trueDiscoveryProbability": 1.0,
+        "falseOnlyProbability": 0.0,
+        "falseOnlyGivenReport": 0.0,
+        "fdr": 0.04375,
+        "pfdr": 0.04375,
+        "expectedTrueRejections": 3.0,
+        "expectedFalseRejections": 0.18456726373590504
+      },
+      "per_1000": {
+        "report": 1000.0,
+        "with_true": 1000.0,
+        "all_false": 0.0
+      }
+    },
+    {
+      "id": "split-4-early-0",
+      "kind": "split",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 4,
+      "early_fraction": 0.0,
+      "summary": {
+        "reportProbability": 0.05559840826612349,
+        "trueDiscoveryProbability": 0.020145631653192008,
+        "falseOnlyProbability": 0.03545277661293148,
+        "falseOnlyGivenReport": 0.637658122211623,
+        "fdr": 0.04375,
+        "pfdr": 0.7868930310124937,
+        "expectedTrueRejections": 0.06043689495957603,
+        "expectedFalseRejections": 0.07820893389711057
+      },
+      "per_1000": {
+        "report": 55.59840826612349,
+        "with_true": 20.14563165319201,
+        "all_false": 35.45277661293149
+      }
+    },
+    {
+      "id": "split-4-early-0.25",
+      "kind": "split",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 4,
+      "early_fraction": 0.25,
+      "summary": {
+        "reportProbability": 0.05726025716985465,
+        "trueDiscoveryProbability": 0.022361430191500227,
+        "falseOnlyProbability": 0.034898826978354426,
+        "falseOnlyGivenReport": 0.609477300718924,
+        "fdr": 0.04375,
+        "pfdr": 0.7640552481317305,
+        "expectedTrueRejections": 0.06708429057450069,
+        "expectedFalseRejections": 0.07987078280084174
+      },
+      "per_1000": {
+        "report": 57.260257169854654,
+        "with_true": 22.361430191500226,
+        "all_false": 34.89882697835443
+      }
+    },
+    {
+      "id": "split-4-early-0.5",
+      "kind": "split",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 4,
+      "early_fraction": 0.5,
+      "summary": {
+        "reportProbability": 0.06889319949597279,
+        "trueDiscoveryProbability": 0.03787201995965775,
+        "falseOnlyProbability": 0.031021179536315047,
+        "falseOnlyGivenReport": 0.45027926940928925,
+        "fdr": 0.04375,
+        "pfdr": 0.6350409085378221,
+        "expectedTrueRejections": 0.11361605987897326,
+        "expectedFalseRejections": 0.09150372512695988
+      },
+      "per_1000": {
+        "report": 68.8931994959728,
+        "with_true": 37.87201995965775,
+        "all_false": 31.02117953631505
+      }
+    },
+    {
+      "id": "split-4-early-0.75",
+      "kind": "split",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 4,
+      "early_fraction": 0.75,
+      "summary": {
+        "reportProbability": 0.1004683286668649,
+        "trueDiscoveryProbability": 0.07997219218751389,
+        "falseOnlyProbability": 0.020496136479351015,
+        "falseOnlyGivenReport": 0.20400594646410966,
+        "fdr": 0.04375,
+        "pfdr": 0.4354606131158727,
+        "expectedTrueRejections": 0.23991657656254167,
+        "expectedFalseRejections": 0.123078854297852
+      },
+      "per_1000": {
+        "report": 100.4683286668649,
+        "with_true": 79.97219218751388,
+        "all_false": 20.496136479351016
+      }
+    },
+    {
+      "id": "split-4-early-1",
+      "kind": "split",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 4,
+      "early_fraction": 1.0,
+      "summary": {
+        "reportProbability": 0.16195673810491795,
+        "trueDiscoveryProbability": 0.16195673810491795,
+        "falseOnlyProbability": 0.0,
+        "falseOnlyGivenReport": 0.0,
+        "fdr": 0.04375,
+        "pfdr": 0.2701338673026257,
+        "expectedTrueRejections": 0.48587021431475386,
+        "expectedFalseRejections": 0.18456726373590504
+      },
+      "per_1000": {
+        "report": 161.95673810491795,
+        "with_true": 161.95673810491795,
+        "all_false": 0.0
+      }
+    },
+    {
+      "id": "split-5-early-0",
+      "kind": "split",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 5,
+      "early_fraction": 0.0,
+      "summary": {
+        "reportProbability": 0.04484132860433571,
+        "trueDiscoveryProbability": 0.002217165550212372,
+        "falseOnlyProbability": 0.04262416305412334,
+        "falseOnlyGivenReport": 0.950555310932558,
+        "fdr": 0.04375,
+        "pfdr": 0.9756624382393926,
+        "expectedTrueRejections": 0.006651496650637116,
+        "expectedFalseRejections": 0.0523919427088199
+      },
+      "per_1000": {
+        "report": 44.84132860433571,
+        "with_true": 2.217165550212372,
+        "all_false": 42.624163054123336
+      }
+    },
+    {
+      "id": "split-5-early-0.25",
+      "kind": "split",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 5,
+      "early_fraction": 0.25,
+      "summary": {
+        "reportProbability": 0.04500940797405115,
+        "trueDiscoveryProbability": 0.002497297833071429,
+        "falseOnlyProbability": 0.04251211014097971,
+        "falseOnlyGivenReport": 0.9445160924020335,
+        "fdr": 0.04375,
+        "pfdr": 0.9720190060092054,
+        "expectedTrueRejections": 0.0074918934992142866,
+        "expectedFalseRejections": 0.05279533319613695
+      },
+      "per_1000": {
+        "report": 45.00940797405114,
+        "with_true": 2.497297833071429,
+        "all_false": 42.512110140979715
+      }
+    },
+    {
+      "id": "split-5-early-0.5",
+      "kind": "split",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 5,
+      "early_fraction": 0.5,
+      "summary": {
+        "reportProbability": 0.04618596356205918,
+        "trueDiscoveryProbability": 0.004458223813084827,
+        "falseOnlyProbability": 0.041727739748974355,
+        "falseOnlyGivenReport": 0.9034723221245693,
+        "fdr": 0.04375,
+        "pfdr": 0.9472574917964843,
+        "expectedTrueRejections": 0.01337467143925448,
+        "expectedFalseRejections": 0.055619066607356236
+      },
+      "per_1000": {
+        "report": 46.185963562059186,
+        "with_true": 4.458223813084826,
+        "all_false": 41.72773974897436
+      }
+    },
+    {
+      "id": "split-5-early-0.75",
+      "kind": "split",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 5,
+      "early_fraction": 0.75,
+      "summary": {
+        "reportProbability": 0.04937947158665243,
+        "trueDiscoveryProbability": 0.009780737187406907,
+        "falseOnlyProbability": 0.03959873439924552,
+        "falseOnlyGivenReport": 0.8019270584894088,
+        "fdr": 0.04375,
+        "pfdr": 0.885995710246237,
+        "expectedTrueRejections": 0.029342211562220718,
+        "expectedFalseRejections": 0.06328348586638004
+      },
+      "per_1000": {
+        "report": 49.37947158665243,
+        "with_true": 9.780737187406906,
+        "all_false": 39.59873439924552
+      }
+    },
+    {
+      "id": "split-5-early-1",
+      "kind": "split",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "band": 5,
+      "early_fraction": 1.0,
+      "summary": {
+        "reportProbability": 0.05559840826612349,
+        "trueDiscoveryProbability": 0.020145631653192008,
+        "falseOnlyProbability": 0.03545277661293148,
+        "falseOnlyGivenReport": 0.637658122211623,
+        "fdr": 0.04375,
+        "pfdr": 0.7868930310124937,
+        "expectedTrueRejections": 0.06043689495957603,
+        "expectedFalseRejections": 0.07820893389711057
+      },
+      "per_1000": {
+        "report": 55.59840826612349,
+        "with_true": 20.14563165319201,
+        "all_false": 35.45277661293149
+      }
+    }
+  ],
+  "fixed_gaussian": [
+    {
+      "id": "gaussian-q-0.005",
+      "kind": "gaussian",
+      "m": 24,
+      "q": 0.005,
+      "signals": 3,
+      "effects": [
+        1,
+        2,
+        3
+      ],
+      "summary": {
+        "reportProbability": 0.35168956078168684,
+        "trueDiscoveryProbability": 0.34919832071537993,
+        "falseOnlyProbability": 0.0024912400663069474,
+        "falseOnlyGivenReport": 0.007083633818330473,
+        "fdr": 0.004375,
+        "pfdr": 0.012439948431440091,
+        "expectedTrueRejections": 0.3867013152143067,
+        "expectedFalseRejections": 0.006532042991932771
+      },
+      "per_1000": {
+        "report": 351.68956078168685,
+        "with_true": 349.1983207153799,
+        "all_false": 2.4912400663069474
+      }
+    },
+    {
+      "id": "gaussian-q-0.01",
+      "kind": "gaussian",
+      "m": 24,
+      "q": 0.01,
+      "signals": 3,
+      "effects": [
+        1,
+        2,
+        3
+      ],
+      "summary": {
+        "reportProbability": 0.43802138164813936,
+        "trueDiscoveryProbability": 0.4338560943694044,
+        "falseOnlyProbability": 0.004165287278734967,
+        "falseOnlyGivenReport": 0.00950932409523543,
+        "fdr": 0.00875,
+        "pfdr": 0.01997619378094386,
+        "expectedTrueRejections": 0.49947559637126504,
+        "expectedFalseRejections": 0.01431156689804211
+      },
+      "per_1000": {
+        "report": 438.02138164813937,
+        "with_true": 433.85609436940445,
+        "all_false": 4.165287278734966
+      }
+    },
+    {
+      "id": "gaussian-q-0.025",
+      "kind": "gaussian",
+      "m": 24,
+      "q": 0.025,
+      "signals": 3,
+      "effects": [
+        1,
+        2,
+        3
+      ],
+      "summary": {
+        "reportProbability": 0.5696986870290309,
+        "trueDiscoveryProbability": 0.5622023160319602,
+        "falseOnlyProbability": 0.007496370997070677,
+        "falseOnlyGivenReport": 0.013158483892887528,
+        "fdr": 0.021875,
+        "pfdr": 0.0383974906350544,
+        "expectedTrueRejections": 0.6949378195801028,
+        "expectedFalseRejections": 0.04145014457550947
+      },
+      "per_1000": {
+        "report": 569.6986870290309,
+        "with_true": 562.2023160319602,
+        "all_false": 7.496370997070677
+      }
+    },
+    {
+      "id": "gaussian-q-0.05",
+      "kind": "gaussian",
+      "m": 24,
+      "q": 0.05,
+      "signals": 3,
+      "effects": [
+        1,
+        2,
+        3
+      ],
+      "summary": {
+        "reportProbability": 0.6783355932057531,
+        "trueDiscoveryProbability": 0.6677748246907204,
+        "falseOnlyProbability": 0.010560768515032688,
+        "falseOnlyGivenReport": 0.015568648646495823,
+        "fdr": 0.04375,
+        "pfdr": 0.06449609962709081,
+        "expectedTrueRejections": 0.8884216572156463,
+        "expectedFalseRejections": 0.09538757850762877
+      },
+      "per_1000": {
+        "report": 678.3355932057531,
+        "with_true": 667.7748246907204,
+        "all_false": 10.560768515032688
+      }
+    },
+    {
+      "id": "gaussian-q-0.075",
+      "kind": "gaussian",
+      "m": 24,
+      "q": 0.075,
+      "signals": 3,
+      "effects": [
+        1,
+        2,
+        3
+      ],
+      "summary": {
+        "reportProbability": 0.7427640309983881,
+        "trueDiscoveryProbability": 0.7306063327603504,
+        "falseOnlyProbability": 0.01215769823803764,
+        "falseOnlyGivenReport": 0.016368183878931027,
+        "fdr": 0.065625,
+        "pfdr": 0.08835242050128626,
+        "expectedTrueRejections": 1.0252123266808868,
+        "expectedFalseRejections": 0.15814005834589562
+      },
+      "per_1000": {
+        "report": 742.764030998388,
+        "with_true": 730.6063327603504,
+        "all_false": 12.15769823803764
+      }
+    },
+    {
+      "id": "gaussian-q-0.1",
+      "kind": "gaussian",
+      "m": 24,
+      "q": 0.1,
+      "signals": 3,
+      "effects": [
+        1,
+        2,
+        3
+      ],
+      "summary": {
+        "reportProbability": 0.7876144286815997,
+        "trueDiscoveryProbability": 0.774662021040032,
+        "falseOnlyProbability": 0.012952407641567732,
+        "falseOnlyGivenReport": 0.016445112189284003,
+        "fdr": 0.0875,
+        "pfdr": 0.11109496831649927,
+        "expectedTrueRejections": 1.135362763109174,
+        "expectedFalseRejections": 0.2290431522036128
+      },
+      "per_1000": {
+        "report": 787.6144286815997,
+        "with_true": 774.662021040032,
+        "all_false": 12.952407641567733
+      }
+    },
+    {
+      "id": "gaussian-q-0.15",
+      "kind": "gaussian",
+      "m": 24,
+      "q": 0.15,
+      "signals": 3,
+      "effects": [
+        1,
+        2,
+        3
+      ],
+      "summary": {
+        "reportProbability": 0.8477795683692211,
+        "trueDiscoveryProbability": 0.8345731041062748,
+        "falseOnlyProbability": 0.013206464262946216,
+        "falseOnlyGivenReport": 0.015577710003497745,
+        "fdr": 0.13125,
+        "pfdr": 0.1548161867742,
+        "expectedTrueRejections": 1.313391989441659,
+        "expectedFalseRejections": 0.3952884943178246
+      },
+      "per_1000": {
+        "report": 847.7795683692211,
+        "with_true": 834.5731041062749,
+        "all_false": 13.206464262946216
+      }
+    },
+    {
+      "id": "gaussian-q-0.2",
+      "kind": "gaussian",
+      "m": 24,
+      "q": 0.2,
+      "signals": 3,
+      "effects": [
+        1,
+        2,
+        3
+      ],
+      "summary": {
+        "reportProbability": 0.8869252351988812,
+        "trueDiscoveryProbability": 0.8744145543120597,
+        "falseOnlyProbability": 0.012510680886821517,
+        "falseOnlyGivenReport": 0.014105676995441631,
+        "fdr": 0.175,
+        "pfdr": 0.19731088152064877,
+        "expectedTrueRejections": 1.4599652602541824,
+        "expectedFalseRejections": 0.5962184599318994
+      },
+      "per_1000": {
+        "report": 886.9252351988812,
+        "with_true": 874.4145543120597,
+        "all_false": 12.510680886821516
+      }
+    }
+  ],
+  "small_q": [
+    {
+      "id": "small-q-band-3",
+      "kind": "moving",
+      "m": 24,
+      "q": 1e-08,
+      "signals": 3,
+      "band": 3,
+      "summary": {
+        "reportProbability": 1.0,
+        "trueDiscoveryProbability": 1.0,
+        "falseOnlyProbability": 0.0,
+        "falseOnlyGivenReport": 0.0,
+        "fdr": 8.75e-09,
+        "pfdr": 8.75e-09,
+        "expectedTrueRejections": 3.0,
+        "expectedFalseRejections": 3.500000036458334e-08
+      },
+      "per_1000": {
+        "report": 1000.0,
+        "with_true": 1000.0,
+        "all_false": 0.0
+      }
+    },
+    {
+      "id": "small-q-band-4",
+      "kind": "moving",
+      "m": 24,
+      "q": 1e-08,
+      "signals": 3,
+      "band": 4,
+      "summary": {
+        "reportProbability": 3.4999999453125005e-08,
+        "trueDiscoveryProbability": 3.4999999453125005e-08,
+        "falseOnlyProbability": 0.0,
+        "falseOnlyGivenReport": 0.0,
+        "fdr": 8.75e-09,
+        "pfdr": 0.25000000390625005,
+        "expectedTrueRejections": 1.0499999835937502e-07,
+        "expectedFalseRejections": 3.500000036458334e-08
+      },
+      "per_1000": {
+        "report": 3.4999999453125006e-05,
+        "with_true": 3.4999999453125006e-05,
+        "all_false": 0.0
+      }
+    },
+    {
+      "id": "small-q-band-5",
+      "kind": "moving",
+      "m": 24,
+      "q": 1e-08,
+      "signals": 3,
+      "band": 5,
+      "summary": {
+        "reportProbability": 8.750000546874984e-09,
+        "trueDiscoveryProbability": 9.114583108203127e-16,
+        "falseOnlyProbability": 8.749999635416673e-09,
+        "falseOnlyGivenReport": 0.9999998958333424,
+        "fdr": 8.75e-09,
+        "pfdr": 0.9999999375000057,
+        "expectedTrueRejections": 2.7343749324609386e-15,
+        "expectedFalseRejections": 8.750001458333316e-09
+      },
+      "per_1000": {
+        "report": 8.750000546874985e-06,
+        "with_true": 9.114583108203127e-13,
+        "all_false": 8.749999635416673e-06
+      }
+    },
+    {
+      "id": "small-q-band-12",
+      "kind": "moving",
+      "m": 24,
+      "q": 1e-08,
+      "signals": 3,
+      "band": 12,
+      "summary": {
+        "reportProbability": 8.75e-09,
+        "trueDiscoveryProbability": 5.740820016038016e-70,
+        "falseOnlyProbability": 8.75e-09,
+        "falseOnlyGivenReport": 1.0,
+        "fdr": 8.75e-09,
+        "pfdr": 1.0,
+        "expectedTrueRejections": 1.7222460048114048e-69,
+        "expectedFalseRejections": 8.750000145833336e-09
+      },
+      "per_1000": {
+        "report": 8.75e-06,
+        "with_true": 5.7408200160380164e-67,
+        "all_false": 8.75e-06
+      }
+    },
+    {
+      "id": "small-q-split-4-early-0",
+      "kind": "split",
+      "m": 24,
+      "q": 1e-08,
+      "signals": 3,
+      "band": 4,
+      "early_fraction": 0.0,
+      "summary": {
+        "reportProbability": 8.750000546874984e-09,
+        "trueDiscoveryProbability": 9.114583108203127e-16,
+        "falseOnlyProbability": 8.749999635416673e-09,
+        "falseOnlyGivenReport": 0.9999998958333424,
+        "fdr": 8.75e-09,
+        "pfdr": 0.9999999375000057,
+        "expectedTrueRejections": 2.7343749324609386e-15,
+        "expectedFalseRejections": 8.750001458333316e-09
+      },
+      "per_1000": {
+        "report": 8.750000546874985e-06,
+        "with_true": 9.114583108203127e-13,
+        "all_false": 8.749999635416673e-06
+      }
+    },
+    {
+      "id": "small-q-split-4-early-0.25",
+      "kind": "split",
+      "m": 24,
+      "q": 1e-08,
+      "signals": 3,
+      "band": 4,
+      "early_fraction": 0.25,
+      "summary": {
+        "reportProbability": 9.160156779785141e-09,
+        "trueDiscoveryProbability": 5.468758886718529e-10,
+        "falseOnlyProbability": 8.613280891113289e-09,
+        "falseOnlyGivenReport": 0.9402984139006537,
+        "fdr": 8.75e-09,
+        "pfdr": 0.9552238253508625,
+        "expectedTrueRejections": 1.6406276660155588e-09,
+        "expectedFalseRejections": 9.160157691243472e-09
+      },
+      "per_1000": {
+        "report": 9.16015677978514e-06,
+        "with_true": 5.468758886718529e-07,
+        "all_false": 8.613280891113289e-06
+      }
+    },
+    {
+      "id": "small-q-split-4-early-0.5",
+      "kind": "split",
+      "m": 24,
+      "q": 1e-08,
+      "signals": 3,
+      "band": 4,
+      "early_fraction": 0.5,
+      "summary": {
+        "reportProbability": 1.2031250410156237e-08,
+        "trueDiscoveryProbability": 4.375000729166648e-09,
+        "falseOnlyProbability": 7.656249680989589e-09,
+        "falseOnlyGivenReport": 0.6363635881542729,
+        "fdr": 8.75e-09,
+        "pfdr": 0.7272727024793405,
+        "expectedTrueRejections": 1.3125002187499943e-08,
+        "expectedFalseRejections": 1.2031251321614568e-08
+      },
+      "per_1000": {
+        "report": 1.2031250410156238e-05,
+        "with_true": 4.375000729166648e-06,
+        "all_false": 7.656249680989589e-06
+      }
+    },
+    {
+      "id": "small-q-split-4-early-0.75",
+      "kind": "split",
+      "m": 24,
+      "q": 1e-08,
+      "signals": 3,
+      "band": 4,
+      "early_fraction": 0.75,
+      "summary": {
+        "reportProbability": 1.9824218835449212e-08,
+        "trueDiscoveryProbability": 1.4765625296223948e-08,
+        "falseOnlyProbability": 5.058593539225265e-09,
+        "falseOnlyGivenReport": 0.2551724020610388,
+        "fdr": 8.75e-09,
+        "pfdr": 0.4413793084423307,
+        "expectedTrueRejections": 4.429687588867184e-08,
+        "expectedFalseRejections": 1.9824219746907545e-08
+      },
+      "per_1000": {
+        "report": 1.982421883544921e-05,
+        "with_true": 1.4765625296223947e-05,
+        "all_false": 5.058593539225265e-06
+      }
+    },
+    {
+      "id": "small-q-split-4-early-1",
+      "kind": "split",
+      "m": 24,
+      "q": 1e-08,
+      "signals": 3,
+      "band": 4,
+      "early_fraction": 1.0,
+      "summary": {
+        "reportProbability": 3.4999999453125005e-08,
+        "trueDiscoveryProbability": 3.4999999453125005e-08,
+        "falseOnlyProbability": 0.0,
+        "falseOnlyGivenReport": 0.0,
+        "fdr": 8.75e-09,
+        "pfdr": 0.25000000390625005,
+        "expectedTrueRejections": 1.0499999835937502e-07,
+        "expectedFalseRejections": 3.500000036458334e-08
+      },
+      "per_1000": {
+        "report": 3.4999999453125006e-05,
+        "with_true": 3.4999999453125006e-05,
+        "all_false": 0.0
+      }
+    }
+  ],
+  "boundary": [
+    {
+      "id": "all-null",
+      "kind": "null",
+      "m": 24,
+      "q": 0.05,
+      "signals": 0,
+      "summary": {
+        "reportProbability": 0.05,
+        "trueDiscoveryProbability": 0.0,
+        "falseOnlyProbability": 0.05,
+        "falseOnlyGivenReport": 1.0,
+        "fdr": 0.05,
+        "pfdr": 1.0,
+        "expectedTrueRejections": 0.0,
+        "expectedFalseRejections": 0.05514136090179044
+      },
+      "per_1000": {
+        "report": 50.0,
+        "with_true": 0.0,
+        "all_false": 50.0
+      }
+    },
+    {
+      "id": "small-q-all-null",
+      "kind": "null",
+      "m": 24,
+      "q": 1e-08,
+      "signals": 0,
+      "summary": {
+        "reportProbability": 1e-08,
+        "trueDiscoveryProbability": 0.0,
+        "falseOnlyProbability": 1e-08,
+        "falseOnlyGivenReport": 1.0,
+        "fdr": 1e-08,
+        "pfdr": 1.0,
+        "expectedTrueRejections": 0.0,
+        "expectedFalseRejections": 1.000000019166667e-08
+      },
+      "per_1000": {
+        "report": 1e-05,
+        "with_true": 0.0,
+        "all_false": 1e-05
+      }
+    }
+  ],
+  "rational_band_12_true_probability": "16184102885611532563788197258082037823902291/18734505287993017056733325489602560000000000000000000",
+  "spread_contrast": {
+    "early_fraction": 0.5,
+    "homogeneous_gap": 0.5167591637098681,
+    "adjacent_gap": 0.31221658325866214
+  },
+  "reference_checks": {
+    "fdr_identity_cases": 58,
+    "adjacent_mixture_cases": 20,
+    "shifted_threshold_cases": 2,
+    "small_q_largest_limit_gap": 6.249999431250049e-08,
+    "small_q_limits": {
+      "small-q-band-3": 0.0,
+      "small-q-band-4": 0.25,
+      "small-q-band-5": 1.0,
+      "small-q-split-4-early-0": 1.0,
+      "small-q-split-4-early-0.25": 0.9552238805970149,
+      "small-q-split-4-early-0.5": 0.7272727272727273,
+      "small-q-split-4-early-0.75": 0.4413793103448276,
+      "small-q-split-4-early-1": 0.25
+    }
+  },
+  "crosscheck": {
+    "cases": 58,
+    "joint_cells": 1822,
+    "max_joint_absolute_error": 1.9984014443252818e-15,
+    "max_summary_absolute_error": 4.440892098500626e-15,
+    "max_true_relative_error": 3.76158192263132e-15,
+    "max_first_crossing_absolute_error": 2.220446049250313e-15,
+    "max_gaussian_cdf_absolute_error": 8.881784197001252e-16,
+    "absolute_tolerance": 2e-12,
+    "true_relative_tolerance": 2e-08,
+    "band_12_true": {
+      "reference": 8.638660395256851e-10,
+      "browser": 8.638660395256875e-10,
+      "absolute_error": 2.3781442610899546e-24
+    },
+    "first_vs_last": {
+      "q": 0.05,
+      "pvalues": [
+        0.005,
+        0.021,
+        0.029,
+        0.8,
+        0.9
+      ],
+      "eligible_ranks": [
+        1,
+        3
+      ],
+      "first_crossing": 1,
+      "bh_rank": 3
+    }
+  },
+  "simulation": {
+    "cases": [
+      {
+        "id": "band-3",
+        "seed": 6021201,
+        "repetitions": 100000,
+        "reports": 100000,
+        "estimates": [
+          {
+            "metric": "reportProbability",
+            "estimate": 1.0,
+            "mcse": 0.0,
+            "effective_repetitions": 100000,
+            "reference": 1.0,
+            "absolute_error": 0.0,
+            "error_in_mcse": 0.0
+          },
+          {
+            "metric": "trueDiscoveryProbability",
+            "estimate": 1.0,
+            "mcse": 0.0,
+            "effective_repetitions": 100000,
+            "reference": 1.0,
+            "absolute_error": 0.0,
+            "error_in_mcse": 0.0
+          },
+          {
+            "metric": "falseOnlyProbability",
+            "estimate": 0.0,
+            "mcse": 0.0,
+            "effective_repetitions": 100000,
+            "reference": 0.0,
+            "absolute_error": 0.0,
+            "error_in_mcse": 0.0
+          },
+          {
+            "metric": "fdr",
+            "estimate": 0.0442199642857149,
+            "mcse": 0.0003236506272222476,
+            "effective_repetitions": 100000,
+            "reference": 0.04375,
+            "absolute_error": 0.00046996428571489945,
+            "error_in_mcse": 1.4520728408543444
+          },
+          {
+            "metric": "falseOnlyGivenReport",
+            "estimate": 0.0,
+            "mcse": 0.0,
+            "effective_repetitions": 100000,
+            "reference": 0.0,
+            "absolute_error": 0.0,
+            "error_in_mcse": 0.0
+          },
+          {
+            "metric": "pfdr",
+            "estimate": 0.0442199642857149,
+            "mcse": 0.0003236506272222476,
+            "effective_repetitions": 100000,
+            "reference": 0.04375,
+            "absolute_error": 0.00046996428571489945,
+            "error_in_mcse": 1.4520728408543444
+          }
+        ]
+      },
+      {
+        "id": "band-4",
+        "seed": 6021202,
+        "repetitions": 100000,
+        "reports": 16060,
+        "estimates": [
+          {
+            "metric": "reportProbability",
+            "estimate": 0.1606,
+            "mcse": 0.0011610727285139416,
+            "effective_repetitions": 100000,
+            "reference": 0.16195673810491795,
+            "absolute_error": 0.0013567381049179594,
+            "error_in_mcse": 1.1685212059493035
+          },
+          {
+            "metric": "trueDiscoveryProbability",
+            "estimate": 0.1606,
+            "mcse": 0.0011610727285139416,
+            "effective_repetitions": 100000,
+            "reference": 0.16195673810491795,
+            "absolute_error": 0.0013567381049179594,
+            "error_in_mcse": 1.1685212059493035
+          },
+          {
+            "metric": "falseOnlyProbability",
+            "estimate": 0.0,
+            "mcse": 0.0,
+            "effective_repetitions": 100000,
+            "reference": 0.0,
+            "absolute_error": 0.0,
+            "error_in_mcse": 0.0
+          },
+          {
+            "metric": "fdr",
+            "estimate": 0.04318217857142933,
+            "mcse": 0.0003194089818201618,
+            "effective_repetitions": 100000,
+            "reference": 0.04375,
+            "absolute_error": 0.0005678214285706681,
+            "error_in_mcse": 1.7777253016960275
+          },
+          {
+            "metric": "falseOnlyGivenReport",
+            "estimate": 0.0,
+            "mcse": 0.0,
+            "effective_repetitions": 16060,
+            "reference": 0.0,
+            "absolute_error": 0.0,
+            "error_in_mcse": 0.0
+          },
+          {
+            "metric": "pfdr",
+            "estimate": 0.2688803148905936,
+            "mcse": 0.00042047130466450137,
+            "effective_repetitions": 16060,
+            "reference": 0.2701338673026257,
+            "absolute_error": 0.0012535524120320662,
+            "error_in_mcse": 2.9813031189662023
+          }
+        ]
+      },
+      {
+        "id": "band-5",
+        "seed": 6021203,
+        "repetitions": 100000,
+        "reports": 5576,
+        "estimates": [
+          {
+            "metric": "reportProbability",
+            "estimate": 0.05576,
+            "mcse": 0.0007256124924054791,
+            "effective_repetitions": 100000,
+            "reference": 0.05559840826612349,
+            "absolute_error": 0.00016159173387650383,
+            "error_in_mcse": 0.22269701192824123
+          },
+          {
+            "metric": "trueDiscoveryProbability",
+            "estimate": 0.02022,
+            "mcse": 0.00044509942387625193,
+            "effective_repetitions": 100000,
+            "reference": 0.020145631653192008,
+            "absolute_error": 7.436834680799032e-05,
+            "error_in_mcse": 0.16708255014202503
+          },
+          {
+            "metric": "falseOnlyProbability",
+            "estimate": 0.03554,
+            "mcse": 0.0005854677717219944,
+            "effective_repetitions": 100000,
+            "reference": 0.03545277661293148,
+            "absolute_error": 8.722338706852045e-05,
+            "error_in_mcse": 0.14898068054536387
+          },
+          {
+            "metric": "fdr",
+            "estimate": 0.043860107142857735,
+            "mcse": 0.000608795888570662,
+            "effective_repetitions": 100000,
+            "reference": 0.04375,
+            "absolute_error": 0.0001101071428577377,
+            "error_in_mcse": 0.18086052308311168
+          },
+          {
+            "metric": "falseOnlyGivenReport",
+            "estimate": 0.6373744619799139,
+            "mcse": 0.006438787413286296,
+            "effective_repetitions": 5576,
+            "reference": 0.637658122211623,
+            "absolute_error": 0.00028366023170911525,
+            "error_in_mcse": 0.04405491492447609
+          },
+          {
+            "metric": "pfdr",
+            "estimate": 0.7865872873539765,
+            "mcse": 0.0037991244809262932,
+            "effective_repetitions": 5576,
+            "reference": 0.7868930310124937,
+            "absolute_error": 0.0003057436585172102,
+            "error_in_mcse": 0.08047739947775139
+          }
+        ]
+      },
+      {
+        "id": "split-4-early-0.5",
+        "seed": 6021204,
+        "repetitions": 100000,
+        "reports": 6937,
+        "estimates": [
+          {
+            "metric": "reportProbability",
+            "estimate": 0.06937,
+            "mcse": 0.0008034827234265019,
+            "effective_repetitions": 100000,
+            "reference": 0.06889319949597279,
+            "absolute_error": 0.0004768005040272083,
+            "error_in_mcse": 0.5934172448585615
+          },
+          {
+            "metric": "trueDiscoveryProbability",
+            "estimate": 0.03802,
+            "mcse": 0.0006047714059746334,
+            "effective_repetitions": 100000,
+            "reference": 0.03787201995965775,
+            "absolute_error": 0.00014798004034224932,
+            "error_in_mcse": 0.2446875610856116
+          },
+          {
+            "metric": "falseOnlyProbability",
+            "estimate": 0.03135,
+            "mcse": 0.0005510669757371761,
+            "effective_repetitions": 100000,
+            "reference": 0.031021179536315047,
+            "absolute_error": 0.0003288204636849555,
+            "error_in_mcse": 0.596697821068091
+          },
+          {
+            "metric": "fdr",
+            "estimate": 0.04412445238095298,
+            "mcse": 0.0005828262859159081,
+            "effective_repetitions": 100000,
+            "reference": 0.04375,
+            "absolute_error": 0.0003744523809529818,
+            "error_in_mcse": 0.6424768237152036
+          },
+          {
+            "metric": "falseOnlyGivenReport",
+            "estimate": 0.4519244630243621,
+            "mcse": 0.005975834924804699,
+            "effective_repetitions": 6937,
+            "reference": 0.45027926940928925,
+            "absolute_error": 0.0016451936150728708,
+            "error_in_mcse": 0.27530774122356444
+          },
+          {
+            "metric": "pfdr",
+            "estimate": 0.6360739855982843,
+            "mcse": 0.004038897966760083,
+            "effective_repetitions": 6937,
+            "reference": 0.6350409085378221,
+            "absolute_error": 0.0010330770604621842,
+            "error_in_mcse": 0.2557819159989566
+          }
+        ]
+      },
+      {
+        "id": "gaussian-q-0.01",
+        "seed": 6021205,
+        "repetitions": 100000,
+        "reports": 43750,
+        "estimates": [
+          {
+            "metric": "reportProbability",
+            "estimate": 0.4375,
+            "mcse": 0.0015687453934979684,
+            "effective_repetitions": 100000,
+            "reference": 0.43802138164813936,
+            "absolute_error": 0.0005213816481393629,
+            "error_in_mcse": 0.33235581140212483
+          },
+          {
+            "metric": "trueDiscoveryProbability",
+            "estimate": 0.4331,
+            "mcse": 0.0015669296259515062,
+            "effective_repetitions": 100000,
+            "reference": 0.4338560943694044,
+            "absolute_error": 0.0007560943694044364,
+            "error_in_mcse": 0.48253243597031603
+          },
+          {
+            "metric": "falseOnlyProbability",
+            "estimate": 0.0044,
+            "mcse": 0.00020930083150427444,
+            "effective_repetitions": 100000,
+            "reference": 0.004165287278734967,
+            "absolute_error": 0.00023471272126503358,
+            "error_in_mcse": 1.1214132288826582
+          },
+          {
+            "metric": "fdr",
+            "estimate": 0.009073333333333359,
+            "mcse": 0.00025605373062789516,
+            "effective_repetitions": 100000,
+            "reference": 0.00875,
+            "absolute_error": 0.00032333333333335774,
+            "error_in_mcse": 1.2627557994975487
+          },
+          {
+            "metric": "falseOnlyGivenReport",
+            "estimate": 0.010057142857142857,
+            "mcse": 0.0004770438567567711,
+            "effective_repetitions": 43750,
+            "reference": 0.00950932409523543,
+            "absolute_error": 0.0005478187619074263,
+            "error_in_mcse": 1.1483614224315248
+          },
+          {
+            "metric": "pfdr",
+            "estimate": 0.020739047619047678,
+            "mcse": 0.0005805258142269505,
+            "effective_repetitions": 43750,
+            "reference": 0.01997619378094386,
+            "absolute_error": 0.0007628538381038164,
+            "error_in_mcse": 1.3140739298900266
+          }
+        ]
+      },
+      {
+        "id": "gaussian-q-0.05",
+        "seed": 6021206,
+        "repetitions": 100000,
+        "reports": 67828,
+        "estimates": [
+          {
+            "metric": "reportProbability",
+            "estimate": 0.67828,
+            "mcse": 0.0014772217971050858,
+            "effective_repetitions": 100000,
+            "reference": 0.6783355932057531,
+            "absolute_error": 5.559320575310167e-05,
+            "error_in_mcse": 0.03763362134382783
+          },
+          {
+            "metric": "trueDiscoveryProbability",
+            "estimate": 0.66807,
+            "mcse": 0.0014891430174665105,
+            "effective_repetitions": 100000,
+            "reference": 0.6677748246907204,
+            "absolute_error": 0.0002951753092796938,
+            "error_in_mcse": 0.19821824083886694
+          },
+          {
+            "metric": "falseOnlyProbability",
+            "estimate": 0.01021,
+            "mcse": 0.00031789710534337344,
+            "effective_repetitions": 100000,
+            "reference": 0.010560768515032688,
+            "absolute_error": 0.00035076851503268794,
+            "error_in_mcse": 1.1034026706654305
+          },
+          {
+            "metric": "fdr",
+            "estimate": 0.04354683333333423,
+            "mcse": 0.00048808751358353497,
+            "effective_repetitions": 100000,
+            "reference": 0.04375,
+            "absolute_error": 0.00020316666666576888,
+            "error_in_mcse": 0.4162504899461998
+          },
+          {
+            "metric": "falseOnlyGivenReport",
+            "estimate": 0.015052780562599516,
+            "mcse": 0.00046753436725618485,
+            "effective_repetitions": 67828,
+            "reference": 0.015568648646495823,
+            "absolute_error": 0.0005158680838963075,
+            "error_in_mcse": 1.1033800294164007
+          },
+          {
+            "metric": "pfdr",
+            "estimate": 0.064201853708401,
+            "mcse": 0.0007058821833453077,
+            "effective_repetitions": 67828,
+            "reference": 0.06449609962709081,
+            "absolute_error": 0.0002942459186898172,
+            "error_in_mcse": 0.4168484849629307
+          }
+        ]
+      }
+    ],
+    "maximum_error_in_mcse": 2.9813031189662023,
+    "tolerance_in_mcse": 5
+  }
+}

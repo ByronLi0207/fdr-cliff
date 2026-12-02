@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite this software."
+title: "The False-Discovery Cliff"
+type: software
+authors:
+  - name: ByronLi0207
+version: 0.1.0
+license: MIT

@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="414" viewBox="0 0 1080 414" role="img" aria-labelledby="title summary">
+<title id="title">Sensitivity to signal spread and the BH target</title>
+<desc id="summary">The left chart plots pFDR for mixtures in two pairs of adjacent bands. The right chart varies the BH target with Gaussian effects fixed and plots report probability and pFDR.</desc>
+<rect width="100%" height="100%" rx="20" fill="#faf7fc"/>
+<style>text{font-family:system-ui,sans-serif} .axis{font-size:12px} .subtitle{font-weight:600} .legend{font-size:13px}</style>
+<text x="30" y="40" fill="#231a2d" font-size="28" class="subtitle">The cliff depends on how the signals move</text>
+<text x="31" y="65" fill="#5d5268" font-size="15" >Finite-screen reference probabilities for independent tests</text>
+<text x="33" y="111" fill="#231a2d" font-size="18" class="subtitle">Spread three signals across adjacent bands</text>
+<line x1="78" y1="320.0" x2="498" y2="320.0" stroke="#e8e0ee" stroke-width="1" stroke-dasharray=""/>
+<text x="68" y="324.0" fill="#5d5268" font-size="12" class="axis" text-anchor="end">0%</text>
+<line x1="78" y1="273.0" x2="498" y2="273.0" stroke="#e8e0ee" stroke-width="1" stroke-dasharray=""/>
+<text x="68" y="277.0" fill="#5d5268" font-size="12" class="axis" text-anchor="end">25%</text>
+<line x1="78" y1="226.0" x2="498" y2="226.0" stroke="#e8e0ee" stroke-width="1" stroke-dasharray=""/>
+<text x="68" y="230.0" fill="#5d5268" font-size="12" class="axis" text-anchor="end">50%</text>
+<line x1="78" y1="179.0" x2="498" y2="179.0" stroke="#e8e0ee" stroke-width="1" stroke-dasharray=""/>
+<text x="68" y="183.0" fill="#5d5268" font-size="12" class="axis" text-anchor="end">75%</text>
+<line x1="78" y1="132.0" x2="498" y2="132.0" stroke="#e8e0ee" stroke-width="1" stroke-dasharray=""/>
+<text x="68" y="136.0" fill="#5d5268" font-size="12" class="axis" text-anchor="end">100%</text>
+<line x1="78.0" y1="320" x2="78.0" y2="324" stroke="#5d5268" stroke-width="1" stroke-dasharray=""/>
+<text x="78.0" y="340" fill="#5d5268" font-size="12" class="axis" text-anchor="middle">0%</text>
+<line x1="183.0" y1="320" x2="183.0" y2="324" stroke="#5d5268" stroke-width="1" stroke-dasharray=""/>
+<text x="183.0" y="340" fill="#5d5268" font-size="12" class="axis" text-anchor="middle">25%</text>
+<line x1="288.0" y1="320" x2="288.0" y2="324" stroke="#5d5268" stroke-width="1" stroke-dasharray=""/>
+<text x="288.0" y="340" fill="#5d5268" font-size="12" class="axis" text-anchor="middle">50%</text>
+<line x1="393.0" y1="320" x2="393.0" y2="324" stroke="#5d5268" stroke-width="1" stroke-dasharray=""/>
+<text x="393.0" y="340" fill="#5d5268" font-size="12" class="axis" text-anchor="middle">75%</text>
+<line x1="498.0" y1="320" x2="498.0" y2="324" stroke="#5d5268" stroke-width="1" stroke-dasharray=""/>
+<text x="498.0" y="340" fill="#5d5268" font-size="12" class="axis" text-anchor="middle">100%</text>
+<text x="288.0" y="363" fill="#5d5268" font-size="13" text-anchor="middle">Chance each signal enters the earlier band</text>
+<polyline points="78.00,172.06 183.00,176.36 288.00,200.61 393.00,238.13 498.00,269.21" fill="none" stroke="#6538a0" stroke-width="3" stroke-dasharray=""/>
+<circle cx="78.00" cy="172.06" r="3.6" fill="white" stroke="#6538a0" stroke-width="2"/>
+<circle cx="183.00" cy="176.36" r="3.6" fill="white" stroke="#6538a0" stroke-width="2"/>
+<circle cx="288.00" cy="200.61" r="3.6" fill="white" stroke="#6538a0" stroke-width="2"/>
+<circle cx="393.00" cy="238.13" r="3.6" fill="white" stroke="#6538a0" stroke-width="2"/>
+<circle cx="498.00" cy="269.21" r="3.6" fill="white" stroke="#6538a0" stroke-width="2"/>
+<polyline points="78.00,136.58 183.00,137.26 288.00,141.92 393.00,153.43 498.00,172.06" fill="none" stroke="#a64026" stroke-width="3" stroke-dasharray="6 4"/>
+<circle cx="78.00" cy="136.58" r="3.6" fill="white" stroke="#a64026" stroke-width="2"/>
+<circle cx="183.00" cy="137.26" r="3.6" fill="white" stroke="#a64026" stroke-width="2"/>
+<circle cx="288.00" cy="141.92" r="3.6" fill="white" stroke="#a64026" stroke-width="2"/>
+<circle cx="393.00" cy="153.43" r="3.6" fill="white" stroke="#a64026" stroke-width="2"/>
+<circle cx="498.00" cy="172.06" r="3.6" fill="white" stroke="#a64026" stroke-width="2"/>
+<line x1="78" y1="387" x2="100" y2="387" stroke="#6538a0" stroke-width="3" stroke-dasharray=""/>
+<text x="107" y="391" fill="#231a2d" font-size="13" class="legend">Bands 4–5 pFDR</text>
+<line x1="261" y1="387" x2="283" y2="387" stroke="#a64026" stroke-width="3" stroke-dasharray="6 4"/>
+<text x="290" y="391" fill="#231a2d" font-size="13" class="legend">Bands 5–6 pFDR</text>
+<text x="562" y="111" fill="#231a2d" font-size="18" class="subtitle">Fix the Gaussian effects and vary the target</text>
+<line x1="607" y1="320.0" x2="1027" y2="320.0" stroke="#e8e0ee" stroke-width="1" stroke-dasharray=""/>
+<text x="597" y="324.0" fill="#5d5268" font-size="12" class="axis" text-anchor="end">0%</text>
+<line x1="607" y1="273.0" x2="1027" y2="273.0" stroke="#e8e0ee" stroke-width="1" stroke-dasharray=""/>
+<text x="597" y="277.0" fill="#5d5268" font-size="12" class="axis" text-anchor="end">25%</text>
+<line x1="607" y1="226.0" x2="1027" y2="226.0" stroke="#e8e0ee" stroke-width="1" stroke-dasharray=""/>
+<text x="597" y="230.0" fill="#5d5268" font-size="12" class="axis" text-anchor="end">50%</text>
+<line x1="607" y1="179.0" x2="1027" y2="179.0" stroke="#e8e0ee" stroke-width="1" stroke-dasharray=""/>
+<text x="597" y="183.0" fill="#5d5268" font-size="12" class="axis" text-anchor="end">75%</text>
+<line x1="607" y1="132.0" x2="1027" y2="132.0" stroke="#e8e0ee" stroke-width="1" stroke-dasharray=""/>
+<text x="597" y="136.0" fill="#5d5268" font-size="12" class="axis" text-anchor="end">100%</text>
+<line x1="607.0" y1="320" x2="607.0" y2="324" stroke="#5d5268" stroke-width="1" stroke-dasharray=""/>
+<text x="607.0" y="340" fill="#5d5268" font-size="12" class="axis" text-anchor="middle">0%</text>
+<line x1="712.0" y1="320" x2="712.0" y2="324" stroke="#5d5268" stroke-width="1" stroke-dasharray=""/>
+<text x="712.0" y="340" fill="#5d5268" font-size="12" class="axis" text-anchor="middle">5%</text>
+<line x1="817.0" y1="320" x2="817.0" y2="324" stroke="#5d5268" stroke-width="1" stroke-dasharray=""/>
+<text x="817.0" y="340" fill="#5d5268" font-size="12" class="axis" text-anchor="middle">10%</text>
+<line x1="922.0" y1="320" x2="922.0" y2="324" stroke="#5d5268" stroke-width="1" stroke-dasharray=""/>
+<text x="922.0" y="340" fill="#5d5268" font-size="12" class="axis" text-anchor="middle">15%</text>
+<line x1="1027.0" y1="320" x2="1027.0" y2="324" stroke="#5d5268" stroke-width="1" stroke-dasharray=""/>
+<text x="1027.0" y="340" fill="#5d5268" font-size="12" class="axis" text-anchor="middle">20%</text>
+<text x="817.0" y="363" fill="#5d5268" font-size="13" text-anchor="middle">BH target</text>
+<polyline points="617.50,253.88 628.00,237.65 659.50,212.90 712.00,192.47 764.50,180.36 817.00,171.93 922.00,160.62 1027.00,153.26" fill="none" stroke="#1a6764" stroke-width="3" stroke-dasharray=""/>
+<circle cx="617.50" cy="253.88" r="3.6" fill="white" stroke="#1a6764" stroke-width="2"/>
+<circle cx="628.00" cy="237.65" r="3.6" fill="white" stroke="#1a6764" stroke-width="2"/>
+<circle cx="659.50" cy="212.90" r="3.6" fill="white" stroke="#1a6764" stroke-width="2"/>
+<circle cx="712.00" cy="192.47" r="3.6" fill="white" stroke="#1a6764" stroke-width="2"/>
+<circle cx="764.50" cy="180.36" r="3.6" fill="white" stroke="#1a6764" stroke-width="2"/>
+<circle cx="817.00" cy="171.93" r="3.6" fill="white" stroke="#1a6764" stroke-width="2"/>
+<circle cx="922.00" cy="160.62" r="3.6" fill="white" stroke="#1a6764" stroke-width="2"/>
+<circle cx="1027.00" cy="153.26" r="3.6" fill="white" stroke="#1a6764" stroke-width="2"/>
+<polyline points="617.50,317.66 628.00,316.24 659.50,312.78 712.00,307.87 764.50,303.39 817.00,299.11 922.00,290.89 1027.00,282.91" fill="none" stroke="#6538a0" stroke-width="3" stroke-dasharray="6 4"/>
+<circle cx="617.50" cy="317.66" r="3.6" fill="white" stroke="#6538a0" stroke-width="2"/>
+<circle cx="628.00" cy="316.24" r="3.6" fill="white" stroke="#6538a0" stroke-width="2"/>
+<circle cx="659.50" cy="312.78" r="3.6" fill="white" stroke="#6538a0" stroke-width="2"/>
+<circle cx="712.00" cy="307.87" r="3.6" fill="white" stroke="#6538a0" stroke-width="2"/>
+<circle cx="764.50" cy="303.39" r="3.6" fill="white" stroke="#6538a0" stroke-width="2"/>
+<circle cx="817.00" cy="299.11" r="3.6" fill="white" stroke="#6538a0" stroke-width="2"/>
+<circle cx="922.00" cy="290.89" r="3.6" fill="white" stroke="#6538a0" stroke-width="2"/>
+<circle cx="1027.00" cy="282.91" r="3.6" fill="white" stroke="#6538a0" stroke-width="2"/>
+<line x1="607" y1="387" x2="629" y2="387" stroke="#1a6764" stroke-width="3" stroke-dasharray=""/>
+<text x="636" y="391" fill="#231a2d" font-size="13" class="legend">Report probability</text>
+<line x1="790" y1="387" x2="812" y2="387" stroke="#6538a0" stroke-width="3" stroke-dasharray="6 4"/>
+<text x="819" y="391" fill="#231a2d" font-size="13" class="legend">pFDR</text>
+</svg>
