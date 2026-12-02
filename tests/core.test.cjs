@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const test = require("node:test");
 const {
   bandCdf,
+  bhCutoffs,
   bhLaw,
   bhOutcome,
   firstCrossingReportProbability,
@@ -68,6 +69,28 @@ test("BH supplies selected input indices when the displayed cutoff rounds up", (
   assert.equal(result.cutoff, q);
   assert.deepEqual(result.rejectedIndices, [0, 3, 4]);
   assert.deepEqual([...values], [0, q, 1, 0, 0]);
+});
+
+test("admission cutoffs agree with BH outcomes for alternative atoms", () => {
+  for (const [m, q, rank, atom] of [[3, .1, 2, .1 * 2 / 3], [7, .05, 1, .05 / 7]]) {
+    const cutoffs = bhCutoffs(m, q);
+    assert.ok(cutoffs[rank] < atom);
+    assert.equal(cutoffs[0], 0);
+    assert.equal(cutoffs[m], q);
+    for (const point of [atom, cutoffs[rank]]) {
+      const raw = bhOutcome([...Array(rank).fill(point), ...Array(m - rank).fill(.9)], q);
+      const alternatives = [
+        { count: rank, cdf: cutoffs.map(cutoff => Number(point <= cutoff)) },
+        { count: m - rank, cdf: cutoffs.map(cutoff => Number(.9 <= cutoff)) },
+      ];
+      assert.deepEqual(bhLaw({ m, q, alternatives }).joint,
+        [{ rejections: raw.rejections, falseRejections: 0, mass: 1 }]);
+      assert.equal(raw.rejections, point === atom ? 0 : rank);
+    }
+  }
+  const smallest = Number.MIN_VALUE;
+  assert.deepEqual([...bhCutoffs(3, smallest)], [0, 0, 0, smallest]);
+  assert.deepEqual([...bhCutoffs(3, 0)], [0, 0, 0, 0]);
 });
 
 test("null-only and true-signal reports contribute to different event probabilities", () => {
@@ -285,6 +308,36 @@ test("a full Gaussian CDF slice preserves its survival probabilities", () => {
   close(summary.falseOnlyProbability, 4.95724379118603e-27, 3e-40);
 });
 
+test("extended Gaussian lower tails survive direct, sliced, and serialized grids", () => {
+  // Independent R pnorm(qnorm(q) + effect, log.p=TRUE).
+  for (const [q, effect, expected] of [[.05, -45, -1092.6331451617771],
+    [.5, -47, -1109.2695383172531], [.05, -50, -1338.4591567345826]]) {
+    const direct = gaussianCdf(1, q, effect);
+    const paired = JSON.parse(JSON.stringify(gaussianCdf(1, q, effect, { paired: true })));
+    for (const cdf of [direct, direct.slice(), paired]) {
+      const { summary } = bhLaw({ m: 1, q, alternatives: [{ count: 1, cdf }] });
+      assert.equal(summary.reportProbability, 0);
+      close(summary.logReportProbability, expected, 2e-12);
+      assert.equal(summary.pfdr, 0);
+    }
+  }
+});
+
+test("extended Gaussian tails survive intermediate thinning and upper-tail subtraction", () => {
+  const q = .05;
+  const lower = gaussianCdf(2, q, -50);
+  const weak = bhLaw({ m: 2, q, alternatives: [{ count: 2, cdf: lower }] }).summary;
+  // P(R > 0) = 2F(q/2) (1 - F(q)) + F(q)^2. Its latter term is
+  // negligible on the log scale at this effect.
+  close(weak.logReportProbability, Math.log(2) - 1354.7887107194802, 2e-12);
+  assert.equal(weak.pfdr, 0);
+
+  const upper = JSON.parse(JSON.stringify(gaussianCdf(2, q, 50, { paired: true })));
+  const strong = bhLaw({ m: 2, q, alternatives: [{ count: 1, cdf: upper }] }).summary;
+  close(strong.logFalseOnlyProbability, Math.log(q / 2) - 1173.9080287883098, 2e-12);
+  assert.equal(strong.falseOnlyProbability, 0);
+});
+
 test("Gaussian CDF grids retain the target that generated them", () => {
   const grids = [gaussianCdf(2, 0.05, 0), gaussianCdf(2, 0.05, 0).slice(),
     JSON.parse(JSON.stringify(gaussianCdf(2, 0.05, 0, { paired: true })))];
@@ -313,6 +366,10 @@ test("a zero-shift Gaussian cohort retains uniform thinning at a subnormal targe
 
 test("invalid model geometry and nonmonotone CDFs are rejected", () => {
   assert.throws(() => bhLaw({ m: 0, q: 0.1, alternatives: [] }), RangeError);
+  assert.throws(() => bhLaw({ m: 257, q: 0.1, alternatives: [] }), /256/);
+  assert.throws(() => bhLaw({ m: 24, q: 0.1, alternatives:
+    Array.from({ length: 18 }, () => ({ count: 1, cdf: bandCdf(24, 4) })),
+  }), /262144-state/);
   assert.throws(() => bhLaw({ m: 2, q: 0, alternatives: [] }), RangeError);
   assert.throws(() => bhLaw({ m: 2, q: 0.1, alternatives: [
     { count: 3, cdf: [0, 0.2, 1] },
@@ -326,4 +383,10 @@ test("invalid model geometry and nonmonotone CDFs are rejected", () => {
   assert.throws(() => splitBandCdf(3, 3, 0.5), RangeError);
   assert.throws(() => firstCrossingReportProbability({ m: 3, q: 0.05, bands: [1, 4] }), RangeError);
   assert.throws(() => bhOutcome([0.4, NaN], 0.05), RangeError);
+});
+
+test("expected rejection counts can exceed one", () => {
+  const { summary } = bhLaw({ m: 2, q: 1, alternatives: [] });
+  assert.equal(summary.reportProbability, 1);
+  assert.equal(summary.expectedFalseRejections, 2);
 });

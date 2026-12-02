@@ -52,10 +52,28 @@ class SimulationTests(unittest.TestCase):
         self.assertEqual(pfdr["mcse"], 0)
 
     def test_zero_event_comparison_leaves_standardized_error_undefined(self):
-        row = {"estimate": 0., "mcse": 0., "zero_event_upper_95": 3e-5}
+        row = {"estimate": 0., "mcse": 0., "zero_event_upper_95": 3e-5, "effective_repetitions": 100_000}
         result = run.compare_simulation_metric(row, 8.64e-10)
         self.assertEqual(result["absolute_error"], 8.64e-10)
         self.assertIsNone(result["error_in_mcse"])
+
+    def test_degenerate_fdp_uses_acceptance_tail_and_still_reports_95_percent_bound(self):
+        row = {"metric": "fdr", "estimate": 0., "mcse": 0., "zero_event_upper_95": 3e-5,
+               "effective_repetitions": 100_000, "positive_count": 0}
+        result = run.compare_simulation_metric(row, .00004)
+        self.assertEqual(result["zero_event_upper_95"], 3e-5)
+        with self.assertRaisesRegex(ArithmeticError, "zero-event acceptance bound"):
+            run.compare_simulation_metric(row, .001)
+
+    def test_conditioning_draws_stay_in_the_low_null_support(self):
+        mass, draw = simulate.condition_on_low_nulls(4, .25, 1, 3)
+        self.assertEqual(mass, .15625)
+        rng = Random(47)
+        for _ in range(20):
+            pvalues = draw(rng)
+            self.assertEqual(len(pvalues), 4)
+            self.assertGreaterEqual(sum(p <= .25 for p in pvalues[:3]), 2)
+            self.assertTrue(.125 < pvalues[3] <= .1875)
 
     def test_constant_nonzero_monte_carlo_draws_still_require_agreement(self):
         result = simulate.simulate(lambda _: [.01, .01], .05, 1, 100, 0)

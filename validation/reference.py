@@ -4,7 +4,7 @@ from collections import defaultdict
 from fractions import Fraction
 from functools import cache
 from itertools import product
-from math import comb, erfc, prod, sqrt
+from math import comb, erfc, fsum, log, pi, prod, sqrt
 from statistics import NormalDist
 from typing import Dict, Sequence, Tuple
 
@@ -40,6 +40,19 @@ def gaussian_cdf(m: int, q: Fraction, effect: float, *, scale: float = 1.0) -> C
         z = normal.inv_cdf(float(threshold)) + effect
         cdf.append(Fraction(str(erfc(-z / (sqrt(2) * scale)) / 2)))
     return tuple(cdf)
+
+
+def extreme_gaussian_log_cdf(q: float, effect: float) -> float:
+    """Reference for the far tail of the one-test Gaussian model."""
+    x = -(NormalDist().inv_cdf(q) + effect)
+    if x < 40:
+        raise ValueError("This reference is for standardized tail distances of at least 40.")
+    # Integrating the Gaussian tail by parts gives an alternating Mills
+    # expansion. At x >= 40 the next term is smaller than binary64 error.
+    terms = [1.0]
+    for k in range(1, 10):
+        terms.append(terms[-1] * (1 - 2 * k) / (x * x))
+    return -x * x / 2 - log(x) - log(2 * pi) / 2 + log(fsum(terms))
 
 
 def terminal_law(m: int, q: Fraction, alternatives: Sequence[Group]) -> JointLaw:

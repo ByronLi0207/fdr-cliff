@@ -11,11 +11,13 @@ from pathlib import Path
 from statistics import NormalDist
 from typing import Optional, Tuple
 
-from dependence import batch_dependence_checks, capacity_tails, integrate_gaussian_law, minimum_capacity
+from dependence import (batch_capacity_reference, batch_dependence_checks, capacity_tails,
+                        integrate_gaussian_law, minimum_capacity)
 from figure import draw_sensitivity
 from nonnegative_reference import nonnegative_terminal_law
-from reference import band_cdf, gaussian_cdf, split_cdf, summarize, terminal_law
-from simulate import binomial_inclusive_tail, gaussian_draws, shared_factor_gaussian_draws, simulate, uniform_band_draws
+from reference import band_cdf, extreme_gaussian_log_cdf, gaussian_cdf, split_cdf, summarize, terminal_law
+from simulate import (binomial_inclusive_tail, condition_on_low_nulls, gaussian_draws,
+                      shared_factor_gaussian_draws, simulate, uniform_band_draws)
 
 
 OUTPUT = Path(__file__).resolve().parent
@@ -28,6 +30,7 @@ EARLY_FRACTIONS = tuple(Q(i, 4) for i in range(5))
 ENGINE_TOLERANCE = 2e-12
 RELATIVE_TRUE_TOLERANCE = 2e-8
 SIMULATION_REPETITIONS = 100_000
+RARE_EVENT_REPETITIONS = 1_000_000
 SIMULATION_MAX_SE = 5
 BINOMIAL_TAIL_LIMIT = erfc(SIMULATION_MAX_SE / sqrt(2)) / 2
 BINOMIAL_METRICS = {"reportProbability", "trueDiscoveryProbability", "falseOnlyProbability",
@@ -113,6 +116,7 @@ def smooth_band_checks(summaries: dict) -> dict:
     bands = (4, 5)
     normal = NormalDist()
     centers = [-normal.inv_cdf(float(q * Q(2 * band - 1, 2 * M))) for band in bands]
+    center_distance = abs(centers[1] - centers[0])
     rows = []
     for scale in (.01, .025, .05, .1, .25, .5, 1.):
         band_rows = []
@@ -131,9 +135,10 @@ def smooth_band_checks(summaries: dict) -> dict:
             band_rows.append({"band": band, "mean_z": center, "one_signal_in_band": float(in_band),
                               "outside_cluster_probability": float(bound),
                               "report_probability_gap": float(gap), "pfdr": float(summary["pfdr"])})
-        rows.append({"signal_sd": scale, "bands": band_rows, "pfdr_gap": band_rows[1]["pfdr"] - band_rows[0]["pfdr"]})
+        rows.append({"signal_sd": scale, "sd_over_center_spacing": scale / center_distance,
+                     "bands": band_rows, "pfdr_gap": band_rows[1]["pfdr"] - band_rows[0]["pfdr"]})
     return {"q": float(q), "fdr": float(fdr), "m": M, "signals": SIGNALS,
-            "band_center_distance_z": abs(centers[1] - centers[0]), "rows": rows}
+            "band_center_distance_z": center_distance, "rows": rows}
 
 
 def reference_checks(cases: list, laws: dict, summaries: dict) -> dict:
@@ -190,7 +195,9 @@ def reference_checks(cases: list, laws: dict, summaries: dict) -> dict:
 
 def compare_engine(cases: list, laws: dict, summaries: dict) -> Tuple[dict, list]:
     witness = {"q": 0.05, "pvalues": [0.8, 0.029, 0.005, 0.9, 0.021], "eligible_ranks": [1, 3]}
-    payload = {"cases": [case.parameters() for case in cases], "witness": witness}
+    log_cases = [{"id": f"gaussian-tail-{effect}", "q": q, "effect": effect}
+                 for q, effect in ((.05, -45), (.50, -47), (.05, -50))]
+    payload = {"cases": [case.parameters() for case in cases], "witness": witness, "log_tail_cases": log_cases}
     process = subprocess.run(
         [os.environ.get("NODE", "node"), str(OUTPUT / "engine-probe.cjs")],
         input=json.dumps(payload), text=True, capture_output=True, check=True,
@@ -252,6 +259,15 @@ def compare_engine(cases: list, laws: dict, summaries: dict) -> Tuple[dict, list
 
     rare = results["band-12"]["summary"]["trueDiscoveryProbability"]
     true_reference = float(summaries["band-12"]["trueDiscoveryProbability"])
+    tails = {row["id"]: row for row in probe["log_tails"]}
+    log_tail_checks = []
+    for case in log_cases:
+        observed = tails[case["id"]]
+        if observed["log_report"] is None or observed["report"] != 0 or observed["pfdr"] != 0:
+            raise ArithmeticError(f"Extreme Gaussian tail lost its positive conditioning event for {case['id']}")
+        expected = extreme_gaussian_log_cdf(case["q"], case["effect"])
+        gap = add_row(case["id"], "log_tail", "logReportProbability", expected, observed["log_report"])
+        log_tail_checks.append({**case, "reference": expected, "browser": observed["log_report"], "absolute_error": gap})
     return {
         "cases": len(cases), "joint_cells": joint_cells,
         "max_joint_absolute_error": largest_joint, "max_summary_absolute_error": largest_summary,
@@ -259,6 +275,7 @@ def compare_engine(cases: list, laws: dict, summaries: dict) -> Tuple[dict, list
         "max_gaussian_cdf_absolute_error": largest_cdf, "absolute_tolerance": ENGINE_TOLERANCE,
         "true_relative_tolerance": RELATIVE_TRUE_TOLERANCE,
         "band_12_true": {"reference": true_reference, "browser": rare, "absolute_error": abs(rare - true_reference)},
+        "log_tail_checks": log_tail_checks,
         "first_vs_last": {**witness, "first_crossing": min(witness["eligible_ranks"]), "bh_rank": expected_rank,
                           "rejected_indices": expected_indices},
     }, rows
@@ -270,9 +287,9 @@ def compare_simulation_metric(estimate: dict, exact: float, scenario: str = "sim
     gap_se = error / mcse if mcse else None
     label = f"{scenario} {estimate.get('metric', 'metric')}"
     zero_upper = estimate["zero_event_upper_95"]
+    n = estimate["effective_repetitions"]
     binomial_tail = None
     if estimate.get("metric") in BINOMIAL_METRICS and observed is not None:
-        n = estimate["effective_repetitions"]
         count = estimate["positive_count"]
         if not -ENGINE_TOLERANCE <= exact <= 1 + ENGINE_TOLERANCE:
             raise ArithmeticError(f"Invalid reference probability for {label}")
@@ -280,12 +297,14 @@ def compare_simulation_metric(estimate: dict, exact: float, scenario: str = "sim
         if binomial_tail < BINOMIAL_TAIL_LIMIT:
             raise ArithmeticError(f"Bernoulli count is outside the binomial acceptance region for {label}")
     elif zero_upper is not None:
-        if exact > zero_upper:
-            raise ArithmeticError(f"Reference exceeds the zero-event bound for {label}")
+        # The descriptive 95% bound is distinct from the acceptance bound.
+        acceptance_upper = -expm1(log(BINOMIAL_TAIL_LIMIT) / n)
+        if exact > acceptance_upper:
+            raise ArithmeticError(f"Reference exceeds the zero-event acceptance bound for {label}")
     elif mcse == 0:
         # Condition on the first observation to fix the atom, then use the
         # independent remaining observations to bound its complement.
-        outside = -expm1(log(0.05) / (estimate["effective_repetitions"] - 1))
+        outside = -expm1(log(BINOMIAL_TAIL_LIMIT) / (n - 1))
         low = observed * (1 - outside)
         high = observed + (1 - observed) * outside
         if not low - 2e-15 <= exact <= high + 2e-15:
@@ -336,6 +355,21 @@ def simulation_checks(cases: list, summaries: dict) -> dict:
     return {"cases": records, "maximum_error_in_mcse": greatest_gap_se, "tolerance_in_mcse": SIMULATION_MAX_SE}
 
 
+def rare_event_check(exact: float) -> dict:
+    band = 12
+    seed = 6_021_401
+    conditioning_probability, draw = condition_on_low_nulls(M, float(DEFAULT_Q), SIGNALS, band)
+    simulation = simulate(draw, float(DEFAULT_Q), M - SIGNALS, RARE_EVENT_REPETITIONS, seed)
+    truth = next(row for row in simulation["estimates"] if row["metric"] == "trueDiscoveryProbability")
+    checked = compare_simulation_metric(truth, exact / conditioning_probability, "conditioned band 12")
+    return {"band": band, "minimum_low_nulls": band - SIGNALS, "seed": seed,
+            "repetitions": simulation["repetitions"], "conditioning_probability": conditioning_probability,
+            "conditional_hits": truth["positive_count"], "conditional_estimate": truth["estimate"],
+            "estimate": conditioning_probability * truth["estimate"], "mcse": conditioning_probability * truth["mcse"],
+            "reference": exact, "error_in_mcse": checked["error_in_mcse"],
+            "binomial_inclusive_tail": checked["binomial_inclusive_tail"]}
+
+
 def dependence_checks(laws: dict) -> dict:
     effects = (0,) * (M - SIGNALS) + EFFECTS
     seed = 6_021_301
@@ -346,6 +380,12 @@ def dependence_checks(laws: dict) -> dict:
     max_standardized_gap = 0.
     max_quadrature_gap = 0.
     max_independent_gap = 0.
+    high_rho, high_q = .999, .05
+    high_laws = integrate_gaussian_law(1, (), high_q, high_rho, FACTOR_LEVELS, FACTOR_LIMIT)
+    high_estimates = [law[(1, 1)] for law in high_laws.values()]
+    high_gap = max(abs(value - high_q) for value in high_estimates)
+    if high_gap > FACTOR_ABSOLUTE_TOLERANCE:
+        raise ArithmeticError("High-correlation integration disagreed with the uniform null marginal")
     # Use the same draws at every setting to make the target comparison paired.
     for rho in (0.0, 0.25, 0.5):
         for q in (0.01, 0.05):
@@ -404,6 +444,10 @@ def dependence_checks(laws: dict) -> dict:
             or abs(independent_batch["mean_lists"] / screens - probability) > FACTOR_ABSOLUTE_TOLERANCE
             or independent_batch["minimum_capacity"] != calibrated):
         raise ArithmeticError("The dependent batch comparison disagreed with its refinement or independent control")
+    capacity_reference = batch_capacity_reference(
+        M - SIGNALS, EFFECTS, benchmark["q"], benchmark["rho"], screens, overload_target, batches["rows"],
+        sensitivity_correlations=(.04, .0499, .05, .06),
+    )
     return {
         "effects": list(EFFECTS), "review_capacity_per_1000": capacity, "screens_per_batch": screens,
         "cases": records, "paired_report_gain": paired, "maximum_error_in_mcse": max_standardized_gap,
@@ -415,10 +459,12 @@ def dependence_checks(laws: dict) -> dict:
             "calibrated_overload": capacity_tails(screens, calibrated, probability)["overload"],
         },
         "batch_dependence": batches,
+        "batch_capacity_reference": capacity_reference,
         "quadrature": {
             "limit": FACTOR_LIMIT, "intervals_per_unit": FACTOR_LEVELS,
             "omitted_normal_mass": erfc(FACTOR_LIMIT / sqrt(2)), "absolute_tolerance": FACTOR_ABSOLUTE_TOLERANCE,
             "max_grid_refinement_gap": max_quadrature_gap, "max_independent_joint_gap": max_independent_gap,
+            "high_rho_null": {"rho": high_rho, "q": high_q, "estimates": high_estimates, "maximum_error": high_gap},
         },
     }
 
@@ -476,12 +522,13 @@ def write_tables(results: dict) -> None:
         "", "## Continuous alternatives centered in adjacent bands", "",
         f"Three independent Gaussian signal scores are centered at the quantiles for the p-value midpoints of bands 4 and 5. The centers are {smooth['band_center_distance_z']:.4f} score units apart. Only the signal standard deviation changes. Null p-values remain uniform and FDR stays at {smooth['fdr']:.3%}.",
         "The table uses the finite-sample joint law on the Gaussian CDF grid. The two rational recursions agree at each grid. The working model allows the signal variance to differ from the null variance.",
-        "", "| Signal score SD | In band 4 per signal | In band 5 per signal | pFDR at center 4 | pFDR at center 5 | pFDR difference |",
-        "| ---: | ---: | ---: | ---: | ---: | ---: |",
+        "", "| Signal score SD | SD / center spacing | In band 4 per signal | In band 5 per signal | pFDR at center 4 | pFDR at center 5 | pFDR difference |",
+        "| ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ])
     for row in smooth["rows"]:
         early, late = row["bands"]
-        lines.append(f"| {row['signal_sd']:g} | {early['one_signal_in_band']:.4%} | {late['one_signal_in_band']:.4%} | "
+        lines.append(f"| {row['signal_sd']:g} | {row['sd_over_center_spacing']:.2f} | "
+                     f"{early['one_signal_in_band']:.4%} | {late['one_signal_in_band']:.4%} | "
                      f"{early['pfdr']:.2%} | {late['pfdr']:.2%} | {100 * row['pfdr_gap']:.2f} pp |")
 
     dependence = results["shared_factor"]
@@ -510,9 +557,11 @@ def write_tables(results: dict) -> None:
     quadrature = dependence["quadrature"]
     coarse, fine = quadrature["intervals_per_unit"]
     limit = quadrature["limit"]
+    high_rho = quadrature["high_rho_null"]
     lines.extend([
         "", "### Conditional integration and overload probability", "",
         f"The integration combines conditional joint laws before calculating the metrics. Composite Simpson steps were 1/{coarse} and 1/{fine} over [{-limit}, {limit}]. The largest absolute change in any joint cell or summary was {quadrature['max_grid_refinement_gap']:.3g}. The omitted standard-normal mass was {quadrature['omitted_normal_mass']:.3g}. The independent joint law agreed to {quadrature['max_independent_joint_gap']:.3g}. Across all shared-factor simulations, the largest standardized difference from the integral was {dependence['maximum_error_in_mcse']:.3f} MCSE.",
+        f"At within-screen correlation {high_rho['rho']}, integration on panels split around the conditional cutoff recovers the one-null report probability {high_rho['q']:.2f} with maximum absolute error {high_rho['maximum_error']:.3g}.",
         "",
         f"For this synthetic capacity example, each batch contains {screens:,} independent screens, each with a fresh Gaussian factor. The number of lists is binomial with the integrated list probability. Overload means more than {capacity} lists. Small probabilities of staying within capacity are shown as complements.",
         "",
@@ -548,6 +597,28 @@ def write_tables(results: dict) -> None:
     lines.extend([
         "",
         f"Refining the Simpson step from 1/{coarse_batch} to 1/{fine_batch} changed any overload probability by at most {batch_grid['maximum_tail_refinement_gap']:.3g}. The largest single-screen list-probability difference between rows was {batch_grid['maximum_marginal_gap']:.3g}.",
+        "", "### Independent capacity-tail check and parameter sensitivity", "",
+    ])
+    capacity_reference = dependence["batch_capacity_reference"]
+    order_low, order_high = capacity_reference["orders"]
+    reference_capacity = capacity_reference["reference_capacity"]
+    lines.extend([
+        f"Composite Gauss–Legendre quadrature and direct binomial tails independently check the selected capacity and the preceding integer. The conditional screen law is shared across the two calculations. Changing the panel order from {order_low} to {order_high} changes the evaluated tails by at most {capacity_reference['max_order_gap']:.3g}. The maximum difference from the Simpson calculation is {capacity_reference['max_tail_gap']:.3g}.",
+        "", "| Cross-screen score correlation | Slots | Simpson overload | Independent overload | Absolute difference |",
+        "| ---: | ---: | ---: | ---: | ---: |",
+    ])
+    for row in capacity_reference["checks"]:
+        lines.append(f"| {row['cross_screen_correlation']:.2f} | {row['capacity']} | {row['simpson_overload']:.5%} | "
+                     f"{row['overload']:.5%} | {row['absolute_difference']:.3g} |")
+    lines.extend([
+        "", "The following perturbations hold the effects, within-screen correlation and marginal list rate fixed. They describe sensitivity to an assumed cross-screen correlation. An empirical uncertainty interval would require observed batches.",
+        "", f"| Cross-screen score correlation | Overload at {reference_capacity} slots | Minimum capacity | Overload at minimum |",
+        "| ---: | ---: | ---: | ---: |",
+    ])
+    for row in capacity_reference["sensitivity"]:
+        lines.append(f"| {row['cross_screen_correlation']:.4f} | {row['overload_at_reference_capacity']:.5%} | "
+                     f"{row['capacity']} | {row['overload']:.5%} |")
+    lines.extend([
         "", "### Paired change in list volume", "",
         "A list found at the lower target is also found at the higher target on the same screen. The gain indicator is therefore Bernoulli. The reported paired MCSE uses its empirical one-screen variance and the number of paired draws.",
         "",
@@ -570,11 +641,14 @@ def write_tables(results: dict) -> None:
     rare_note = f"The band-12 true-discovery simulation observed {rare_hits:,} hits in {rare_draws:,} draws."
     if rare_outcome["zero_event_upper_95"] is not None:
         rare_note += f" The exact one-sided 95% upper bound is {rare_outcome['zero_event_upper_95']:.4g}."
-    rare_note += f" At the exact probability, the expected hit count is {rare['reference'] * rare_draws:.4g}. The joint-law comparison supplies the useful precision at this tail."
+    rare_note += f" At the exact probability, the expected hit count is {rare['reference'] * rare_draws:.4g}."
+    conditioned = results["rare_event_simulation"]
+    largest_log_gap = max(row["absolute_error"] for row in numerical["log_tail_checks"])
     lines.extend([
         "", "## Exact and numerical checks", "",
         f"- Joint-mass comparison across {numerical['cases']} cases and {numerical['joint_cells']} cells gave a maximum absolute difference of {numerical['max_joint_absolute_error']:.3g}. The maximum absolute difference across summary metrics was {numerical['max_summary_absolute_error']:.3g}.",
         f"- Band 12 true-signal selection probability was {rare['reference']:.14g} in the rational reference and {rare['browser']:.14g} in the browser kernel. Absolute difference was {rare['absolute_error']:.3g}. These are analytic calculations at fixed model inputs.",
+        f"- Three one-test Gaussian tails retained pFDR equal to zero after JSON round-tripping their paired grids. The absolute report probability rounded to zero, while the log report probability agreed with an asymptotic Mills expansion to within {largest_log_gap:.3g}.",
         f"- The exact FDR and report-composition identities held across {algebra['fdr_identity_cases']} rational cases. The adjacent-band joint-law identity held across {algebra['adjacent_mixture_cases']} mixed cases, including endpoint and small-target cases.",
         f"- An exact nonnegative reverse interval recurrence matched every positive joint cell in {len(algebra['nonnegative_cases'])} cases, totaling {algebra['nonnegative_joint_cells']} cells.",
         f"- The shifted-linear-threshold formula held exactly in {algebra['shifted_threshold_cases']} cases. At target {float(SMALL_Q):.0e}, the largest absolute difference from the corresponding limit was {algebra['small_q_largest_limit_gap']:.3g}.",
@@ -583,7 +657,11 @@ def write_tables(results: dict) -> None:
         f"Each of the {len(results['simulation']['cases'])} independent cases draws {SIMULATION_REPETITIONS:,} labeled screens. The largest standardized difference was {results['simulation']['maximum_error_in_mcse']:.3f} Monte Carlo standard errors.",
         "The conditional estimates use only nonempty lists. With zero eligible draws the estimate and standard error are undefined. With one eligible draw the estimate is available and the standard error is undefined. A standardized difference requires a positive standard error.",
         f"For Bernoulli metrics, the verifier compares the observed event count with the reference binomial distribution. Both inclusive tails must be at least {BINOMIAL_TAIL_LIMIT:.4g}. Standardized differences for these metrics are descriptive.",
+        "The descriptive 95% zero-hit upper bound is reported separately. A constant FDP is checked at the same nominal one-sided tail level as the other checks.",
         rare_note,
+        "", "### Conditional simulation of the band-12 tail", "",
+        f"A true discovery requires at least {conditioned['minimum_low_nulls']} null p-values below the target. The binomial mass of this conditioning event is {conditioned['conditioning_probability']:.7g}. We drew {conditioned['repetitions']:,} restricted screens and observed {conditioned['conditional_hits']:,} true-discovery hits.",
+        f"Multiplying the conditional hit rate by the conditioning mass gives {conditioned['estimate']:.7g}, with MCSE {conditioned['mcse']:.4g}. The rational reference is {conditioned['reference']:.7g}, a difference of {conditioned['error_in_mcse']:.3f} MCSE.",
         "", "[Sensitivity figure](sensitivity.svg) · [Numerical comparisons](comparison.csv) · [Monte Carlo estimates and errors](simulation.csv) · [Machine-readable results](key-results.json)", "",
     ])
     (OUTPUT / "results.md").write_text("\n".join(lines), encoding="utf-8")
@@ -598,6 +676,7 @@ def main() -> None:
     smooth = smooth_band_checks(summaries)
     numerical, comparison_rows = compare_engine(cases, laws, summaries)
     simulation = simulation_checks(cases, summaries)
+    conditioned = rare_event_check(float(summaries["band-12"]["trueDiscoveryProbability"]))
     shared_factor = dependence_checks(laws)
     result = {
         "setup": {"m": M, "signals": SIGNALS, "q": float(DEFAULT_Q), "effects": list(EFFECTS)},
@@ -609,7 +688,7 @@ def main() -> None:
             "adjacent_gap": float(summaries["split-5-early-0.5"]["pfdr"] - summaries["split-4-early-0.5"]["pfdr"]),
         },
         "reference_checks": algebra, "crosscheck": numerical, "simulation": simulation, "shared_factor": shared_factor,
-        "smooth_bands": smooth,
+        "smooth_bands": smooth, "rare_event_simulation": conditioned,
     }
     result["fixed_q_effects"].append(next(row for row in result["fixed_gaussian"] if row["q"] == float(DEFAULT_Q)))
     simulation_rows = [
@@ -631,8 +710,10 @@ def main() -> None:
     print(f"Verified {algebra['adjacent_mixture_cases']} exact adjacent-band identities and {algebra['shifted_threshold_cases']} shifted-threshold checks.")
     print(f"Matched {algebra['nonnegative_joint_cells']} joint cells exactly with the nonnegative rational recurrence.")
     print(f"Monte Carlo checks passed on {len(simulation['cases'])} seeded cases of {SIMULATION_REPETITIONS:,} screens. Max error {simulation['maximum_error_in_mcse']:.3f} MCSE.")
+    print(f"Conditioned band-12 simulation used {conditioned['repetitions']:,} screens and differed by {conditioned['error_in_mcse']:.3f} MCSE.")
     print(f"Integrated and simulated {len(shared_factor['cases'])} shared-factor settings. Max grid-refinement gap {shared_factor['quadrature']['max_grid_refinement_gap']:.3g}; max simulation difference {shared_factor['maximum_error_in_mcse']:.3f} MCSE.")
     print(f"Integrated {len(shared_factor['batch_dependence']['rows'])} batch-dependence settings and checked {2 * len(smooth['rows'])} continuous alternative laws.")
+    print(f"Independently checked {len(shared_factor['batch_capacity_reference']['checks'])} batch overload tails. Max gap {shared_factor['batch_capacity_reference']['max_tail_gap']:.3g}.")
 
 
 if __name__ == "__main__":

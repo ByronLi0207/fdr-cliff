@@ -4,10 +4,11 @@
 # Reference source: https://github.com/jvschroeder/OrdStat/tree/c1dc42db765b50906ce20e5584542f4efbf20306
 # This optional check uses only the synthetic model settings below.
 
-if (!requireNamespace("OrdStat", quietly = TRUE)) {
-  stop("Install the optional OrdStat reference package before running this check.")
-}
 if (!file.exists("docs/core.js")) stop("Run this check from the repository root.")
+if (dir.exists(".ordstat/library")) .libPaths(c(".ordstat/library", .libPaths()))
+if (!requireNamespace("OrdStat", quietly = TRUE)) {
+  stop("OrdStat is required. Run sh validation/install_ordstat.sh, or see validation/README.md for other platforms.")
+}
 
 engine_code <- r"(
 const { bandCdf, bhLaw, splitBandCdf } = require('./docs/core.js');

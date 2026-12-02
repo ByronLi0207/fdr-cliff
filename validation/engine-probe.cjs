@@ -2,7 +2,7 @@
 
 const { readFileSync } = require("node:fs");
 const core = require("../docs/core.js");
-const { cases, witness } = JSON.parse(readFileSync(0, "utf8"));
+const { cases, witness, log_tail_cases = [] } = JSON.parse(readFileSync(0, "utf8"));
 
 const results = cases.map(({ id, kind, m, q, signals, band, early_fraction, effects }) => {
   let alternatives = [];
@@ -23,4 +23,10 @@ const results = cases.map(({ id, kind, m, q, signals, band, early_fraction, effe
   return result;
 });
 
-process.stdout.write(JSON.stringify({ results, witness: core.bhOutcome(witness.pvalues, witness.q) }));
+const log_tails = log_tail_cases.map(({ id, q, effect }) => {
+  const cdf = JSON.parse(JSON.stringify(core.gaussianCdf(1, q, effect, { paired: true })));
+  const { summary } = core.bhLaw({ m: 1, q, alternatives: [{ count: 1, cdf }] });
+  return { id, report: summary.reportProbability, log_report: summary.logReportProbability, pfdr: summary.pfdr };
+});
+
+process.stdout.write(JSON.stringify({ results, witness: core.bhOutcome(witness.pvalues, witness.q), log_tails }));

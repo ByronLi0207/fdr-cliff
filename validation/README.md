@@ -12,7 +12,7 @@ The command checks the executable versions in `.tool-versions`. It runs the unit
 - [Sensitivity figure](sensitivity.svg) plots the computed scenarios. Points mark calculated settings, and lines connect adjacent points.
 - [Point-by-point comparison](comparison.csv) lists every joint cell with positive mass in either implementation, the requested scalars, and the Gaussian CDF grid checks.
 - [Monte Carlo estimates](simulation.csv) includes seeds, replicate counts, eligible denominators, estimates, Monte Carlo standard errors, and the reference binomial tails for event counts.
-- [Result data](key-results.json) includes the complete moving-band curve, the spread and fixed-effect grids, small-target cases, and the exact rational tail probability.
+- [Result data](key-results.json) includes the complete moving-band curve, the spread and fixed-effect grids, Gaussian log-tail checks, and the conditional rare-event simulation.
 
 ## Independent reference law
 
@@ -24,15 +24,17 @@ The comparison sums probabilities of rare true-signal inclusion directly from th
 
 A standardized error requires a positive Monte Carlo standard error. For Bernoulli metrics, verify the count $x$ against $X\sim\operatorname{Bin}(n,p)$ at the reference probability $p$, with $n$ the number of eligible draws. Accept when both $\Pr(X\le x)$ and $\Pr(X\ge x)$ meet the one-sided standard normal five-sigma tail probability. This uses the binomial distribution directly, including at zero hits. A standardized difference is descriptive for these metrics.
 
-When every eligible observation of a bounded statistic $Y\in[0,1]$ is zero, the simulation reports the one-sided 95% binomial upper bound $1-0.05^{1/n}$ for $\Pr(Y>0)$. This also bounds $E[Y]$ because $E[Y]\le\Pr(Y>0)$. For non-Bernoulli metrics the verifier uses the MCSE comparison with positive variance and the finite-sample bound at a constant outcome. For a positive constant $y$, fix $y$ from the first observation, use the remaining $n-1$ observations to obtain $u=1-0.05^{1/(n-1)}$ for $\Pr(Y\ne y)$, and check that the reference mean lies in $[y(1-u),y+(1-y)u]$. The band-12 example illustrates why the exact law supplies the informative rare-event estimate. [Simulation estimates](simulation.csv)
+When every eligible observation of a bounded statistic $Y\in[0,1]$ is zero, the simulation reports the one-sided 95% upper bound $1-0.05^{1/n}$ for $\Pr(Y>0)$. This also bounds $E[Y]$ because $E[Y]\le\Pr(Y>0)$. For acceptance at zero variance, use $\alpha=\Phi(-5)$ and require that the reference mean lie below $1-\alpha^{1/n}$ in the all-zero case. For a positive constant $y$, fix $y$ from the first observation and use the remaining $n-1$ observations to obtain $u=1-\alpha^{1/(n-1)}$ for $\Pr(Y\ne y)$. Check the reference mean against $[y(1-u),y+(1-y)u]$. With positive variance the non-Bernoulli check uses the five-MCSE rule as an approximation. [Simulation estimates](simulation.csv)
+
+The ordinary band-12 simulation observes zero hits. A separate conditional run draws screens from the event that enough null p-values fall below the target for a true discovery to be possible. It rescales the conditional hit estimate and the standard error by the exact binomial mass of that event. [Rare-event check](results.md#conditional-simulation-of-the-band-12-tail)
 
 ## Effect and dependence sensitivity
 
 The fixed-target scenarios change the independent Gaussian effect profile with the target held at 5%. The smooth-band comparison also varies the signal score standard deviation around each of two adjacent p-value midpoints. Both rational recursions check its joint law for each tabulated CDF grid. [Continuous band results](results.md#continuous-alternatives-centered-in-adjacent-bands)
 
-The shared-factor scenarios reuse the same synthetic noise draws at two targets and several correlations. A positive-term recurrence through ascending threshold intervals computes the grouped terminal-count law conditional on a Gaussian factor value. Nested Simpson grids check refinement of the integral of each joint cell. The independent case also checks the integral against the rational terminal-rank law. The table includes Monte Carlo standard errors for each scenario and paired differences in the number of lists. [Conditional integration](dependence.py) · [Sensitivity results](results.md#shared-factor-dependence-and-review-capacity)
+The shared-factor scenarios reuse the same synthetic noise draws at two targets and several correlations. A positive-term recurrence through ascending threshold intervals computes the grouped terminal-count law conditional on a Gaussian factor value. The integrator refines nested Simpson grids where transitions are resolved and splits Gauss–Legendre panels around the narrow transitions of near-singular factors. Joint-cell refinement and total mass are checked before returning. A one-test calculation also checks the known marginal, and the independent case compares against the rational terminal-rank law. [Conditional integration](dependence.py) · [Sensitivity results](results.md#shared-factor-dependence-and-review-capacity)
 
-Capacity calibration compares independent screens with screens sharing some or all of their common-factor noise. It integrates a conditional binomial list-count distribution over the batch factor and checks the tail curve on nested grids. The reported overload probabilities and integer capacities concern batches with the specified effects and policy settings. [Overload and capacity calculations](results.md#dependence-across-screens-in-a-batch)
+Capacity calibration compares independent screens with screens sharing some or all of their common-factor noise. It integrates a conditional binomial list-count distribution over the batch factor. The second calculation uses different quadrature and conditional binomial tails to verify the decision at each selected capacity and its predecessor. The parameter sensitivity varies only the assumed cross-screen correlation. [Overload and capacity calculations](results.md#independent-capacity-tail-check-and-parameter-sensitivity)
 
 ## Optional package cross-check
 
@@ -40,11 +42,10 @@ The supplemental [OrdStat check](check_ordstat.R) compares the joint law and dir
 
 ```sh
 sh validation/install_ordstat.sh
-R_LIBS_USER="$PWD/.ordstat/library" TMPDIR="$PWD/.ordstat/tmp" \
-  Rscript --vanilla validation/check_ordstat.R
+Rscript --vanilla validation/check_ordstat.R
 ```
 
-On other platforms, build the pinned source against compatible releases of Rcpp, RcppParallel and RcppThread in a local library. For recent TBB headers, set `R_MAKEVARS_USER` to a local Makevars file with `CXX11FLAGS += -include tbb/enumerable_thread_specific.h` before installing. The ordinary build and browser have no R dependency. [Pinned upstream source](https://github.com/jvschroeder/OrdStat/tree/c1dc42db765b50906ce20e5584542f4efbf20306)
+The checker discovers `.ordstat/library` from the project root. On other platforms, build the pinned source against compatible releases of Rcpp, RcppParallel and RcppThread in a local library. For recent TBB headers, set `R_MAKEVARS_USER` to a local Makevars file with `CXX11FLAGS += -include tbb/enumerable_thread_specific.h` before installing. The ordinary build and browser have no R dependency. [Pinned upstream source](https://github.com/jvschroeder/OrdStat/tree/c1dc42db765b50906ce20e5584542f4efbf20306)
 
 ## Data and permission
 

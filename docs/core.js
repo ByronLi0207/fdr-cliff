@@ -6,6 +6,7 @@
   const MIN_NORMAL = 2 ** -1022;
   const MASS_SCALE = 2 ** 500;
   const LOG_MASS_SCALE = Math.log(MASS_SCALE);
+  const MIN_TAIL_LOG = -Number.MAX_VALUE / (MAX_TESTS + 1);
   const MIN_MANTISSA = 1 / MASS_SCALE;
   const INV_SQRT_TWO_PI = 1 / Math.sqrt(2 * Math.PI);
   const cdfTails = new WeakMap();
@@ -50,6 +51,34 @@
     let significand = ticks / unit;
     if (remainder > unit || (remainder === unit && significand % 2n !== 0n)) significand++;
     return Number(significand) * 2 ** (shift - 1074);
+  }
+
+  function decimalAdmitted(value, numerator, denominator) {
+    const [p, scale] = decimalRatio(value);
+    return p * denominator <= numerator * scale;
+  }
+
+  // Evaluate an atomic CDF by comparing its machine-value atoms with
+  // these cutoffs. The nearest double can round above the exact rank cutoff.
+  function bhCutoffs(m, q) {
+    validateTestCount(m);
+    validateTarget(q, true);
+    const [target, scale] = decimalRatio(q);
+    const denominator = scale * BigInt(m);
+    const result = new Float64Array(m + 1);
+    const bits = new DataView(new ArrayBuffer(8));
+    for (let rank = 1; rank <= m; rank++) {
+      const numerator = target * BigInt(rank);
+      const cutoff = roundedCutoff(numerator, denominator);
+      if (decimalAdmitted(cutoff, numerator, denominator)) {
+        result[rank] = cutoff;
+      } else {
+        bits.setFloat64(0, cutoff);
+        bits.setBigUint64(0, bits.getBigUint64(0) - 1n);
+        result[rank] = bits.getFloat64(0);
+      }
+    }
+    return result;
   }
 
   function bandCdf(m, band) {
@@ -106,11 +135,23 @@
         sum = next;
       }
     }
+    return Math.exp(-x * x / 2 + (scaled ? LOG_MASS_SCALE : 0)) *
+      (INV_SQRT_TWO_PI / normalTailDenominator(x));
+  }
+
+  function normalTailDenominator(x) {
     let denominator = x;
     for (let order = 256; order >= 1; order--) {
       denominator = x + order / denominator;
     }
-    return Math.exp(-x * x / 2 + (scaled ? LOG_MASS_SCALE : 0)) * (INV_SQRT_TWO_PI / denominator);
+    return denominator;
+  }
+
+  function normalLogTail(x) {
+    const log = -((x / Math.SQRT2) ** 2) + Math.log(INV_SQRT_TWO_PI) - Math.log(normalTailDenominator(x));
+    // Keep positive support even for shifts whose squared size exceeds
+    // the range of a binary64 log. Reserve space for products of m tails.
+    return Math.max(MIN_TAIL_LOG, log);
   }
 
   function normalQuantile(p, scaledLowerTail) {
@@ -131,6 +172,7 @@
     if (!Number.isFinite(effect)) throw new RangeError("The Gaussian effect must be finite.");
     const lower = new Float64Array(m + 1);
     const upper = new Float64Array(m + 1);
+    let logTails;
     upper[0] = MASS_SCALE;
     for (let rank = 1; rank <= m; rank++) {
       const threshold = bhThreshold(q, rank, m);
@@ -144,16 +186,49 @@
         const argument = scaled ? bhThreshold(q * MASS_SCALE, rank, m) : threshold;
         const location = normalQuantile(argument, scaled) + effect;
         const tail = normalTail(Math.abs(location));
-        const scaledTail = tail < MIN_NORMAL ? normalTail(Math.abs(location), true) : tail * MASS_SCALE;
+        let scaledTail = tail < MIN_NORMAL ? normalTail(Math.abs(location), true) : tail * MASS_SCALE;
+        if (scaledTail < MIN_NORMAL) {
+          logTails ??= { lower: Array(m + 1).fill(null), upper: Array(m + 1).fill(null) };
+          logTails[location < 0 ? "lower" : "upper"][rank] = normalLogTail(Math.abs(location));
+          scaledTail = 0;
+        }
         lower[rank] = Math.max(lower[rank - 1], location < 0 ? scaledTail : MASS_SCALE - scaledTail);
         upper[rank] = Math.min(upper[rank - 1], location < 0 ? MASS_SCALE - scaledTail : scaledTail);
       }
     }
-    return cdfResult({ lower, upper, scale: MASS_SCALE, q }, paired);
+    const tails = { lower, upper, scale: MASS_SCALE, q };
+    if (logTails) tails.logTails = logTails;
+    return cdfResult(tails, paired);
   }
 
   function isCdfArray(values, m) {
     return (Array.isArray(values) || values instanceof Float64Array) && values.length === m + 1;
+  }
+
+  function logEntry(values, marks, rank, scale) {
+    return marks?.[rank] ?? (Math.log(values[rank]) - Math.log(scale));
+  }
+
+  function validateLogTails({ lower, upper, scale, logTails }, m, q) {
+    if (!logTails || !upper || !Array.isArray(logTails.lower) || !Array.isArray(logTails.upper) ||
+        logTails.lower.length !== m + 1 || logTails.upper.length !== m + 1) {
+      throw new RangeError("Extended CDF tails need two log arrays of m + 1 entries.");
+    }
+    for (const [values, marks, direction] of [[lower, logTails.lower, 1], [upper, logTails.upper, -1]]) {
+      let previous = direction === 1 ? -Infinity : 0;
+      for (let rank = 0; rank <= m; rank++) {
+        const log = marks[rank];
+        if (log !== null && (!Number.isFinite(log) || log < MIN_TAIL_LOG ||
+            Math.exp(log) > 0 || values[rank] !== 0 || (q === 1 && rank === m))) {
+          throw new RangeError("Log CDF entries must mark positive tails that round to zero.");
+        }
+        const current = logEntry(values, marks, rank, scale);
+        if (direction * current < direction * previous) {
+          throw new RangeError("Extended CDF tails must agree with the grid's ordering.");
+        }
+        previous = current;
+      }
+    }
   }
 
   function resolveCdf(cdf, m, q) {
@@ -188,6 +263,7 @@
       previousLower = lower[rank];
       if (upper) previousUpper = upper[rank];
     }
+    if (table.logTails !== undefined) validateLogTails(table, m, q);
     return precise && lower.every((value, rank) => value === precise.lower[rank] / precise.scale) ? precise : table;
   }
 
@@ -212,7 +288,7 @@
   }
 
   function massVector(size) {
-    return { values: new Float64Array(size), blocks: new Uint16Array(size) };
+    return { values: new Float64Array(size), blocks: new Float64Array(size) };
   }
 
   // Each mass is value * 2^(-500 * block), with a nonzero value at least
@@ -247,13 +323,21 @@
     return value * MIN_MANTISSA ** block;
   }
 
+  function massFromLog(log) {
+    if (log === -Infinity) return [0, 0];
+    const magnitude = -Math.min(log, 0);
+    const block = Math.floor(magnitude / LOG_MASS_SCALE);
+    const residual = Number.isSafeInteger(block) ? magnitude - block * LOG_MASS_SCALE : magnitude % LOG_MASS_SCALE;
+    return [Math.exp(-residual), block];
+  }
+
   // Repeated Bernoulli convolution keeps each row nonnegative. The two
   // probabilities are supplied scaled, independently of one another.
-  function binomialRows(maxCount, retain, remove) {
+  function binomialRows(maxCount, retain, remove, retainBlock = 1, removeBlock = 1) {
     const retained = massVector(2);
-    for (const [index, probability] of [remove, retain].entries()) {
-      if (probability < 1) addMass(retained, index, probability, 1);
-      else addMass(retained, index, probability * MIN_MANTISSA, 0);
+    for (const [index, probability, block] of [[0, remove, removeBlock], [1, retain, retainBlock]]) {
+      if (probability >= 1 && block > 0) addMass(retained, index, probability * MIN_MANTISSA, block - 1);
+      else addMass(retained, index, probability, block);
     }
     const { values: factors, blocks: factorBlocks } = retained;
     const first = massVector(1);
@@ -273,9 +357,9 @@
 
   // An index encodes one active count per cohort in mixed radix. Thinning
   // one cohort changes only that digit, so the group transforms compose.
-  function thinCohort(active, stride, count, retain, remove) {
+  function thinCohort(active, stride, count, retain, remove, retainBlock, removeBlock) {
     if (count === 0 || remove === 0) return active;
-    const rows = binomialRows(count, retain, remove);
+    const rows = binomialRows(count, retain, remove, retainBlock, removeBlock);
     const { values, blocks } = active;
     const next = massVector(values.length);
     const blockSize = (count + 1) * stride;
@@ -307,12 +391,26 @@
     return [(rank / (rank + 1)) * MASS_SCALE, MASS_SCALE / (rank + 1)];
   }
 
-  function alternativeThinning({ lower, upper, scale }, rank, m) {
+  function alternativeThinning({ lower, upper, scale, logTails }, rank, m) {
     const next = lower[rank];
     const previous = rank === m ? scale : lower[rank + 1];
+    if (logTails?.lower[rank] != null || logTails?.lower[rank + 1] != null) {
+      const logNext = logEntry(lower, logTails.lower, rank, scale);
+      const logPrevious = rank === m ? 0 : logEntry(lower, logTails.lower, rank + 1, scale);
+      const logRate = Math.min(0, logNext - logPrevious);
+      const [retain, block] = massFromLog(logRate);
+      return [retain, -Math.expm1(logRate) * MASS_SCALE, block, 1];
+    }
     if (previous === 0) return [MASS_SCALE, 0];
     let removed = previous - next;
     if (upper && next >= scale / 2) {
+      if (logTails?.upper[rank] != null || logTails?.upper[rank + 1] != null) {
+        const logSurvival = logEntry(upper, logTails.upper, rank, scale);
+        const logPrevious = rank === m ? -Infinity : logEntry(upper, logTails.upper, rank + 1, scale);
+        const logRemoved = logSurvival + Math.log(-Math.expm1(logPrevious - logSurvival));
+        const [remove, block] = massFromLog(logRemoved - (Math.log(previous) - Math.log(scale)));
+        return [scaledRatio(next, previous), remove, 1, block];
+      }
       const previousSurvival = rank === m ? 0 : upper[rank + 1];
       removed = upper[rank] - previousSurvival;
     }
@@ -339,12 +437,17 @@
     addMass(tally, report, values[truth], blocks[truth]);
     addMass(tally, report, values[falseOnly], blocks[falseOnly]);
     const probability = index => Math.min(1, roundedMass(values[index], blocks[index]));
+    const logProbability = index => values[index] === 0 ? null :
+      Math.min(0, Math.log(values[index]) - blocks[index] * LOG_MASS_SCALE);
     const conditional = index => values[report] === 0 ? null :
       roundedMass(values[index] / values[report], blocks[index] - blocks[report]);
     return {
       reportProbability: probability(report),
+      logReportProbability: logProbability(report),
       trueDiscoveryProbability: probability(truth),
+      logTrueDiscoveryProbability: logProbability(truth),
       falseOnlyProbability: probability(falseOnly),
+      logFalseOnlyProbability: logProbability(falseOnly),
       falseOnlyGivenReport: conditional(falseOnly),
       fdr: probability(fdr),
       pfdr: conditional(fdr),
@@ -384,8 +487,8 @@
     for (let rank = m; rank >= 1; rank--) {
       for (let group = 0; group < groups.length; group++) {
         const { count, cdf } = groups[group];
-        const [retain, remove] = group === 0 ? nullThinning(q, rank, m) : alternativeThinning(cdf, rank, m);
-        active = thinCohort(active, strides[group], count, retain, remove);
+        const transition = group === 0 ? nullThinning(q, rank, m) : alternativeThinning(cdf, rank, m);
+        active = thinCohort(active, strides[group], count, ...transition);
       }
       const hits = massVector(Math.min(rank, nulls) + 1);
       for (let state = 0; state < stateCount; state++) {
@@ -475,8 +578,7 @@
       if (value === cutoff) {
         // A displayed equality may hide a true inequality, especially at
         // the smallest floats. Compare those round-trip decimals exactly.
-        const [p, pScale] = decimalRatio(value);
-        if (p * denominator > numerator * pScale) continue;
+        if (!decimalAdmitted(value, numerator, denominator)) continue;
       }
       // Keep the exact decision available when the display cutoff rounds up.
       const rejectedIndices = ordered.slice(0, rank).map(({ index }) => index).sort((a, b) => a - b);
@@ -486,7 +588,7 @@
   }
 
   const api = Object.freeze({
-    bandCdf, bhLaw, bhOutcome, firstCrossingReportProbability, gaussianCdf, splitBandCdf,
+    bandCdf, bhCutoffs, bhLaw, bhOutcome, firstCrossingReportProbability, gaussianCdf, splitBandCdf,
   });
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.FalseDiscoveryCliff = api;

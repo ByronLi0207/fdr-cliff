@@ -3,7 +3,8 @@
 from dataclasses import dataclass
 from fractions import Fraction
 from functools import lru_cache
-from math import erfc, exp, expm1, fsum, lgamma, log, log1p, sqrt
+from itertools import accumulate
+from math import comb, erfc, exp, expm1, fsum, lgamma, log, log1p, sqrt
 from random import Random
 from typing import Callable, Sequence
 
@@ -73,6 +74,26 @@ def uniform_band_draws(
         index = band if rng.random() < early_fraction else band + 1
         signal_values.append((index - rng.random()) * width)
     return nulls + signal_values
+
+
+def condition_on_low_nulls(m: int, q: float, signals: int, band: int) -> tuple:
+    """Return the conditioning mass and a generator restricted to possible true discoveries."""
+    nulls = m - signals
+    counts = range(max(0, band - signals), nulls + 1)
+    target = Fraction(str(q))
+    weights = [comb(nulls, k) * target**k * (1 - target)**(nulls - k) for k in counts]
+    cumulative = tuple(float(mass) for mass in accumulate(weights))
+    width = q / m
+
+    def draw(rng: Random) -> list:
+        low, = rng.choices(counts, cum_weights=cumulative)
+        # Null labels are exchangeable, so the order of the two blocks can
+        # be fixed without changing the true-discovery event.
+        return ([q * (1 - rng.random()) for _ in range(low)]
+                + [q + (1 - q) * (1 - rng.random()) for _ in range(nulls - low)]
+                + [(band - rng.random()) * width for _ in range(signals)])
+
+    return cumulative[-1], draw
 
 
 def gaussian_draws(rng: Random, effects: Sequence[float]) -> list:

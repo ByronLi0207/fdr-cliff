@@ -67,15 +67,15 @@ For the same 24 tests and a BH target of 5%, the signals have the standardized e
 Three independent Gaussian signal scores are centered at the quantiles for the p-value midpoints of bands 4 and 5. The centers are 0.0921 score units apart. Only the signal standard deviation changes. Null p-values remain uniform and FDR stays at 4.375%.
 The table uses the finite-sample joint law on the Gaussian CDF grid. The two rational recursions agree at each grid. The working model allows the signal variance to differ from the null variance.
 
-| Signal score SD | In band 4 per signal | In band 5 per signal | pFDR at center 4 | pFDR at center 5 | pFDR difference |
-| ---: | ---: | ---: | ---: | ---: | ---: |
-| 0.01 | 99.9999% | 99.9954% | 27.01% | 78.69% | 51.68 pp |
-| 0.025 | 96.0310% | 90.1948% | 28.43% | 81.22% | 52.79 pp |
-| 0.05 | 69.9346% | 59.3013% | 36.46% | 85.94% | 49.48 pp |
-| 0.1 | 39.5786% | 32.1754% | 37.56% | 81.80% | 44.24 pp |
-| 0.25 | 16.4329% | 13.1821% | 14.84% | 27.32% | 12.47 pp |
-| 0.5 | 8.2611% | 6.6139% | 7.65% | 9.28% | 1.63 pp |
-| 1 | 4.1362% | 3.3098% | 5.92% | 6.29% | 0.37 pp |
+| Signal score SD | SD / center spacing | In band 4 per signal | In band 5 per signal | pFDR at center 4 | pFDR at center 5 | pFDR difference |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.01 | 0.11 | 99.9999% | 99.9954% | 27.01% | 78.69% | 51.68 pp |
+| 0.025 | 0.27 | 96.0310% | 90.1948% | 28.43% | 81.22% | 52.79 pp |
+| 0.05 | 0.54 | 69.9346% | 59.3013% | 36.46% | 85.94% | 49.48 pp |
+| 0.1 | 1.09 | 39.5786% | 32.1754% | 37.56% | 81.80% | 44.24 pp |
+| 0.25 | 2.71 | 16.4329% | 13.1821% | 14.84% | 27.32% | 12.47 pp |
+| 0.5 | 5.43 | 8.2611% | 6.6139% | 7.65% | 9.28% | 1.63 pp |
+| 1 | 10.86 | 4.1362% | 3.3098% | 5.92% | 6.29% | 0.37 pp |
 
 ## Shared-factor dependence and review capacity
 
@@ -95,6 +95,7 @@ Each cell uses 100,000 simulated screens. Values in parentheses are Monte Carlo 
 ### Conditional integration and overload probability
 
 The integration combines conditional joint laws before calculating the metrics. Composite Simpson steps were 1/8 and 1/16 over [-8, 8]. The largest absolute change in any joint cell or summary was 6.41e-13. The omitted standard-normal mass was 1.24e-15. The independent joint law agreed to 3.44e-15. Across all shared-factor simulations, the largest standardized difference from the integral was 1.673 MCSE.
+At within-screen correlation 0.999, integration on panels split around the conditional cutoff recovers the one-null report probability 0.05 with maximum absolute error 3.21e-15.
 
 For this synthetic capacity example, each batch contains 1,000 independent screens, each with a fresh Gaussian factor. The number of lists is binomial with the integrated list probability. Overload means more than 500 lists. Small probabilities of staying within capacity are shown as complements.
 
@@ -121,6 +122,28 @@ The batch factor contributes the displayed correlation between scores in differe
 
 Refining the Simpson step from 1/64 to 1/128 changed any overload probability by at most 4.54e-14. The largest single-screen list-probability difference between rows was 6.66e-16.
 
+### Independent capacity-tail check and parameter sensitivity
+
+Composite Gauss–Legendre quadrature and direct binomial tails independently check the selected capacity and the preceding integer. The conditional screen law is shared across the two calculations. Changing the panel order from 20 to 28 changes the evaluated tails by at most 2.63e-11. The maximum difference from the Simpson calculation is 2.3e-15.
+
+| Cross-screen score correlation | Slots | Simpson overload | Independent overload | Absolute difference |
+| ---: | ---: | ---: | ---: | ---: |
+| 0.00 | 620 | 5.58275% | 5.58275% | 1.73e-16 |
+| 0.00 | 621 | 4.88900% | 4.88900% | 2.3e-15 |
+| 0.05 | 746 | 5.00738% | 5.00738% | 1.6e-16 |
+| 0.05 | 747 | 4.88173% | 4.88173% | 1.39e-16 |
+| 0.50 | 995 | 5.10500% | 5.10500% | 3.33e-16 |
+| 0.50 | 996 | 4.64885% | 4.64885% | 1.46e-15 |
+
+The following perturbations hold the effects, within-screen correlation and marginal list rate fixed. They describe sensitivity to an assumed cross-screen correlation. An empirical uncertainty interval would require observed batches.
+
+| Cross-screen score correlation | Overload at 746 slots | Minimum capacity | Overload at minimum |
+| ---: | ---: | ---: | ---: |
+| 0.0400 | 3.22638% | 731 | 4.99856% |
+| 0.0499 | 4.98932% | 746 | 4.98932% |
+| 0.0500 | 5.00738% | 747 | 4.88173% |
+| 0.0600 | 6.80541% | 760 | 4.95678% |
+
 ### Paired change in list volume
 
 A list found at the lower target is also found at the higher target on the same screen. The gain indicator is therefore Bernoulli. The reported paired MCSE uses its empirical one-screen variance and the number of paired draws.
@@ -135,6 +158,7 @@ A list found at the lower target is also found at the higher target on the same 
 
 - Joint-mass comparison across 60 cases and 1998 cells gave a maximum absolute difference of 2e-15. The maximum absolute difference across summary metrics was 4.44e-15.
 - Band 12 true-signal selection probability was 8.6386603952569e-10 in the rational reference and 8.6386603952569e-10 in the browser kernel. Absolute difference was 6.2e-25. These are analytic calculations at fixed model inputs.
+- Three one-test Gaussian tails retained pFDR equal to zero after JSON round-tripping their paired grids. The absolute report probability rounded to zero, while the log report probability agreed with an asymptotic Mills expansion to within 4.55e-13.
 - The exact FDR and report-composition identities held across 60 rational cases. The adjacent-band joint-law identity held across 20 mixed cases, including endpoint and small-target cases.
 - An exact nonnegative reverse interval recurrence matched every positive joint cell in 6 cases, totaling 202 cells.
 - The shifted-linear-threshold formula held exactly in 2 cases. At target 1e-08, the largest absolute difference from the corresponding limit was 6.25e-08.
@@ -145,6 +169,12 @@ A list found at the lower target is also found at the higher target on the same 
 Each of the 8 independent cases draws 100,000 labeled screens. The largest standardized difference was 2.981 Monte Carlo standard errors.
 The conditional estimates use only nonempty lists. With zero eligible draws the estimate and standard error are undefined. With one eligible draw the estimate is available and the standard error is undefined. A standardized difference requires a positive standard error.
 For Bernoulli metrics, the verifier compares the observed event count with the reference binomial distribution. Both inclusive tails must be at least 2.867e-07. Standardized differences for these metrics are descriptive.
-The band-12 true-discovery simulation observed 0 hits in 100,000 draws. The exact one-sided 95% upper bound is 2.996e-05. At the exact probability, the expected hit count is 8.639e-05. The joint-law comparison supplies the useful precision at this tail.
+The descriptive 95% zero-hit upper bound is reported separately. A constant FDP is checked at the same nominal one-sided tail level as the other checks.
+The band-12 true-discovery simulation observed 0 hits in 100,000 draws. The exact one-sided 95% upper bound is 2.996e-05. At the exact probability, the expected hit count is 8.639e-05.
+
+### Conditional simulation of the band-12 tail
+
+A true discovery requires at least 9 null p-values below the target. The binomial mass of this conditioning event is 3.308814e-07. We drew 1,000,000 restricted screens and observed 2,602 true-discovery hits.
+Multiplying the conditional hit rate by the conditioning mass gives 8.609534e-10, with MCSE 1.686e-11. The rational reference is 8.63866e-10, a difference of 0.173 MCSE.
 
 [Sensitivity figure](sensitivity.svg) · [Numerical comparisons](comparison.csv) · [Monte Carlo estimates and errors](simulation.csv) · [Machine-readable results](key-results.json)

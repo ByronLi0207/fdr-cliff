@@ -3257,3 +3257,6 @@ small-q-all-null,summary,pfdr,1.0,1,0.0
 small-q-all-null,summary,expectedTrueRejections,0.0,0,0.0
 small-q-all-null,summary,expectedFalseRejections,1.000000019166667e-08,1.000000019166665e-08,1.9852334701272664e-23
 small-q-all-null,first_crossing,reportProbability,1e-08,9.999999999999987e-09,1.3234889800848443e-23
+gaussian-tail--45,log_tail,logReportProbability,-1092.633145161777,-1092.6331451617768,2.2737367544323206e-13
+gaussian-tail--47,log_tail,logReportProbability,-1109.2695383172531,-1109.2695383172531,0.0
+gaussian-tail--50,log_tail,logReportProbability,-1338.4591567345828,-1338.4591567345824,4.547473508864641e-13

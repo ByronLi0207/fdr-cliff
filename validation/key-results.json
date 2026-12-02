@@ -1532,6 +1532,32 @@
       "browser": 8.638660395256857e-10,
       "absolute_error": 6.203854594147708e-25
     },
+    "log_tail_checks": [
+      {
+        "id": "gaussian-tail--45",
+        "q": 0.05,
+        "effect": -45,
+        "reference": -1092.633145161777,
+        "browser": -1092.6331451617768,
+        "absolute_error": 2.2737367544323206e-13
+      },
+      {
+        "id": "gaussian-tail--47",
+        "q": 0.5,
+        "effect": -47,
+        "reference": -1109.2695383172531,
+        "browser": -1109.2695383172531,
+        "absolute_error": 0.0
+      },
+      {
+        "id": "gaussian-tail--50",
+        "q": 0.05,
+        "effect": -50,
+        "reference": -1338.4591567345828,
+        "browser": -1338.4591567345824,
+        "absolute_error": 4.547473508864641e-13
+      }
+    ],
     "first_vs_last": {
       "q": 0.05,
       "pvalues": [
@@ -2901,6 +2927,89 @@
         "maximum_total_mass_gap": 1.3322676295501878e-15
       }
     },
+    "batch_capacity_reference": {
+      "checks": [
+        {
+          "cross_screen_correlation": 0.0,
+          "capacity": 620,
+          "overload": 0.05582748331292746,
+          "simpson_overload": 0.05582748331292763,
+          "absolute_difference": 1.734723475976807e-16
+        },
+        {
+          "cross_screen_correlation": 0.0,
+          "capacity": 621,
+          "overload": 0.04889002621810587,
+          "simpson_overload": 0.048890026218108174,
+          "absolute_difference": 2.3037127760972e-15
+        },
+        {
+          "cross_screen_correlation": 0.05,
+          "capacity": 746,
+          "overload": 0.05007384432866179,
+          "simpson_overload": 0.05007384432866195,
+          "absolute_difference": 1.5959455978986625e-16
+        },
+        {
+          "cross_screen_correlation": 0.05,
+          "capacity": 747,
+          "overload": 0.048817288092972005,
+          "simpson_overload": 0.04881728809297187,
+          "absolute_difference": 1.3877787807814457e-16
+        },
+        {
+          "cross_screen_correlation": 0.5,
+          "capacity": 995,
+          "overload": 0.05105002197661765,
+          "simpson_overload": 0.05105002197661798,
+          "absolute_difference": 3.3306690738754696e-16
+        },
+        {
+          "cross_screen_correlation": 0.5,
+          "capacity": 996,
+          "overload": 0.04648848476095542,
+          "simpson_overload": 0.04648848476095688,
+          "absolute_difference": 1.457167719820518e-15
+        }
+      ],
+      "sensitivity": [
+        {
+          "cross_screen_correlation": 0.04,
+          "capacity": 731,
+          "overload": 0.04998557566615634,
+          "previous_overload": 0.05138012325857801,
+          "overload_at_reference_capacity": 0.032263763946239185
+        },
+        {
+          "cross_screen_correlation": 0.0499,
+          "capacity": 746,
+          "overload": 0.049893195942964014,
+          "previous_overload": 0.05117058560834878,
+          "overload_at_reference_capacity": 0.049893195942964014
+        },
+        {
+          "cross_screen_correlation": 0.05,
+          "capacity": 747,
+          "overload": 0.048817288092972005,
+          "previous_overload": 0.05007384432866179,
+          "overload_at_reference_capacity": 0.05007384432866179
+        },
+        {
+          "cross_screen_correlation": 0.06,
+          "capacity": 760,
+          "overload": 0.049567833342573475,
+          "previous_overload": 0.050754960708101794,
+          "overload_at_reference_capacity": 0.06805412161157365
+        }
+      ],
+      "reference_capacity": 746,
+      "orders": [
+        20,
+        28
+      ],
+      "max_order_gap": 2.62552618535139e-11,
+      "max_tail_gap": 2.3037127760972e-15
+    },
     "quadrature": {
       "limit": 8,
       "intervals_per_unit": [
@@ -2910,7 +3019,16 @@
       "omitted_normal_mass": 1.244192114854364e-15,
       "absolute_tolerance": 2e-12,
       "max_grid_refinement_gap": 6.41298646131272e-13,
-      "max_independent_joint_gap": 3.4416913763379853e-15
+      "max_independent_joint_gap": 3.4416913763379853e-15,
+      "high_rho_null": {
+        "rho": 0.999,
+        "q": 0.05,
+        "estimates": [
+          0.04999999999999679,
+          0.049999999999999475
+        ],
+        "maximum_error": 3.2127078775090467e-15
+      }
     }
   },
   "smooth_bands": {
@@ -2922,6 +3040,7 @@
     "rows": [
       {
         "signal_sd": 0.01,
+        "sd_over_center_spacing": 0.10857783165801374,
         "bands": [
           {
             "band": 4,
@@ -2944,6 +3063,7 @@
       },
       {
         "signal_sd": 0.025,
+        "sd_over_center_spacing": 0.27144457914503434,
         "bands": [
           {
             "band": 4,
@@ -2966,6 +3086,7 @@
       },
       {
         "signal_sd": 0.05,
+        "sd_over_center_spacing": 0.5428891582900687,
         "bands": [
           {
             "band": 4,
@@ -2988,6 +3109,7 @@
       },
       {
         "signal_sd": 0.1,
+        "sd_over_center_spacing": 1.0857783165801373,
         "bands": [
           {
             "band": 4,
@@ -3010,6 +3132,7 @@
       },
       {
         "signal_sd": 0.25,
+        "sd_over_center_spacing": 2.7144457914503435,
         "bands": [
           {
             "band": 4,
@@ -3032,6 +3155,7 @@
       },
       {
         "signal_sd": 0.5,
+        "sd_over_center_spacing": 5.428891582900687,
         "bands": [
           {
             "band": 4,
@@ -3054,6 +3178,7 @@
       },
       {
         "signal_sd": 1.0,
+        "sd_over_center_spacing": 10.857783165801374,
         "bands": [
           {
             "band": 4,
@@ -3075,5 +3200,19 @@
         "pfdr_gap": 0.003702389436930291
       }
     ]
+  },
+  "rare_event_simulation": {
+    "band": 12,
+    "minimum_low_nulls": 9,
+    "seed": 6021401,
+    "repetitions": 1000000,
+    "conditioning_probability": 3.308813894312752e-07,
+    "conditional_hits": 2602,
+    "conditional_estimate": 0.0026020000000000075,
+    "estimate": 8.609533753001806e-10,
+    "mcse": 1.6856230078902893e-11,
+    "reference": 8.638660395256851e-10,
+    "error_in_mcse": 0.17279452237365991,
+    "binomial_inclusive_tail": 0.43662143821751875
   }
 }

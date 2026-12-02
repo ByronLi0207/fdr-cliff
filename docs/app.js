@@ -27,7 +27,7 @@
       controlGroup: 'band-control',
       axis: 'Signal p-value band',
       heading: 'Signal band',
-      note: 'All signals move together through p-value bands set by successive BH cutoffs.',
+      note: 'A band spans consecutive BH cutoffs and includes its upper endpoint.',
       setting: value => `Band ${value}`,
       tick: value => String(value),
     },
@@ -210,20 +210,28 @@
 
   function createRow(point, isSelected, setting) {
     const row = document.createElement('tr');
+    row.setAttribute('role', 'row');
     row.dataset.value = point.value;
     row.toggleAttribute('data-selected', isSelected);
     const heading = document.createElement('th');
     heading.scope = 'row';
+    heading.setAttribute('role', 'rowheader');
     heading.textContent = setting(point.value);
     row.append(heading);
     return row;
   }
 
-  function appendCell(row, label, raw, className = '') {
+  function appendCell(row, columnId, display, raw) {
     const cell = document.createElement('td');
-    cell.textContent = label;
+    cell.setAttribute('role', 'cell');
     cell.dataset.value = raw;
-    if (className) cell.className = className;
+    const label = document.createElement('span');
+    label.className = 'table-label';
+    label.setAttribute('aria-hidden', 'true');
+    label.textContent = byId(columnId).textContent;
+    const value = document.createElement('span');
+    value.textContent = display;
+    cell.append(label, value);
     row.append(cell);
   }
 
@@ -245,10 +253,10 @@
       if (selected.value === value) button.setAttribute('aria-current', 'true');
       row.firstChild.replaceChildren(button);
       for (const key of ['reportProbability', 'trueDiscoveryProbability', 'falseOnlyProbability']) {
-        appendCell(row, formatNumber(point[key] * workloadSize, 1), point[key], key === 'reportProbability' ? 'workload' : '');
+        appendCell(row, `comparison-${key}`, formatNumber(point[key] * workloadSize, 1), point[key]);
       }
-      appendCell(row, metricPercent(point, 'pfdr'), point.pfdr);
-      appendCell(row, metricPercent(point, 'falseOnlyGivenReport'), point.falseOnlyGivenReport);
+      appendCell(row, 'comparison-pfdr', metricPercent(point, 'pfdr'), point.pfdr);
+      appendCell(row, 'comparison-falseOnlyGivenReport', metricPercent(point, 'falseOnlyGivenReport'), point.falseOnlyGivenReport);
       return row;
     });
     byId('comparison-body').replaceChildren(...comparisonRows);
@@ -256,7 +264,7 @@
     const seriesRows = points.map(point => {
       const row = createRow(point, selected.value === point.value, model.setting);
       for (const key of ['pfdr', 'fdr', 'reportProbability', 'trueDiscoveryProbability', 'falseOnlyGivenReport']) {
-        appendCell(row, metricPercent(point, key, key === 'fdr' ? 3 : 2), point[key]);
+        appendCell(row, `series-${key}`, metricPercent(point, key, key === 'fdr' ? 3 : 2), point[key]);
       }
       return row;
     });

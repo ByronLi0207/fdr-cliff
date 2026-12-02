@@ -53,11 +53,38 @@ class GaussianFactorTests(unittest.TestCase):
             self.assertAlmostEqual(row["report_indicator_correlation"], 2 * asin(correlation) / pi, places=12)
             self.assertAlmostEqual(row["reference_overload"], .25 + asin(correlation) / (2 * pi), places=12)
 
+    def test_independent_capacity_reference_checks_both_sides_of_the_boundary(self):
+        rows = dependence.batch_dependence_checks(1, (), .5, .5, 2, 1, .05, levels=(8, 16))["rows"]
+        result = dependence.batch_capacity_reference(1, (), .5, .5, 2, .05, rows,
+                                                      sensitivity_correlations=(.04, .06))
+        self.assertEqual(result["reference_capacity"], 1)
+        for row in result["checks"]:
+            correlation = row["cross_screen_correlation"]
+            expected = .25 + asin(correlation) / (2 * pi) if row["capacity"] == 1 else 0.
+            self.assertAlmostEqual(row["overload"], expected, places=12)
+        for row in result["sensitivity"]:
+            self.assertEqual(row["capacity"], 2)
+            self.assertGreater(row["overload_at_reference_capacity"], .05)
+
     def test_high_gaussian_correlation_preserves_one_test_marginal(self):
         law = integrate_gaussian_law(1, (), .05, .95, (16, 32))
         for level in law:
             self.assertAlmostEqual(law[level][1, 1], .05, places=12)
             self.assertAlmostEqual(law[level][0, 0], .95, places=12)
+
+    def test_near_singular_factor_refines_an_unresolved_starting_grid(self):
+        for rho in (.999, 1 - 1e-12):
+            with self.subTest(rho=rho):
+                by_level = integrate_gaussian_law(1, (), .05, rho, (8, 16))
+                self.assertEqual(set(by_level), {8, 16})
+                for law in by_level.values():
+                    self.assertAlmostEqual(law[1, 1], .05, places=12)
+                    self.assertAlmostEqual(law[0, 0], .95, places=12)
+
+    def test_near_singular_two_test_joint_mass_matches_the_orthant_formula(self):
+        rho = .9999
+        law = integrate_gaussian_law(2, (), .5, rho, (8,))[8]
+        self.assertAlmostEqual(law[2, 2], .25 + asin(rho) / (2 * pi), places=12)
 
 
 if __name__ == "__main__":

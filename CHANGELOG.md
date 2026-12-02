@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Preserve Gaussian log tails below binary64 probability range and expose cutoffs aligned with raw-test selection.
+- Refine unresolved Gaussian factor integrals, independently check the capacity bracket, and show sensitivity to batch correlation.
+- Align the zero-variance simulation acceptance level and add a conditional rare-event simulation.
+- Keep review tables readable on narrow screens and clarify the public JavaScript contracts.
 - Return selected input indices, check Gaussian grid targets, and accept alternative p-values with an atom at zero.
 - Check Simpson grid nesting, preserve inclusive capacity risk boundaries, and validate Bernoulli simulation counts with binomial tails.
 - Compare smooth alternatives near adjacent cutoffs and quantify the effect of dependent screens on batch capacity.

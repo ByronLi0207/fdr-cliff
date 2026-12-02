@@ -6,7 +6,7 @@
   <meta name="description" content="An exact comparison of false discovery rates and the lists produced by independent Benjamini–Hochberg screens.">
   <meta name="color-scheme" content="light">
   <link rel="icon" href="data:,">
-  <title>False discovery rates in Benjamini–Hochberg screening</title>
+  <title>Reviewing Benjamini–Hochberg discovery lists</title>
   <link rel="stylesheet" href="article.css">
   <link rel="stylesheet" href="styles.css">
   <script src="core.js" defer></script>
@@ -24,10 +24,10 @@
     </div>
   </nav>
   <main>
-    <h1>False discoveries in BH</h1>
+    <h1>Reviewing BH discovery lists</h1>
     <p class="byline">ByronLi0207 · version 0.1.0 · <time datetime="2026-12-02">2 Dec 2026</time></p>
-    <p>Benjamini–Hochberg (BH) sets a cutoff at each rank. A band is the p-value interval between consecutive cutoffs.</p>
-    <p>FDR is <strong id="fdr">4.375%</strong> here. It averages the false share across all screens. pFDR averages among nonempty lists.</p>
+    <p>Benjamini–Hochberg (BH) screens flag experiments for review. Similar effects can put p-values near one cutoff.</p>
+    <p>FDR averages the false share over all screens (<strong id="fdr">4.375%</strong> here). Among lists reaching review, that average is pFDR.</p>
 
     <figure class="wide" id="explorer" aria-labelledby="plot-title">
       <p class="plot-title" id="plot-title"></p>
@@ -84,46 +84,42 @@
         Lists appear in <strong id="report">—</strong> of screens, with a mean false share of <strong id="pfdr">—</strong> among those lists.
       </p>
       <figcaption>
-        Figure 1. <span id="chart-note"></span> The solid pFDR line averages nonempty lists. The dashed FDR line counts empty lists as zero. The computation is in <a href="core.js"><code>docs/core.js</code></a>.
+        <span id="chart-note"></span> <a href="core.js">Calculation</a>.
       </figcaption>
     </figure>
 
     <h2 id="workload">Review workload</h2>
     <p><span id="mechanism-title"></span> <span id="mechanism-detail"></span></p>
-    <div class="table-scroll" tabindex="0" role="region" aria-label="Review workload comparison">
-      <table id="comparison-table" class="workload-table">
-        <caption id="comparison-note"></caption>
-        <thead>
-          <tr>
-            <th id="comparison-setting" scope="col">Signal band</th>
-            <th scope="col">Lists to review</th>
-            <th scope="col">With a true discovery</th>
-            <th scope="col">All false</th>
-            <th scope="col">pFDR</th>
-            <th scope="col">All false among lists</th>
-          </tr>
-        </thead>
-        <tbody id="comparison-body"></tbody>
-      </table>
-    </div>
+    <table id="comparison-table" class="data-table" role="table" aria-labelledby="comparison-note">
+      <caption id="comparison-note"></caption>
+      <thead role="rowgroup">
+        <tr role="row">
+          <th id="comparison-setting" scope="col" role="columnheader">Signal band</th>
+          <th id="comparison-reportProbability" scope="col" role="columnheader">Lists to review</th>
+          <th id="comparison-trueDiscoveryProbability" scope="col" role="columnheader">With a true discovery</th>
+          <th id="comparison-falseOnlyProbability" scope="col" role="columnheader">All false</th>
+          <th id="comparison-pfdr" scope="col" role="columnheader">pFDR</th>
+          <th id="comparison-falseOnlyGivenReport" scope="col" role="columnheader">All false among lists</th>
+        </tr>
+      </thead>
+      <tbody id="comparison-body" role="rowgroup"></tbody>
+    </table>
     <details id="chart-data">
       <summary>Chart values</summary>
-      <div class="table-scroll" tabindex="0" role="region" aria-label="Chart values">
-        <table id="series-table">
-          <caption id="series-caption">Probabilities for all locations on the current chart.</caption>
-          <thead>
-            <tr>
-              <th id="series-setting" scope="col">Signal band</th>
-              <th scope="col">pFDR</th>
-              <th scope="col">FDR</th>
-              <th scope="col">P(list)</th>
-              <th scope="col">P(any true discovery)</th>
-              <th scope="col">P(all false | list)</th>
-            </tr>
-          </thead>
-          <tbody id="series-body"></tbody>
-        </table>
-      </div>
+      <table id="series-table" class="data-table" role="table" aria-labelledby="series-caption">
+        <caption id="series-caption">Probabilities for all locations on the current chart.</caption>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th id="series-setting" scope="col" role="columnheader">Signal band</th>
+            <th id="series-pfdr" scope="col" role="columnheader">pFDR</th>
+            <th id="series-fdr" scope="col" role="columnheader">FDR</th>
+            <th id="series-reportProbability" scope="col" role="columnheader">P(list)</th>
+            <th id="series-trueDiscoveryProbability" scope="col" role="columnheader">P(any true discovery)</th>
+            <th id="series-falseOnlyGivenReport" scope="col" role="columnheader">P(all false | list)</th>
+          </tr>
+        </thead>
+        <tbody id="series-body" role="rowgroup"></tbody>
+      </table>
     </details>
 
     <h2 id="method">Method</h2>
@@ -150,22 +146,45 @@
     <h2 id="validation">Validation</h2>
     <p>The independent terminal-rank reference uses rational arithmetic. For the fixed-effects benchmark, it starts from independently evaluated double-precision Gaussian CDF values and represents them as rationals. The browser calculation was compared against 1,998 joint cells in 60 cases. The greatest absolute joint-cell difference was 2 × 10<sup>−15</sup>.</p>
     <p>Eight cases were also checked by simulation, with 100,000 independent labeled screens in each. The greatest standardized difference was 2.981 Monte Carlo standard errors.</p>
-    <div class="table-scroll" tabindex="0" role="region" aria-label="Numerical validation comparison">
-      <table>
-        <caption>Selected probability comparisons at the 5% target. Values are rounded for display. The absolute differences use the unrounded results in <code>validation/comparison.csv</code>.</caption>
-        <thead>
-          <tr><th scope="col">Quantity</th><th scope="col">Reference</th><th scope="col">Browser</th><th scope="col">Abs. difference</th></tr>
-        </thead>
-        <tbody>
-          <tr><th scope="row">Band 4 pFDR</th><td>0.2701338673</td><td>0.2701338673</td><td>5.55 × 10<sup>−17</sup></td></tr>
-          <tr><th scope="row">Band 5 pFDR</th><td>0.7868930310</td><td>0.7868930310</td><td>1.11 × 10<sup>−16</sup></td></tr>
-          <tr><th scope="row">Band 12 Pr(<var>R</var> &gt; <var>V</var>)</th><td>8.6386604 × 10<sup>−10</sup></td><td>8.6386604 × 10<sup>−10</sup></td><td>6.20 × 10<sup>−25</sup></td></tr>
-          <tr><th scope="row">Fixed effects pFDR</th><td>0.0644960996</td><td>0.0644960996</td><td>0</td></tr>
-        </tbody>
-      </table>
-    </div>
+    <table id="validation-table" class="data-table" role="table" aria-labelledby="validation-caption">
+      <caption id="validation-caption">Selected probability comparisons at the 5% target. Values are rounded for display. The absolute differences use the unrounded results in <code>validation/comparison.csv</code>.</caption>
+      <thead role="rowgroup">
+        <tr role="row">
+          <th scope="col" role="columnheader">Quantity</th>
+          <th scope="col" role="columnheader">Reference</th>
+          <th scope="col" role="columnheader">Browser</th>
+          <th scope="col" role="columnheader">Abs. difference</th>
+        </tr>
+      </thead>
+      <tbody role="rowgroup">
+        <tr role="row">
+          <th scope="row" role="rowheader">Band 4 pFDR</th>
+          <td role="cell"><span class="table-label" aria-hidden="true">Reference</span><span>0.2701338673</span></td>
+          <td role="cell"><span class="table-label" aria-hidden="true">Browser</span><span>0.2701338673</span></td>
+          <td role="cell"><span class="table-label" aria-hidden="true">Abs. difference</span><span>5.55 × 10<sup>−17</sup></span></td>
+        </tr>
+        <tr role="row">
+          <th scope="row" role="rowheader">Band 5 pFDR</th>
+          <td role="cell"><span class="table-label" aria-hidden="true">Reference</span><span>0.7868930310</span></td>
+          <td role="cell"><span class="table-label" aria-hidden="true">Browser</span><span>0.7868930310</span></td>
+          <td role="cell"><span class="table-label" aria-hidden="true">Abs. difference</span><span>1.11 × 10<sup>−16</sup></span></td>
+        </tr>
+        <tr role="row">
+          <th scope="row" role="rowheader">Band 12 Pr(<var>R</var> &gt; <var>V</var>)</th>
+          <td role="cell"><span class="table-label" aria-hidden="true">Reference</span><span>8.6386604 × 10<sup>−10</sup></span></td>
+          <td role="cell"><span class="table-label" aria-hidden="true">Browser</span><span>8.6386604 × 10<sup>−10</sup></span></td>
+          <td role="cell"><span class="table-label" aria-hidden="true">Abs. difference</span><span>6.20 × 10<sup>−25</sup></span></td>
+        </tr>
+        <tr role="row">
+          <th scope="row" role="rowheader">Fixed effects pFDR</th>
+          <td role="cell"><span class="table-label" aria-hidden="true">Reference</span><span>0.0644960996</span></td>
+          <td role="cell"><span class="table-label" aria-hidden="true">Browser</span><span>0.0644960996</span></td>
+          <td role="cell"><span class="table-label" aria-hidden="true">Abs. difference</span><span>0</span></td>
+        </tr>
+      </tbody>
+    </table>
 
-    <p>A second rational calculation verifies the terminal probabilities by adding nonnegative interval masses. The repository's <code>validation/results.md</code> also compares continuous effect profiles at a fixed target and checks paired simulations of shared Gaussian noise by conditioning on the common factor. In that synthetic model, 600 review slots are exceeded in 38.33% of batches at the 5% target and correlation 0.50. Each batch has 1,000 independently generated screens.</p>
+    <p>A second rational calculation verifies the terminal probabilities by adding nonnegative interval masses. The repository's <code>validation/results.md</code> also compares continuous effect profiles and checks paired simulations against Gaussian factor integration. In that synthetic model, integration gives a 38.33% chance of exceeding 600 review slots at a 5% BH target and within-screen score correlation of 0.50. Each batch has 1,000 independently generated screens.</p>
 
     <h2 id="limitations">Limitations</h2>
     <p>The screen assumes independent tests, calibrated uniform null p-values and known truth labels. The clustered and split-band models deliberately position the signals relative to the rejection cutoffs. The fixed-effects benchmark uses synthetic Gaussian shifts. Test statistics with shared traffic or outcomes can be dependent, and their discovery probabilities require a model for that dependence. The review frequencies describe repeated screens at fixed design inputs.</p>
