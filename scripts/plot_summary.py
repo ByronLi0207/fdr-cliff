@@ -26,7 +26,7 @@ def draw_false_share(rows, setup):
     fdr = 100 * rows[0]["summary"]["fdr"]
     before, after = values[3:5]
     fig, ax = new_figure(
-        f"Moving signals one band raised the mean false share from {before:.1f}% to {after:.1f}%",
+        f"The mean false share rose from {before:.1f}% to {after:.1f}% between bands 4 and 5",
         f"Average false share of BH discovery lists, % · {setup['m']} independent tests, "
         f"{setup['signals']} true signals, {setup['q']:.0%} target",
         height_px=980,
@@ -38,7 +38,8 @@ def draw_false_share(rows, setup):
     ax.set(xlim=(0.6, 12.4), ylim=(0, 109))
     ax.set_xticks([1, 2, 3, 4, 5, 6, 8, 10, 12])
     ax.set_yticks([0, 25, 50, 75, 100], ["0", "25", "50", "75", "100%"])
-    ax.set_xlabel("Signal p-value band", color=COLORS["dek"], family=SANS, labelpad=7)
+    ax.set_xlabel("Signal p-value band (between consecutive BH cutoffs)", color=COLORS["dek"],
+                  family=SANS, labelpad=7)
     ax.axhline(fdr, color=COLORS["dek"], linewidth=1.15, linestyle=(0, (4, 3)))
     ax.step(steps, values, where="mid", color=COLORS["main"], linewidth=2.3, zorder=3)
     ax.scatter([4, 5], [before, after], s=30, color=COLORS["main"], edgecolors="white",
@@ -59,39 +60,27 @@ def draw_false_share(rows, setup):
 
 def draw_review_cover(rows, setup):
     before, after = [row["per_1000"] for row in rows[3:5]]
-    decrease = 1 - after["report"] / before["report"]
     fig, ax = new_figure(
-        f"From band 4 to 5, expected review lists fell {decrease:.0%}",
-        f"BH lists per 1,000 screens · {setup['m']} independent tests, "
+        f"From band 4 to 5, review lists fell from {before['report']:.1f} to {after['report']:.1f}",
+        f"Expected lists per 1,000 screens · {setup['m']} independent tests, "
         f"{setup['signals']} signals, {setup['q']:.0%} target",
         dpi=250,
-        title_chars=39,
+        title_chars=40,
         subtitle_chars=79,
     )
-    positions = [1.05, 0]
-    ax.set(xlim=(0, 185), ylim=(-0.45, 1.51))
-    ax.set_xticks([0, 40, 80, 120, 160])
+    positions = [1.0, 0.43]
+    ax.set(xlim=(0, 185), ylim=(-0.1, 1.55))
+    ax.set_xticks([])
     ax.set_yticks(positions, ["Band 4", "Band 5"])
-    style_axes(ax)
+    style_axes(ax, grid_axis=None)
     ax.tick_params(axis="y", colors=COLORS["ink"], labelsize=13)
     for position, case in zip(positions, (before, after)):
-        ax.barh(position, case["with_true"], height=0.25, color=COLORS["main"])
-        if case["all_false"] > 0:
-            ax.barh(position, case["all_false"], left=case["with_true"],
-                    height=0.25, color=COLORS["second"])
+        ax.barh(position, case["report"], height=0.34, color=COLORS["main"])
         ax.text(case["report"] + 4, position, f"{case['report']:.1f}", va="center",
                 fontsize=14, family=SANS, color=COLORS["ink"], fontweight="bold")
 
-    ax.text(4, positions[0], "All contain a true discovery", va="center",
-            fontsize=12, family=SANS, color="white")
-    ax.text(after["with_true"] / 2, positions[1], f"{after['with_true']:.1f}",
-            ha="center", va="center", fontsize=12, family=SANS, color="white")
-    ax.text(after["with_true"], positions[1] + 0.155, f"{after['all_false']:.1f} entirely false",
-            va="bottom", fontsize=12, family=SANS, color=COLORS["ink"])
-
-    # Keep the single source line readable in a narrow preview.
-    fig._layout["u"] *= 1.25
-    finish(fig, note="", source=SOURCE,
+    note = f"Band 5 yields {after['all_false']:.1f} entirely false lists per 1,000 screens."
+    finish(fig, note=note, source=SOURCE,
            credit=CREDIT, path=OUTPUT / "cover.png")
 
 

@@ -37,7 +37,7 @@ h3 { margin-top: 24px; }
   font-size: 15px;
 }
 
-.primary-control { flex: 1 1 255px; min-width: 0; }
+.primary-control { flex: 0 1 390px; min-width: 0; }
 .primary-control .control input[type='range'] { max-width: 300px; }
 .model-settings[open] { flex: 1 1 100%; }
 .model-settings .controls {
@@ -92,14 +92,21 @@ details[open] .table-scroll { margin-top: 10px; }
 }
 
 @media (max-width: 460px) {
-  .topbar div { column-gap: 12px; padding-block: 6px; }
+  .topbar div { column-gap: 9px; padding: 6px 14px; }
   .topbar .name { width: 100%; }
   main { padding-top: 12px; }
+  h1 { font-size: 26px; }
   main > p { margin-bottom: 12px; }
   .byline { margin-bottom: 16px; }
   figure.wide { margin-top: 16px; }
   #chart { height: 255px; }
   .control { gap: 7px; }
   .control label { max-width: 58%; }
+  .control input[type='range'] { flex-basis: 100px; }
   .equation { padding-left: 0; }
+}
+
+@media (max-width: 360px) {
+  .control-bar { column-gap: 8px; }
+  .control select { padding-inline: 3px; }
 }

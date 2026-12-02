@@ -27,34 +27,47 @@ test("BH selects the last eligible rank after a skipped threshold", () => {
   const result = bhOutcome(input, 0.06);
   assert.equal(result.rejections, 3);
   close(result.cutoff, 0.045);
+  assert.deepEqual(result.rejectedIndices, [1, 2, 3]);
   assert.deepEqual(input, [0.9, 0.039, 0.001, 0.041]);
 });
 
 test("BH accepts p-values exactly on a critical threshold", () => {
   assert.deepEqual(bhOutcome([0.025, 0.025, 0.9, 0.9], 0.05), {
-    rejections: 2, cutoff: 0.025,
+    rejections: 2, cutoff: 0.025, rejectedIndices: [0, 1],
   });
-  assert.deepEqual(bhOutcome([0, 0.5], 0), { rejections: 1, cutoff: 0 });
+  assert.deepEqual(bhOutcome([0, 0.5], 0), { rejections: 1, cutoff: 0, rejectedIndices: [0] });
 });
 
 test("BH retains q exactly as the last cutoff for a tied screen", () => {
   assert.deepEqual(bhOutcome(Array(11).fill(0.03), 0.03), {
-    rejections: 11, cutoff: 0.03,
+    rejections: 11, cutoff: 0.03, rejectedIndices: Array.from({ length: 11 }, (_, index) => index),
   });
 });
 
 test("BH rounds the interior decimal cutoff once, preserving exact ties", () => {
   const screen = value => [...Array(7).fill(value), 1, 1, 1];
-  assert.deepEqual(bhOutcome(screen(0.007), 0.01), { rejections: 7, cutoff: 0.007 });
+  assert.deepEqual(bhOutcome(screen(0.007), 0.01), {
+    rejections: 7, cutoff: 0.007, rejectedIndices: [0, 1, 2, 3, 4, 5, 6],
+  });
   assert.deepEqual(bhOutcome(screen(0.007000000000000001), 0.01), {
-    rejections: 0, cutoff: 0,
+    rejections: 0, cutoff: 0, rejectedIndices: [],
   });
 });
 
 test("rounding an interior cutoff to a subnormal value does not admit a larger p-value", () => {
   const q = Number.MIN_VALUE;
-  assert.deepEqual(bhOutcome([q, q, 1], q), { rejections: 0, cutoff: 0 });
-  assert.deepEqual(bhOutcome([q, q, q], q), { rejections: 3, cutoff: q });
+  assert.deepEqual(bhOutcome([q, q, 1], q), { rejections: 0, cutoff: 0, rejectedIndices: [] });
+  assert.deepEqual(bhOutcome([q, q, q], q), { rejections: 3, cutoff: q, rejectedIndices: [0, 1, 2] });
+});
+
+test("BH supplies selected input indices when the displayed cutoff rounds up", () => {
+  const q = Number.MIN_VALUE;
+  const values = new Float64Array([0, q, 1, 0, 0]);
+  const result = bhOutcome(values, q);
+  assert.equal(result.rejections, 3);
+  assert.equal(result.cutoff, q);
+  assert.deepEqual(result.rejectedIndices, [0, 3, 4]);
+  assert.deepEqual([...values], [0, q, 1, 0, 0]);
 });
 
 test("null-only and true-signal reports contribute to different event probabilities", () => {
@@ -89,6 +102,22 @@ test("different independent alternative CDFs keep their own conditional thinning
   close(masses.get("2,0"), 0.28);
   close(masses.get("1,0"), 0.36);
   close(masses.get("0,0"), 0.36);
+});
+
+test("raw and paired CDFs admit alternative point masses at zero", () => {
+  assert.deepEqual(bhLaw({ m: 1, q: 0.05, alternatives: [{ count: 1, cdf: [1, 1] }] }).joint,
+    [{ rejections: 1, falseRejections: 0, mass: 1 }]);
+  const lower = [0.4, 0.4, 0.4];
+  const upper = [0.6, 0.6, 0.6];
+  for (const cdf of [lower, { lower, upper, scale: 1 }]) {
+    const { joint } = bhLaw({ m: 2, q: 0.2, alternatives: [{ count: 1, cdf }] });
+    const masses = jointMap(joint);
+    assert.equal(masses.size, 4);
+    close(masses.get("2,1"), 2 / 25);
+    close(masses.get("1,1"), 3 / 50);
+    close(masses.get("1,0"), 8 / 25);
+    close(masses.get("0,0"), 27 / 50);
+  }
 });
 
 test("all-null FDR and report probability equal q, even at a tiny q", () => {
@@ -254,6 +283,16 @@ test("a full Gaussian CDF slice preserves its survival probabilities", () => {
   assert.ok(cdf instanceof Float64Array);
   const { summary } = bhLaw({ m: 2, q, alternatives: [{ count: 1, cdf }] });
   close(summary.falseOnlyProbability, 4.95724379118603e-27, 3e-40);
+});
+
+test("Gaussian CDF grids retain the target that generated them", () => {
+  const grids = [gaussianCdf(2, 0.05, 0), gaussianCdf(2, 0.05, 0).slice(),
+    JSON.parse(JSON.stringify(gaussianCdf(2, 0.05, 0, { paired: true })))];
+  for (const cdf of grids) {
+    const alternatives = [{ count: 1, cdf }];
+    assert.throws(() => bhLaw({ m: 2, q: 0.5, alternatives }), /target.*match/i);
+    close(bhLaw({ m: 2, q: 0.05, alternatives }).summary.reportProbability, 0.05);
+  }
 });
 
 test("a Gaussian signal uses the first cutoff even below the smallest double", () => {

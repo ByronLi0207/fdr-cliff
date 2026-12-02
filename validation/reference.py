@@ -28,7 +28,7 @@ def split_cdf(m: int, band: int, early_fraction: Fraction) -> CDF:
     return tuple(values)
 
 
-def gaussian_cdf(m: int, q: Fraction, effect: float) -> CDF:
+def gaussian_cdf(m: int, q: Fraction, effect: float, *, scale: float = 1.0) -> CDF:
     """Tabulate the one-sided Gaussian p-value CDF in double precision."""
     normal = NormalDist()
     cdf = [ZERO]
@@ -38,7 +38,7 @@ def gaussian_cdf(m: int, q: Fraction, effect: float) -> CDF:
             cdf.append(threshold)
             continue
         z = normal.inv_cdf(float(threshold)) + effect
-        cdf.append(Fraction(str(erfc(-z / sqrt(2)) / 2)))
+        cdf.append(Fraction(str(erfc(-z / (sqrt(2) * scale)) / 2)))
     return tuple(cdf)
 
 

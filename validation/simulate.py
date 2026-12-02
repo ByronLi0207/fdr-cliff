@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from fractions import Fraction
 from functools import lru_cache
-from math import erfc, expm1, log, sqrt
+from math import erfc, exp, expm1, fsum, lgamma, log, log1p, sqrt
 from random import Random
 from typing import Callable, Sequence
 
@@ -11,11 +11,13 @@ from typing import Callable, Sequence
 @dataclass
 class Moments:
     n: int = 0
+    positive_count: int = 0
     mean: float = 0.0
     sum_squared_deviations: float = 0.0
 
     def add(self, value: float) -> None:
         self.n += 1
+        self.positive_count += value > 0
         delta = value - self.mean
         self.mean += delta / self.n
         self.sum_squared_deviations += delta * (value - self.mean)
@@ -29,7 +31,36 @@ class Moments:
             "mcse": sqrt(self.sum_squared_deviations / (n * (n - 1))) if n > 1 else None,
             "zero_event_upper_95": -expm1(log(0.05) / n) if n and self.mean == 0 else None,
             "effective_repetitions": n,
+            "positive_count": self.positive_count,
         }
+
+
+def binomial_inclusive_tail(n: int, hits: int, probability: float) -> float:
+    """Return the smaller of P(X <= hits) and P(X >= hits) for a binomial X."""
+    if probability == 0:
+        return float(hits == 0)
+    if probability == 1:
+        return float(hits == n)
+    log_mass = (lgamma(n + 1) - lgamma(hits + 1) - lgamma(n - hits + 1)
+                + hits * log(probability) + (n - hits) * log1p(-probability))
+    # Sum from the observed count away from the mode, starting at unit mass.
+    # This avoids both a normal approximation and underflow in the terms.
+    term = total = 1.0
+    if hits <= (n + 1) * probability:
+        for k in range(hits, 0, -1):
+            term *= (k / (n - k + 1)) * ((1 - probability) / probability)
+            if total + term == total:
+                break
+            total += term
+    else:
+        for k in range(hits, n):
+            term *= ((n - k) / (k + 1)) * (probability / (1 - probability))
+            if total + term == total:
+                break
+            total += term
+    tail = exp(log_mass + log(total))
+    other_tail = fsum((1.0, -tail, exp(log_mass)))
+    return max(0.0, min(tail, other_tail, 1.0))
 
 
 def uniform_band_draws(

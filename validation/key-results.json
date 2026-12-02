@@ -1535,18 +1535,23 @@
     "first_vs_last": {
       "q": 0.05,
       "pvalues": [
-        0.005,
-        0.021,
-        0.029,
         0.8,
-        0.9
+        0.029,
+        0.005,
+        0.9,
+        0.021
       ],
       "eligible_ranks": [
         1,
         3
       ],
       "first_crossing": 1,
-      "bh_rank": 3
+      "bh_rank": 3,
+      "rejected_indices": [
+        1,
+        2,
+        4
+      ]
     }
   },
   "simulation": {
@@ -1563,9 +1568,11 @@
             "mcse": 0.0,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 100000,
             "reference": 1.0,
             "absolute_error": 0.0,
-            "error_in_mcse": null
+            "error_in_mcse": null,
+            "binomial_inclusive_tail": 1.0
           },
           {
             "metric": "trueDiscoveryProbability",
@@ -1573,9 +1580,11 @@
             "mcse": 0.0,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 100000,
             "reference": 1.0,
             "absolute_error": 0.0,
-            "error_in_mcse": null
+            "error_in_mcse": null,
+            "binomial_inclusive_tail": 1.0
           },
           {
             "metric": "falseOnlyProbability",
@@ -1583,9 +1592,11 @@
             "mcse": 0.0,
             "zero_event_upper_95": 2.9956874019427958e-05,
             "effective_repetitions": 100000,
+            "positive_count": 0,
             "reference": 0.0,
             "absolute_error": 0.0,
-            "error_in_mcse": null
+            "error_in_mcse": null,
+            "binomial_inclusive_tail": 1.0
           },
           {
             "metric": "fdr",
@@ -1593,9 +1604,11 @@
             "mcse": 0.0003236506272222476,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 16376,
             "reference": 0.04375,
             "absolute_error": 0.00046996428571455945,
-            "error_in_mcse": 1.452072840853294
+            "error_in_mcse": 1.452072840853294,
+            "binomial_inclusive_tail": null
           },
           {
             "metric": "falseOnlyGivenReport",
@@ -1603,9 +1616,11 @@
             "mcse": 0.0,
             "zero_event_upper_95": 2.9956874019427958e-05,
             "effective_repetitions": 100000,
+            "positive_count": 0,
             "reference": 0.0,
             "absolute_error": 0.0,
-            "error_in_mcse": null
+            "error_in_mcse": null,
+            "binomial_inclusive_tail": 1.0
           },
           {
             "metric": "pfdr",
@@ -1613,9 +1628,11 @@
             "mcse": 0.0003236506272222476,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 16376,
             "reference": 0.04375,
             "absolute_error": 0.00046996428571455945,
-            "error_in_mcse": 1.452072840853294
+            "error_in_mcse": 1.452072840853294,
+            "binomial_inclusive_tail": null
           }
         ]
       },
@@ -1631,9 +1648,11 @@
             "mcse": 0.0011610727285139412,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 16060,
             "reference": 0.16195673810491795,
             "absolute_error": 0.0013567381049165161,
-            "error_in_mcse": 1.168521205948061
+            "error_in_mcse": 1.168521205948061,
+            "binomial_inclusive_tail": 0.12290030384954452
           },
           {
             "metric": "trueDiscoveryProbability",
@@ -1641,9 +1660,11 @@
             "mcse": 0.0011610727285139412,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 16060,
             "reference": 0.16195673810491795,
             "absolute_error": 0.0013567381049165161,
-            "error_in_mcse": 1.168521205948061
+            "error_in_mcse": 1.168521205948061,
+            "binomial_inclusive_tail": 0.12290030384954452
           },
           {
             "metric": "falseOnlyProbability",
@@ -1651,9 +1672,11 @@
             "mcse": 0.0,
             "zero_event_upper_95": 2.9956874019427958e-05,
             "effective_repetitions": 100000,
+            "positive_count": 0,
             "reference": 0.0,
             "absolute_error": 0.0,
-            "error_in_mcse": null
+            "error_in_mcse": null,
+            "binomial_inclusive_tail": 1.0
           },
           {
             "metric": "fdr",
@@ -1661,9 +1684,11 @@
             "mcse": 0.0003194089818201633,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 16060,
             "reference": 0.04375,
             "absolute_error": 0.0005678214285713273,
-            "error_in_mcse": 1.7777253016980832
+            "error_in_mcse": 1.7777253016980832,
+            "binomial_inclusive_tail": null
           },
           {
             "metric": "falseOnlyGivenReport",
@@ -1671,9 +1696,11 @@
             "mcse": 0.0,
             "zero_event_upper_95": 0.00018651636913544095,
             "effective_repetitions": 16060,
+            "positive_count": 0,
             "reference": 0.0,
             "absolute_error": 0.0,
-            "error_in_mcse": null
+            "error_in_mcse": null,
+            "binomial_inclusive_tail": 1.0
           },
           {
             "metric": "pfdr",
@@ -1681,9 +1708,11 @@
             "mcse": 0.00042047130466466275,
             "zero_event_upper_95": null,
             "effective_repetitions": 16060,
+            "positive_count": 16060,
             "reference": 0.2701338673026257,
             "absolute_error": 0.001253552412035397,
-            "error_in_mcse": 2.9813031189729795
+            "error_in_mcse": 2.9813031189729795,
+            "binomial_inclusive_tail": null
           }
         ]
       },
@@ -1699,9 +1728,11 @@
             "mcse": 0.0007256124924054806,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 5576,
             "reference": 0.05559840826612349,
             "absolute_error": 0.00016159173387611525,
-            "error_in_mcse": 0.22269701192770525
+            "error_in_mcse": 0.22269701192770525,
+            "binomial_inclusive_tail": 0.4136950132626105
           },
           {
             "metric": "trueDiscoveryProbability",
@@ -1709,9 +1740,11 @@
             "mcse": 0.00044509942387625177,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 2022,
             "reference": 0.020145631653192008,
             "absolute_error": 7.436834680791399e-05,
-            "error_in_mcse": 0.1670825501418536
+            "error_in_mcse": 0.1670825501418536,
+            "binomial_inclusive_tail": 0.4365815828145553
           },
           {
             "metric": "falseOnlyProbability",
@@ -1719,9 +1752,11 @@
             "mcse": 0.0005854677717219905,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 3554,
             "reference": 0.03545277661293148,
             "absolute_error": 8.722338706772942e-05,
-            "error_in_mcse": 0.14898068054401373
+            "error_in_mcse": 0.14898068054401373,
+            "binomial_inclusive_tail": 0.4430652420169176
           },
           {
             "metric": "fdr",
@@ -1729,9 +1764,11 @@
             "mcse": 0.0006087958885706679,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 5576,
             "reference": 0.04375,
             "absolute_error": 0.00011010714285741852,
-            "error_in_mcse": 0.18086052308258566
+            "error_in_mcse": 0.18086052308258566,
+            "binomial_inclusive_tail": null
           },
           {
             "metric": "falseOnlyGivenReport",
@@ -1739,9 +1776,11 @@
             "mcse": 0.0064387874132863015,
             "zero_event_upper_95": null,
             "effective_repetitions": 5576,
+            "positive_count": 3554,
             "reference": 0.637658122211623,
             "absolute_error": 0.0002836602317094483,
-            "error_in_mcse": 0.04405491492452778
+            "error_in_mcse": 0.04405491492452778,
+            "binomial_inclusive_tail": 0.4874700806955152
           },
           {
             "metric": "pfdr",
@@ -1749,9 +1788,11 @@
             "mcse": 0.0037991244809270582,
             "zero_event_upper_95": null,
             "effective_repetitions": 5576,
+            "positive_count": 5576,
             "reference": 0.7868930310124937,
             "absolute_error": 0.00030574365852598095,
-            "error_in_mcse": 0.08047739948004382
+            "error_in_mcse": 0.08047739948004382,
+            "binomial_inclusive_tail": null
           }
         ]
       },
@@ -1767,9 +1808,11 @@
             "mcse": 0.0008034827234264993,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 6937,
             "reference": 0.06889319949597279,
             "absolute_error": 0.0004768005040266532,
-            "error_in_mcse": 0.5934172448578725
+            "error_in_mcse": 0.5934172448578725,
+            "binomial_inclusive_tail": 0.2775128985259174
           },
           {
             "metric": "trueDiscoveryProbability",
@@ -1777,9 +1820,11 @@
             "mcse": 0.0006047714059746381,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 3802,
             "reference": 0.03787201995965775,
             "absolute_error": 0.00014798004034268647,
-            "error_in_mcse": 0.24468756108633255
+            "error_in_mcse": 0.24468756108633255,
+            "binomial_inclusive_tail": 0.4054474585057657
           },
           {
             "metric": "falseOnlyProbability",
@@ -1787,9 +1832,11 @@
             "mcse": 0.0005510669757371776,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 3135,
             "reference": 0.031021179536315047,
             "absolute_error": 0.0003288204636853094,
-            "error_in_mcse": 0.5966978210687315
+            "error_in_mcse": 0.5966978210687315,
+            "binomial_inclusive_tail": 0.2767615234764209
           },
           {
             "metric": "fdr",
@@ -1797,9 +1844,11 @@
             "mcse": 0.0005828262859159174,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 6937,
             "reference": 0.04375,
             "absolute_error": 0.0003744523809525585,
-            "error_in_mcse": 0.6424768237144671
+            "error_in_mcse": 0.6424768237144671,
+            "binomial_inclusive_tail": null
           },
           {
             "metric": "falseOnlyGivenReport",
@@ -1807,9 +1856,11 @@
             "mcse": 0.005975834924804699,
             "zero_event_upper_95": null,
             "effective_repetitions": 6937,
+            "positive_count": 3135,
             "reference": 0.45027926940928925,
             "absolute_error": 0.0016451936150729263,
-            "error_in_mcse": 0.2753077412235737
+            "error_in_mcse": 0.2753077412235737,
+            "binomial_inclusive_tail": 0.3959978108167092
           },
           {
             "metric": "pfdr",
@@ -1817,9 +1868,11 @@
             "mcse": 0.004038897966760492,
             "zero_event_upper_95": null,
             "effective_repetitions": 6937,
+            "positive_count": 6937,
             "reference": 0.6350409085378221,
             "absolute_error": 0.001033077060451193,
-            "error_in_mcse": 0.25578191599620936
+            "error_in_mcse": 0.25578191599620936,
+            "binomial_inclusive_tail": null
           }
         ]
       },
@@ -1835,9 +1888,11 @@
             "mcse": 0.0015687453934979567,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 43750,
             "reference": 0.43802138164813936,
             "absolute_error": 0.0005213816481388633,
-            "error_in_mcse": 0.33235581140180886
+            "error_in_mcse": 0.33235581140180886,
+            "binomial_inclusive_tail": 0.371074390926263
           },
           {
             "metric": "trueDiscoveryProbability",
@@ -1845,9 +1900,11 @@
             "mcse": 0.00156692962595151,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 43310,
             "reference": 0.4338560943694044,
             "absolute_error": 0.0007560943694039368,
-            "error_in_mcse": 0.48253243596999607
+            "error_in_mcse": 0.48253243596999607,
+            "binomial_inclusive_tail": 0.3159205733619328
           },
           {
             "metric": "falseOnlyProbability",
@@ -1855,9 +1912,11 @@
             "mcse": 0.0002093008315042743,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 440,
             "reference": 0.004165287278734967,
             "absolute_error": 0.00023471272126503878,
-            "error_in_mcse": 1.1214132288826837
+            "error_in_mcse": 1.1214132288826837,
+            "binomial_inclusive_tail": 0.1301152949709656
           },
           {
             "metric": "fdr",
@@ -1865,9 +1924,11 @@
             "mcse": 0.00025605373062789495,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 1442,
             "reference": 0.00875,
             "absolute_error": 0.0003233333333333803,
-            "error_in_mcse": 1.262755799497638
+            "error_in_mcse": 1.262755799497638,
+            "binomial_inclusive_tail": null
           },
           {
             "metric": "falseOnlyGivenReport",
@@ -1875,9 +1936,11 @@
             "mcse": 0.00047704385675676804,
             "zero_event_upper_95": null,
             "effective_repetitions": 43750,
+            "positive_count": 440,
             "reference": 0.00950932409523543,
             "absolute_error": 0.000547818761907409,
-            "error_in_mcse": 1.148361422431496
+            "error_in_mcse": 1.148361422431496,
+            "binomial_inclusive_tail": 0.12435361344266435
           },
           {
             "metric": "pfdr",
@@ -1885,9 +1948,11 @@
             "mcse": 0.0005805258142269512,
             "zero_event_upper_95": null,
             "effective_repetitions": 43750,
+            "positive_count": 1442,
             "reference": 0.01997619378094386,
             "absolute_error": 0.0007628538381038684,
-            "error_in_mcse": 1.3140739298901147
+            "error_in_mcse": 1.3140739298901147,
+            "binomial_inclusive_tail": null
           }
         ]
       },
@@ -1903,9 +1968,11 @@
             "mcse": 0.0014772217971050858,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 67828,
             "reference": 0.6783355932057531,
             "absolute_error": 5.5593205751880426e-05,
-            "error_in_mcse": 0.03763362134300112
+            "error_in_mcse": 0.03763362134300112,
+            "binomial_inclusive_tail": 0.4861784010291652
           },
           {
             "metric": "trueDiscoveryProbability",
@@ -1913,9 +1980,11 @@
             "mcse": 0.0014891430174665107,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 66807,
             "reference": 0.6677748246907204,
             "absolute_error": 0.00029517530928091507,
-            "error_in_mcse": 0.198218240839687
+            "error_in_mcse": 0.198218240839687,
+            "binomial_inclusive_tail": 0.42290917339937667
           },
           {
             "metric": "falseOnlyProbability",
@@ -1923,9 +1992,11 @@
             "mcse": 0.0003178971053433722,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 1021,
             "reference": 0.010560768515032688,
             "absolute_error": 0.00035076851503255783,
-            "error_in_mcse": 1.1034026706650255
+            "error_in_mcse": 1.1034026706650255,
+            "binomial_inclusive_tail": 0.14221237134854614
           },
           {
             "metric": "fdr",
@@ -1933,9 +2004,11 @@
             "mcse": 0.0004880875135835314,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 8561,
             "reference": 0.04375,
             "absolute_error": 0.00020316666666610195,
-            "error_in_mcse": 0.41625048994688524
+            "error_in_mcse": 0.41625048994688524,
+            "binomial_inclusive_tail": null
           },
           {
             "metric": "falseOnlyGivenReport",
@@ -1943,9 +2016,11 @@
             "mcse": 0.0004675343672561853,
             "zero_event_upper_95": null,
             "effective_repetitions": 67828,
+            "positive_count": 1021,
             "reference": 0.015568648646495823,
             "absolute_error": 0.0005158680838962173,
-            "error_in_mcse": 1.1033800294162066
+            "error_in_mcse": 1.1033800294162066,
+            "binomial_inclusive_tail": 0.14219633051745348
           },
           {
             "metric": "pfdr",
@@ -1953,9 +2028,11 @@
             "mcse": 0.0007058821833453003,
             "zero_event_upper_95": null,
             "effective_repetitions": 67828,
+            "positive_count": 8561,
             "reference": 0.06449609962709081,
             "absolute_error": 0.00029424591869166294,
-            "error_in_mcse": 0.4168484849655499
+            "error_in_mcse": 0.4168484849655499,
+            "binomial_inclusive_tail": null
           }
         ]
       },
@@ -1971,9 +2048,11 @@
             "mcse": 0.0006614929929559232,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 4586,
             "reference": 0.04618596356205918,
             "absolute_error": 0.0003259635620593837,
-            "error_in_mcse": 0.4927694858909918
+            "error_in_mcse": 0.4927694858909918,
+            "binomial_inclusive_tail": 0.31496228220388656
           },
           {
             "metric": "trueDiscoveryProbability",
@@ -1981,9 +2060,11 @@
             "mcse": 0.00020231531903166174,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 411,
             "reference": 0.004458223813084827,
             "absolute_error": 0.00034822381308481035,
-            "error_in_mcse": 1.721193505027241
+            "error_in_mcse": 1.721193505027241,
+            "binomial_inclusive_tail": 0.05021921554643336
           },
           {
             "metric": "falseOnlyProbability",
@@ -1991,9 +2072,11 @@
             "mcse": 0.0006325135379845692,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 4175,
             "reference": 0.041727739748974355,
             "absolute_error": 2.2260251025224553e-05,
-            "error_in_mcse": 0.03519331949187088
+            "error_in_mcse": 0.03519331949187088,
+            "binomial_inclusive_tail": 0.48814946727835967
           },
           {
             "metric": "fdr",
@@ -2001,9 +2084,11 @@
             "mcse": 0.000638042363055874,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 4586,
             "reference": 0.04375,
             "absolute_error": 0.0001323928571426991,
-            "error_in_mcse": 0.2074985374146784
+            "error_in_mcse": 0.2074985374146784,
+            "binomial_inclusive_tail": null
           },
           {
             "metric": "falseOnlyGivenReport",
@@ -2011,9 +2096,11 @@
             "mcse": 0.004218377388911317,
             "zero_event_upper_95": null,
             "effective_repetitions": 4586,
+            "positive_count": 4175,
             "reference": 0.9034723221245693,
             "absolute_error": 0.006907093488164762,
-            "error_in_mcse": 1.6373815928184063
+            "error_in_mcse": 1.6373815928184063,
+            "binomial_inclusive_tail": 0.05833163030295755
           },
           {
             "metric": "pfdr",
@@ -2021,9 +2108,11 @@
             "mcse": 0.002315165148758587,
             "zero_event_upper_95": null,
             "effective_repetitions": 4586,
+            "positive_count": 4586,
             "reference": 0.9472574917964843,
             "absolute_error": 0.0038460220032817682,
-            "error_in_mcse": 1.6612300877732376
+            "error_in_mcse": 1.6612300877732376,
+            "binomial_inclusive_tail": null
           }
         ]
       },
@@ -2039,9 +2128,11 @@
             "mcse": 0.0006468102957093259,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 4375,
             "reference": 0.043750000214797614,
             "absolute_error": 2.1479686779235507e-10,
-            "error_in_mcse": 3.320863462088179e-07
+            "error_in_mcse": 3.320863462088179e-07,
+            "binomial_inclusive_tail": 0.502146037365239
           },
           {
             "metric": "trueDiscoveryProbability",
@@ -2049,9 +2140,11 @@
             "mcse": 0.0,
             "zero_event_upper_95": 2.9956874019427958e-05,
             "effective_repetitions": 100000,
+            "positive_count": 0,
             "reference": 8.638660395256851e-10,
             "absolute_error": 8.638660395256851e-10,
-            "error_in_mcse": null
+            "error_in_mcse": null,
+            "binomial_inclusive_tail": 0.9999136171272254
           },
           {
             "metric": "falseOnlyProbability",
@@ -2059,9 +2152,11 @@
             "mcse": 0.0006468102957093259,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 4375,
             "reference": 0.04374999935093157,
             "absolute_error": 6.490691734084564e-10,
-            "error_in_mcse": 1.0034923341729639e-06
+            "error_in_mcse": 1.0034923341729639e-06,
+            "binomial_inclusive_tail": 0.5021455045550739
           },
           {
             "metric": "fdr",
@@ -2069,9 +2164,11 @@
             "mcse": 0.0006468102957093259,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 4375,
             "reference": 0.04375,
             "absolute_error": 7.494005416219807e-16,
-            "error_in_mcse": 1.1586094819349604e-12
+            "error_in_mcse": 1.1586094819349604e-12,
+            "binomial_inclusive_tail": null
           },
           {
             "metric": "falseOnlyGivenReport",
@@ -2079,9 +2176,11 @@
             "mcse": 0.0,
             "zero_event_upper_95": null,
             "effective_repetitions": 4375,
+            "positive_count": 4375,
             "reference": 0.9999999802544907,
             "absolute_error": 1.9745509338697786e-08,
-            "error_in_mcse": null
+            "error_in_mcse": null,
+            "binomial_inclusive_tail": 0.9999136171270053
           },
           {
             "metric": "pfdr",
@@ -2089,9 +2188,11 @@
             "mcse": 0.0,
             "zero_event_upper_95": null,
             "effective_repetitions": 4375,
+            "positive_count": 4375,
             "reference": 0.9999999950903403,
             "absolute_error": 4.909659678808964e-09,
-            "error_in_mcse": null
+            "error_in_mcse": null,
+            "binomial_inclusive_tail": null
           }
         ]
       }
@@ -2122,9 +2223,11 @@
             "mcse": 0.0015686895524191875,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 43736,
             "reference": 0.4380213816481366,
             "absolute_error": 0.0006613816481383927,
-            "error_in_mcse": 0.4216141091259447
+            "error_in_mcse": 0.4216141091259447,
+            "binomial_inclusive_tail": 0.3378822269222306
           },
           {
             "metric": "trueDiscoveryProbability",
@@ -2132,9 +2235,11 @@
             "mcse": 0.0015670021142156307,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 43327,
             "reference": 0.43385609436940165,
             "absolute_error": 0.0005860943694040444,
-            "error_in_mcse": 0.3740227049389887
+            "error_in_mcse": 0.3740227049389887,
+            "binomial_inclusive_tail": 0.3554478706710929
           },
           {
             "metric": "falseOnlyProbability",
@@ -2142,9 +2247,11 @@
             "mcse": 0.00020182449388333117,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 409,
             "reference": 0.00416528727873494,
             "absolute_error": 7.528727873502231e-05,
-            "error_in_mcse": 0.37303340782087474
+            "error_in_mcse": 0.37303340782087474,
+            "binomial_inclusive_tail": 0.36770228301078284
           },
           {
             "metric": "fdr",
@@ -2152,9 +2259,11 @@
             "mcse": 0.00025012177497309054,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 1415,
             "reference": 0.008749999999999949,
             "absolute_error": 3.0666666666746487e-05,
-            "error_in_mcse": 0.12260694483735282
+            "error_in_mcse": 0.12260694483735282,
+            "binomial_inclusive_tail": null
           },
           {
             "metric": "falseOnlyGivenReport",
@@ -2162,9 +2271,11 @@
             "mcse": 0.00046024315405844194,
             "zero_event_upper_95": null,
             "effective_repetitions": 43736,
+            "positive_count": 409,
             "reference": 0.00950932409523543,
             "absolute_error": 0.0001577601662067201,
-            "error_in_mcse": 0.3427756932734031
+            "error_in_mcse": 0.3427756932734031,
+            "binomial_inclusive_tail": 0.37902456746319774
           },
           {
             "metric": "pfdr",
@@ -2172,9 +2283,11 @@
             "mcse": 0.0005673419902482829,
             "zero_event_upper_95": null,
             "effective_repetitions": 43736,
+            "positive_count": 1415,
             "reference": 0.019976193780943872,
             "absolute_error": 0.00010032594346311499,
-            "error_in_mcse": 0.176835039865831
+            "error_in_mcse": 0.176835039865831,
+            "binomial_inclusive_tail": null
           }
         ],
         "integrated": {
@@ -2188,8 +2301,8 @@
           "expectedFalseRejections": 0.014311566898042034
         },
         "capacity_tail": {
-          "within": 0.99996371550346,
-          "overload": 3.628449654000013e-05
+          "within": 0.9999637155034601,
+          "overload": 3.628449654000056e-05
         },
         "quadrature_joint_gap": 2.710505431213761e-20,
         "quadrature_summary_gap": 0.0
@@ -2208,9 +2321,11 @@
             "mcse": 0.0014752808615772768,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 67988,
             "reference": 0.6783355932057514,
             "absolute_error": 0.001544406794250719,
-            "error_in_mcse": 1.0468561170105177
+            "error_in_mcse": 1.0468561170105177,
+            "binomial_inclusive_tail": 0.1486633136431604
           },
           {
             "metric": "trueDiscoveryProbability",
@@ -2218,9 +2333,11 @@
             "mcse": 0.001487931027765539,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 66914,
             "reference": 0.6677748246907188,
             "absolute_error": 0.0013651753092867036,
-            "error_in_mcse": 0.9174990532570716
+            "error_in_mcse": 0.9174990532570716,
+            "binomial_inclusive_tail": 0.18058634908603022
           },
           {
             "metric": "falseOnlyProbability",
@@ -2228,9 +2345,11 @@
             "mcse": 0.0003259564180620866,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 1074,
             "reference": 0.010560768515032697,
             "absolute_error": 0.00017923148496728006,
-            "error_in_mcse": 0.5498633407277808
+            "error_in_mcse": 0.5498633407277808,
+            "binomial_inclusive_tail": 0.2937123456816058
           },
           {
             "metric": "fdr",
@@ -2238,9 +2357,11 @@
             "mcse": 0.0004926996694818351,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 8537,
             "reference": 0.04374999999999996,
             "absolute_error": 8.638095238146237e-05,
-            "error_in_mcse": 0.17532171773589364
+            "error_in_mcse": 0.17532171773589364,
+            "binomial_inclusive_tail": null
           },
           {
             "metric": "falseOnlyGivenReport",
@@ -2248,9 +2369,11 @@
             "mcse": 0.0004782064527140838,
             "zero_event_upper_95": null,
             "effective_repetitions": 67988,
+            "positive_count": 1074,
             "reference": 0.015568648646495873,
             "absolute_error": 0.00022825668973985337,
-            "error_in_mcse": 0.47731829724248076
+            "error_in_mcse": 0.47731829724248076,
+            "binomial_inclusive_tail": 0.31947146151159767
           },
           {
             "metric": "pfdr",
@@ -2258,9 +2381,11 @@
             "mcse": 0.0007110541787629542,
             "zero_event_upper_95": null,
             "effective_repetitions": 67988,
+            "positive_count": 8537,
             "reference": 0.06449609962709092,
             "absolute_error": 1.945528929432616e-05,
-            "error_in_mcse": 0.027361191137605306
+            "error_in_mcse": 0.027361191137605306,
+            "binomial_inclusive_tail": null
           }
         ],
         "integrated": {
@@ -2274,8 +2399,8 @@
           "expectedFalseRejections": 0.09538757850762868
         },
         "capacity_tail": {
-          "within": 1.357239811382416e-31,
-          "overload": 1.0
+          "within": 1.357239811382468e-31,
+          "overload": 0.9999999999999999
         },
         "quadrature_joint_gap": 5.551115123125783e-17,
         "quadrature_summary_gap": 0.0
@@ -2294,9 +2419,11 @@
             "mcse": 0.0015600632339661425,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 41862,
             "reference": 0.4160104047260699,
             "absolute_error": 0.0026095952739334516,
-            "error_in_mcse": 1.6727496790621033
+            "error_in_mcse": 1.6727496790621033,
+            "binomial_inclusive_tail": 0.047388886748628144
           },
           {
             "metric": "trueDiscoveryProbability",
@@ -2304,9 +2431,11 @@
             "mcse": 0.0015594113227871402,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 41738,
             "reference": 0.41478148567527545,
             "absolute_error": 0.0025985143247190257,
-            "error_in_mcse": 1.6663431172698513
+            "error_in_mcse": 1.6663431172698513,
+            "binomial_inclusive_tail": 0.04802440831475762
           },
           {
             "metric": "falseOnlyProbability",
@@ -2314,9 +2443,11 @@
             "mcse": 0.00011128678199803626,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 124,
             "reference": 0.0012289190507945148,
             "absolute_error": 1.108094920547367e-05,
-            "error_in_mcse": 0.09957111713113605
+            "error_in_mcse": 0.09957111713113605,
+            "binomial_inclusive_tail": 0.47215592537138434
           },
           {
             "metric": "fdr",
@@ -2324,9 +2455,11 @@
             "mcse": 0.00021003183687410166,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 1770,
             "reference": 0.00834370718114669,
             "absolute_error": 3.478654622600212e-05,
-            "error_in_mcse": 0.1656251106676463
+            "error_in_mcse": 0.1656251106676463,
+            "binomial_inclusive_tail": null
           },
           {
             "metric": "falseOnlyGivenReport",
@@ -2334,9 +2467,11 @@
             "mcse": 0.0002656145657626516,
             "zero_event_upper_95": null,
             "effective_repetitions": 41862,
+            "positive_count": 124,
             "reference": 0.0029540584486191404,
             "absolute_error": 8.055162770671809e-06,
-            "error_in_mcse": 0.03032650994701005
+            "error_in_mcse": 0.03032650994701005,
+            "binomial_inclusive_tail": 0.499890513234873
           },
           {
             "metric": "pfdr",
@@ -2344,9 +2479,11 @@
             "mcse": 0.0004962452799677303,
             "zero_event_upper_95": null,
             "effective_repetitions": 41862,
+            "positive_count": 1770,
             "reference": 0.020056486776191967,
             "absolute_error": 0.00020812636598545667,
-            "error_in_mcse": 0.4194022077126671
+            "error_in_mcse": 0.4194022077126671,
+            "binomial_inclusive_tail": null
           }
         ],
         "integrated": {
@@ -2361,7 +2498,7 @@
         },
         "capacity_tail": {
           "within": 0.9999999633849894,
-          "overload": 3.661501058935032e-08
+          "overload": 3.661501058935076e-08
         },
         "quadrature_joint_gap": 2.220446049250313e-16,
         "quadrature_summary_gap": 1.1102230246251565e-16
@@ -2380,9 +2517,11 @@
             "mcse": 0.0015243049035722472,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 63286,
             "reference": 0.6320282968473836,
             "absolute_error": 0.0008317031526174912,
-            "error_in_mcse": 0.5456278141390044
+            "error_in_mcse": 0.5456278141390044,
+            "binomial_inclusive_tail": 0.2939473873964764
           },
           {
             "metric": "trueDiscoveryProbability",
@@ -2390,9 +2529,11 @@
             "mcse": 0.001526265315683387,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 63059,
             "reference": 0.6295977148800264,
             "absolute_error": 0.000992285119969183,
-            "error_in_mcse": 0.6501393367016836
+            "error_in_mcse": 0.6501393367016836,
+            "binomial_inclusive_tail": 0.2590284707779764
           },
           {
             "metric": "falseOnlyProbability",
@@ -2400,9 +2541,11 @@
             "mcse": 0.00015049484206103138,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 227,
             "reference": 0.002430581967357304,
             "absolute_error": 0.0001605819673573287,
-            "error_in_mcse": 1.0670263854770958
+            "error_in_mcse": 1.0670263854770958,
+            "binomial_inclusive_tail": 0.15882291502338194
           },
           {
             "metric": "fdr",
@@ -2410,9 +2553,11 @@
             "mcse": 0.00043663101006282025,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 8741,
             "reference": 0.04061601889390577,
             "absolute_error": 0.0004171386875106639,
-            "error_in_mcse": 0.9553574480443983
+            "error_in_mcse": 0.9553574480443983,
+            "binomial_inclusive_tail": null
           },
           {
             "metric": "falseOnlyGivenReport",
@@ -2420,9 +2565,11 @@
             "mcse": 0.00023764486204527234,
             "zero_event_upper_95": null,
             "effective_repetitions": 63286,
+            "positive_count": 227,
             "reference": 0.003845685358521564,
             "absolute_error": 0.00025879410295158835,
-            "error_in_mcse": 1.0889951532059086
+            "error_in_mcse": 1.0889951532059086,
+            "binomial_inclusive_tail": 0.15377929133801507
           },
           {
             "metric": "pfdr",
@@ -2430,9 +2577,11 @@
             "mcse": 0.0006727580925237924,
             "zero_event_upper_95": null,
             "effective_repetitions": 63286,
+            "positive_count": 8741,
             "reference": 0.06426297540237087,
             "absolute_error": 0.0007435869019205149,
-            "error_in_mcse": 1.1052812447502705
+            "error_in_mcse": 1.1052812447502705,
+            "binomial_inclusive_tail": null
           }
         ],
         "integrated": {
@@ -2446,7 +2595,7 @@
           "expectedFalseRejections": 0.1529448761858007
         },
         "capacity_tail": {
-          "within": 1.2075734271608962e-17,
+          "within": 1.2075734271608819e-17,
           "overload": 1.0
         },
         "quadrature_joint_gap": 2.220446049250313e-16,
@@ -2466,9 +2615,11 @@
             "mcse": 0.0015471276870513242,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 39684,
             "reference": 0.39474644207001974,
             "absolute_error": 0.0020935579299793394,
-            "error_in_mcse": 1.3531901390566272
+            "error_in_mcse": 1.3531901390566272,
+            "binomial_inclusive_tail": 0.0883459617135595
           },
           {
             "metric": "trueDiscoveryProbability",
@@ -2476,9 +2627,11 @@
             "mcse": 0.0015470142350768625,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 39667,
             "reference": 0.3946340619990597,
             "absolute_error": 0.0020359380009423167,
-            "error_in_mcse": 1.31604348219922
+            "error_in_mcse": 1.31604348219922,
+            "binomial_inclusive_tail": 0.09445324597506734
           },
           {
             "metric": "falseOnlyProbability",
@@ -2486,9 +2639,11 @@
             "mcse": 4.1227757606738246e-05,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 17,
             "reference": 0.00011238007096001464,
             "absolute_error": 5.761992903998442e-05,
-            "error_in_mcse": 1.397600364046165
+            "error_in_mcse": 1.397600364046165,
+            "binomial_inclusive_tail": 0.06512149594604529
           },
           {
             "metric": "fdr",
@@ -2496,9 +2651,11 @@
             "mcse": 0.00019357975357639663,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 1744,
             "reference": 0.0076169337820410484,
             "absolute_error": 6.183699031530113e-05,
-            "error_in_mcse": 0.3194393482420517
+            "error_in_mcse": 0.3194393482420517,
+            "binomial_inclusive_tail": null
           },
           {
             "metric": "falseOnlyGivenReport",
@@ -2506,9 +2663,11 @@
             "mcse": 0.00010387749050911753,
             "zero_event_upper_95": null,
             "effective_repetitions": 39684,
+            "positive_count": 17,
             "reference": 0.0002846892561480789,
             "absolute_error": 0.00014369497931205645,
-            "error_in_mcse": 1.3833120015490177
+            "error_in_mcse": 1.3833120015490177,
+            "binomial_inclusive_tail": 0.06756211371655776
           },
           {
             "metric": "pfdr",
@@ -2516,9 +2675,11 @@
             "mcse": 0.00048193829054723504,
             "zero_event_upper_95": null,
             "effective_repetitions": 39684,
+            "positive_count": 1744,
             "reference": 0.01929576297660452,
             "absolute_error": 5.4027297451211126e-05,
-            "error_in_mcse": 0.11210418120100768
+            "error_in_mcse": 0.11210418120100768,
+            "binomial_inclusive_tail": null
           }
         ],
         "integrated": {
@@ -2532,8 +2693,8 @@
           "expectedFalseRejections": 0.03642428448331617
         },
         "capacity_tail": {
-          "within": 0.9999999999933722,
-          "overload": 6.627844010350549e-12
+          "within": 0.9999999999933721,
+          "overload": 6.627844010350524e-12
         },
         "quadrature_joint_gap": 5.370054715573419e-14,
         "quadrature_summary_gap": 4.440892098500626e-16
@@ -2552,9 +2713,11 @@
             "mcse": 0.0015503457661824815,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 59821,
             "reference": 0.5958662426506326,
             "absolute_error": 0.002343757349362985,
-            "error_in_mcse": 1.511764278967377
+            "error_in_mcse": 1.511764278967377,
+            "binomial_inclusive_tail": 0.06585599790703078
           },
           {
             "metric": "trueDiscoveryProbability",
@@ -2562,9 +2725,11 @@
             "mcse": 0.0015504660058989778,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 59802,
             "reference": 0.5956751066546657,
             "absolute_error": 0.0023448933453327214,
-            "error_in_mcse": 1.5123797209427534
+            "error_in_mcse": 1.5123797209427534,
+            "binomial_inclusive_tail": 0.06577696838995127
           },
           {
             "metric": "falseOnlyProbability",
@@ -2572,9 +2737,11 @@
             "mcse": 4.3585066210572e-05,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 19,
             "reference": 0.00019113599596673914,
             "absolute_error": 1.1359959667375308e-06,
-            "error_in_mcse": 0.026063880716601585
+            "error_in_mcse": 0.026063880716601585,
+            "binomial_inclusive_tail": 0.5408449462049876
           },
           {
             "metric": "fdr",
@@ -2582,9 +2749,11 @@
             "mcse": 0.00043023363762140297,
             "zero_event_upper_95": null,
             "effective_repetitions": 100000,
+            "positive_count": 7369,
             "reference": 0.0358128408663134,
             "absolute_error": 2.18652744916753e-05,
-            "error_in_mcse": 0.05082186184362532
+            "error_in_mcse": 0.05082186184362532,
+            "binomial_inclusive_tail": null
           },
           {
             "metric": "falseOnlyGivenReport",
@@ -2592,9 +2761,11 @@
             "mcse": 7.285473482475685e-05,
             "zero_event_upper_95": null,
             "effective_repetitions": 59821,
+            "positive_count": 19,
             "reference": 0.00032076996863674605,
             "absolute_error": 3.155752893114138e-06,
-            "error_in_mcse": 0.043315687040861736
+            "error_in_mcse": 0.043315687040861736,
+            "binomial_inclusive_tail": 0.5434077308777454
           },
           {
             "metric": "pfdr",
@@ -2602,9 +2773,11 @@
             "mcse": 0.0007022481988296749,
             "zero_event_upper_95": null,
             "effective_repetitions": 59821,
+            "positive_count": 7369,
             "reference": 0.060102147601120495,
             "absolute_error": 0.0001989260889343203,
-            "error_in_mcse": 0.28327034411172386
+            "error_in_mcse": 0.28327034411172386,
+            "binomial_inclusive_tail": null
           }
         ],
         "integrated": {
@@ -2618,8 +2791,8 @@
           "expectedFalseRejections": 0.24385462810923847
         },
         "capacity_tail": {
-          "within": 5.652981698465897e-10,
-          "overload": 0.9999999994347017
+          "within": 5.652981698465881e-10,
+          "overload": 0.9999999994347019
         },
         "quadrature_joint_gap": 6.41298646131272e-13,
         "quadrature_summary_gap": 3.3861802251067274e-14
@@ -2635,9 +2808,11 @@
         "mcse": 0.0013553814468955467,
         "effective_repetitions": 100000,
         "zero_event_upper_95": null,
+        "positive_count": 24252,
         "reference": 0.24031421155761484,
         "absolute_error": 0.0022057884423851704,
-        "error_in_mcse": 1.6274300105239383
+        "error_in_mcse": 1.6274300105239383,
+        "binomial_inclusive_tail": 0.051787760478041636
       },
       {
         "rho": 0.25,
@@ -2648,9 +2823,11 @@
         "mcse": 0.0012974702533355372,
         "effective_repetitions": 100000,
         "zero_event_upper_95": null,
+        "positive_count": 21424,
         "reference": 0.21601789212131367,
         "absolute_error": 0.0017778921213136567,
-        "error_in_mcse": 1.3702758246233782
+        "error_in_mcse": 1.3702758246233782,
+        "binomial_inclusive_tail": 0.08644713797410773
       },
       {
         "rho": 0.5,
@@ -2661,9 +2838,11 @@
         "mcse": 0.001268155082461578,
         "effective_repetitions": 100000,
         "zero_event_upper_95": null,
+        "positive_count": 20137,
         "reference": 0.20111980058061285,
         "absolute_error": 0.00025019941938714263,
-        "error_in_mcse": 0.19729402408851132
+        "error_in_mcse": 0.19729402408851132,
+        "binomial_inclusive_tail": 0.4230102320898099
       }
     ],
     "maximum_error_in_mcse": 1.6727496790621033,
@@ -2672,11 +2851,55 @@
       "q": 0.05,
       "mean_lists": 595.8662426506326,
       "reference_capacity": 600,
-      "reference_overload": 0.38334618976070267,
+      "reference_overload": 0.383346189760704,
       "risk_target": 0.05,
       "minimum_capacity": 621,
-      "previous_overload": 0.05582748331292641,
-      "calibrated_overload": 0.048890026218106654
+      "previous_overload": 0.05582748331292605,
+      "calibrated_overload": 0.04889002621810675
+    },
+    "batch_dependence": {
+      "rows": [
+        {
+          "cross_screen_correlation": 0.0,
+          "mean_lists": 595.8662426506328,
+          "report_indicator_correlation": 0.0,
+          "reference_overload": 0.3833461897607093,
+          "minimum_capacity": 621,
+          "previous_overload": 0.05582748331292763,
+          "calibrated_overload": 0.048890026218108174,
+          "tail_refinement_gap": 2.7200464103316335e-15
+        },
+        {
+          "cross_screen_correlation": 0.05,
+          "mean_lists": 595.8662426506321,
+          "report_indicator_correlation": 0.03580108983412444,
+          "reference_overload": 0.4912075477655004,
+          "minimum_capacity": 747,
+          "previous_overload": 0.05007384432866195,
+          "calibrated_overload": 0.04881728809297187,
+          "tail_refinement_gap": 7.216449660063518e-16
+        },
+        {
+          "cross_screen_correlation": 0.5,
+          "mean_lists": 595.8662426506328,
+          "report_indicator_correlation": 0.3842011935127609,
+          "reference_overload": 0.5300886569235996,
+          "minimum_capacity": 996,
+          "previous_overload": 0.05105002197661798,
+          "calibrated_overload": 0.04648848476095688,
+          "tail_refinement_gap": 4.54081217071689e-14
+        }
+      ],
+      "quadrature": {
+        "intervals_per_unit": [
+          64,
+          128
+        ],
+        "limit": 8,
+        "maximum_tail_refinement_gap": 4.54081217071689e-14,
+        "maximum_marginal_gap": 6.661338147750939e-16,
+        "maximum_total_mass_gap": 1.3322676295501878e-15
+      }
     },
     "quadrature": {
       "limit": 8,
@@ -2689,5 +2912,168 @@
       "max_grid_refinement_gap": 6.41298646131272e-13,
       "max_independent_joint_gap": 3.4416913763379853e-15
     }
+  },
+  "smooth_bands": {
+    "q": 0.05,
+    "fdr": 0.04375,
+    "m": 24,
+    "signals": 3,
+    "band_center_distance_z": 0.09209983149688306,
+    "rows": [
+      {
+        "signal_sd": 0.01,
+        "bands": [
+          {
+            "band": 4,
+            "mean_z": 2.4425642546059607,
+            "one_signal_in_band": 0.9999993909188409,
+            "outside_cluster_probability": 1.827242364139461e-06,
+            "report_probability_gap": 1.8875025780743127e-07,
+            "pfdr": 0.270134182126801
+          },
+          {
+            "band": 5,
+            "mean_z": 2.3504644231090777,
+            "one_signal_in_band": 0.9999537233483892,
+            "outside_cluster_probability": 0.00013882353034609798,
+            "report_probability_gap": 1.275223360174349e-06,
+            "pfdr": 0.7869110798635799
+          }
+        ],
+        "pfdr_gap": 0.5167768977367788
+      },
+      {
+        "signal_sd": 0.025,
+        "bands": [
+          {
+            "band": 4,
+            "mean_z": 2.4425642546059607,
+            "one_signal_in_band": 0.9603104598852813,
+            "outside_cluster_probability": 0.11440536288947016,
+            "report_probability_gap": 0.00807446261873499,
+            "pfdr": 0.28430824707897107
+          },
+          {
+            "band": 5,
+            "mean_z": 2.3504644231090777,
+            "one_signal_in_band": 0.9019476480487686,
+            "outside_cluster_probability": 0.2662569658545258,
+            "report_probability_gap": 0.0017327799270922069,
+            "pfdr": 0.8122062500531261
+          }
+        ],
+        "pfdr_gap": 0.527898002974155
+      },
+      {
+        "signal_sd": 0.05,
+        "bands": [
+          {
+            "band": 4,
+            "mean_z": 2.4425642546059607,
+            "one_signal_in_band": 0.699345662682794,
+            "outside_cluster_probability": 0.6579609770060704,
+            "report_probability_gap": 0.04194809239990708,
+            "pfdr": 0.36455706789276143
+          },
+          {
+            "band": 5,
+            "mean_z": 2.3504644231090777,
+            "one_signal_in_band": 0.5930127145746085,
+            "outside_cluster_probability": 0.7914587295100647,
+            "report_probability_gap": 0.004687968848246775,
+            "pfdr": 0.8593522369920382
+          }
+        ],
+        "pfdr_gap": 0.4947951690992768
+      },
+      {
+        "signal_sd": 0.1,
+        "bands": [
+          {
+            "band": 4,
+            "mean_z": 2.4425642546059607,
+            "one_signal_in_band": 0.3957857362616912,
+            "outside_cluster_probability": 0.9380016094171645,
+            "report_probability_gap": 0.045474157419147156,
+            "pfdr": 0.3755926400533843
+          },
+          {
+            "band": 5,
+            "mean_z": 2.3504644231090777,
+            "one_signal_in_band": 0.3217538238689165,
+            "outside_cluster_probability": 0.9666902670506485,
+            "report_probability_gap": 0.002116166904465151,
+            "pfdr": 0.8180285434216034
+          }
+        ],
+        "pfdr_gap": 0.4424359033682191
+      },
+      {
+        "signal_sd": 0.25,
+        "bands": [
+          {
+            "band": 4,
+            "mean_z": 2.4425642546059607,
+            "one_signal_in_band": 0.164328687721932,
+            "outside_cluster_probability": 0.9955624816560584,
+            "report_probability_gap": 0.13276819220083025,
+            "pfdr": 0.14844349934908346
+          },
+          {
+            "band": 5,
+            "mean_z": 2.3504644231090777,
+            "one_signal_in_band": 0.13182062047288337,
+            "outside_cluster_probability": 0.9977093957903155,
+            "report_probability_gap": 0.10456625465724026,
+            "pfdr": 0.2731563829465535
+          }
+        ],
+        "pfdr_gap": 0.12471288359747001
+      },
+      {
+        "signal_sd": 0.5,
+        "bands": [
+          {
+            "band": 4,
+            "mean_z": 2.4425642546059607,
+            "one_signal_in_band": 0.0826111793927827,
+            "outside_cluster_probability": 0.9994362111700872,
+            "report_probability_gap": 0.41010674358661237,
+            "pfdr": 0.07647752635885086
+          },
+          {
+            "band": 5,
+            "mean_z": 2.3504644231090777,
+            "one_signal_in_band": 0.0661387465743974,
+            "outside_cluster_probability": 0.9997106870454736,
+            "report_probability_gap": 0.4158612987907895,
+            "pfdr": 0.09279690150640732
+          }
+        ],
+        "pfdr_gap": 0.016319375147556464
+      },
+      {
+        "signal_sd": 1.0,
+        "bands": [
+          {
+            "band": 4,
+            "mean_z": 2.4425642546059607,
+            "one_signal_in_band": 0.0413617919796053,
+            "outside_cluster_probability": 0.9999292383357979,
+            "report_probability_gap": 0.577095070923886,
+            "pfdr": 0.0591974736622218
+          },
+          {
+            "band": 5,
+            "mean_z": 2.3504644231090777,
+            "one_signal_in_band": 0.0330980403704502,
+            "outside_cluster_probability": 0.9999637417495879,
+            "report_probability_gap": 0.6399515952535147,
+            "pfdr": 0.06289986309915209
+          }
+        ],
+        "pfdr_gap": 0.003702389436930291
+      }
+    ]
   }
 }

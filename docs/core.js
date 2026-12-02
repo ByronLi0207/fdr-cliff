@@ -72,9 +72,10 @@
 
   // Full typed-array slices retain the tails. Use the explicit pair to
   // keep both tails when serializing or copying by generic array methods.
-  function cdfResult(lower, upper, scale, paired) {
-    if (paired) return { lower: Array.from(lower), upper: Array.from(upper), scale };
-    return attachTails(Float64Array.from(lower, value => value / scale), { lower, upper, scale });
+  function cdfResult(tails, paired) {
+    const { lower, upper, scale } = tails;
+    if (paired) return { ...tails, lower: Array.from(lower), upper: Array.from(upper) };
+    return attachTails(Float64Array.from(lower, value => value / scale), tails);
   }
 
   function splitBandCdf(m, band, lateFraction, { paired = false } = {}) {
@@ -87,7 +88,7 @@
     const upper = new Float64Array(m + 1).fill(1, 0, band);
     lower[band] = 1 - lateFraction;
     upper[band] = lateFraction;
-    return cdfResult(lower, upper, 1, paired);
+    return cdfResult({ lower, upper, scale: 1 }, paired);
   }
 
   // P(Z > x) evaluated directly for x >= 0. Near zero, integrate the
@@ -148,7 +149,7 @@
         upper[rank] = Math.min(upper[rank - 1], location < 0 ? MASS_SCALE - scaledTail : scaledTail);
       }
     }
-    return cdfResult(lower, upper, MASS_SCALE, paired);
+    return cdfResult({ lower, upper, scale: MASS_SCALE, q }, paired);
   }
 
   function isCdfArray(values, m) {
@@ -165,22 +166,28 @@
     if (!Number.isFinite(scale) || scale <= 0 || scale > MASS_SCALE || (paired && !isCdfArray(upper, m))) {
       throw new RangeError("A paired CDF needs two arrays of m + 1 entries and a scale in (0, 2^500].");
     }
-    if (lower[0] !== 0 || (q === 1 && lower[m] !== scale)) {
-      throw new RangeError("Every alternative CDF must start at zero and equal one at threshold one.");
+    const precise = cdfTails.get(cdf);
+    const gridTarget = precise?.q ?? table.q;
+    if (gridTarget !== undefined && gridTarget !== q) {
+      throw new RangeError("The alternative CDF target must match the BH target.");
     }
-    if (upper && (upper[0] !== scale || (q === 1 && upper[m] !== 0))) {
-      throw new RangeError("CDF survival values must start at one and equal zero at threshold one.");
+    if (q === 1 && (lower[m] !== scale || (upper && upper[m] !== 0))) {
+      throw new RangeError("At threshold one the alternative CDF must equal one with zero survival mass.");
     }
-    for (let rank = 1; rank <= m; rank++) {
-      if (!Number.isFinite(lower[rank]) || lower[rank] < lower[rank - 1] || lower[rank] > scale) {
+    // The first grid entry is F(0), which can include a point mass at zero.
+    let previousLower = 0;
+    let previousUpper = scale;
+    for (let rank = 0; rank <= m; rank++) {
+      if (!Number.isFinite(lower[rank]) || lower[rank] < previousLower || lower[rank] > scale) {
         throw new RangeError("Alternative CDF values must be finite, nondecreasing and within their scale.");
       }
-      if (upper && (!Number.isFinite(upper[rank]) || upper[rank] > upper[rank - 1] || upper[rank] < 0 ||
+      if (upper && (!Number.isFinite(upper[rank]) || upper[rank] > previousUpper || upper[rank] < 0 ||
           Math.abs(lower[rank] / scale + upper[rank] / scale - 1) > 4 * Number.EPSILON)) {
         throw new RangeError("Survival values must be nonincreasing and agree with the CDF.");
       }
+      previousLower = lower[rank];
+      if (upper) previousUpper = upper[rank];
     }
-    const precise = cdfTails.get(cdf);
     return precise && lower.every((value, rank) => value === precise.lower[rank] / precise.scale) ? precise : table;
   }
 
@@ -453,26 +460,29 @@
     }
     validateTestCount(pvalues.length);
     validateTarget(q, true);
-    const ordered = Array.from(pvalues);
-    if (!ordered.every(p => Number.isFinite(p) && p >= 0 && p <= 1)) {
+    const ordered = Array.from(pvalues, (value, index) => ({ value, index }));
+    if (!ordered.every(({ value }) => Number.isFinite(value) && value >= 0 && value <= 1)) {
       throw new RangeError("Every p-value must be finite and in [0, 1].");
     }
-    ordered.sort((left, right) => left - right);
+    ordered.sort((left, right) => left.value - right.value);
     const [target, scale] = decimalRatio(q);
     const denominator = scale * BigInt(ordered.length);
     for (let rank = ordered.length; rank >= 1; rank--) {
       const numerator = target * BigInt(rank);
       const cutoff = roundedCutoff(numerator, denominator);
-      const value = ordered[rank - 1];
-      if (value < cutoff) return { rejections: rank, cutoff };
+      const { value } = ordered[rank - 1];
+      if (value > cutoff) continue;
       if (value === cutoff) {
         // A displayed equality may hide a true inequality, especially at
         // the smallest floats. Compare those round-trip decimals exactly.
         const [p, pScale] = decimalRatio(value);
-        if (p * denominator <= numerator * pScale) return { rejections: rank, cutoff };
+        if (p * denominator > numerator * pScale) continue;
       }
+      // Keep the exact decision available when the display cutoff rounds up.
+      const rejectedIndices = ordered.slice(0, rank).map(({ index }) => index).sort((a, b) => a - b);
+      return { rejections: rank, cutoff, rejectedIndices };
     }
-    return { rejections: 0, cutoff: 0 };
+    return { rejections: 0, cutoff: 0, rejectedIndices: [] };
   }
 
   const api = Object.freeze({

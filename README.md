@@ -22,6 +22,27 @@ make all
 Use `make figures` to regenerate the [README figure](docs/figures/first-view.png), the [cover](docs/figures/cover.png) and the [technical figure](paper/figures/split-sensitivity.png) from the checked results.
 If you keep several runtime versions, pass the pinned executable paths as `NODE=...`, `PYTHON=...`, or `UV=...` to Make.
 
+### JavaScript API
+
+The same module runs in Node.js and exposes `FalseDiscoveryCliff` when loaded as a browser script.
+
+```js
+const { bandCdf, bhLaw, bhOutcome } = require('./docs/core.js');
+
+const law = bhLaw({
+  m: 24, q: 0.05,
+  alternatives: [{ count: 3, cdf: bandCdf(24, 5) }],
+});
+console.log(law.summary.pfdr.toFixed(4)); // 0.7869
+
+const selection = bhOutcome([0.8, 0.029, 0.005, 0.9, 0.021], 0.05);
+console.log(selection.rejectedIndices); // [1, 2, 4]
+```
+
+`bhLaw` takes the test count, a target in $(0,1]$, and independent alternative groups. The unlisted tests are uniform nulls. Each custom CDF has $m+1$ entries at $t_j=qj/m$ for $j=0,\ldots,m$, including any point mass at zero. `gaussianCdf(m, q, effect, { paired: true })` keeps both tails and the originating target in a serializable grid. Use the same target in `bhLaw`. A custom untagged grid is assumed to match the requested thresholds. `joint` contains `(rejections, falseRejections, mass)` cells and `summary` gives probabilities on the 0–1 scale. Conditional summaries are `null` when the conditioning event has zero mass. [Numerical representation](paper/method.md#joint-distribution-of-rejections)
+
+`bhOutcome` takes raw p-values and allows a target in $[0,1]$. It returns the rejection count, zero-based `rejectedIndices` in input order, and a rounded `cutoff` for display. Use the indices to recover the selected tests, including at subnormal thresholds.
+
 ## Review workload
 
 The example models 24 independent tests with three alternatives. Moving the signals from band 4 to band 5 changes the expected workload and its composition. The counts below are expectations per 1,000 screens. [Exact results](validation/key-results.json)
@@ -42,9 +63,11 @@ In band 4, a null hit can unlock the signals, and every returned list includes t
 
 At a 5% target, changing independent Gaussian effects from $(2,2,2)$ to $(1,2,3)$ keeps their mean fixed. The exact list probability rises from **51.48% to 67.83%**, while pFDR falls from **8.50% to 6.45%**. This compares two continuous effect profiles at the same FDR and target. [Fixed-target results](validation/results.md#gaussian-effect-sensitivity-at-a-fixed-target)
 
+Center all three Gaussian alternatives at the midpoint of either band. The band-4 to band-5 pFDR difference is **51.68 percentage points** at signal SD 0.01 and **0.37 points** at unit SD. Both calculations hold the target and uniform nulls fixed. [Continuous band comparison](validation/results.md#continuous-alternatives-centered-in-adjacent-bands)
+
 ### Shared noise and review capacity
 
-In a synthetic shared-factor model with correlation 0.50 within each screen, Gaussian integration gives **394.7** expected lists per 1,000 screens at a 1% BH target and **595.9** at 5%. At the 5% target, capacity for 600 lists is exceeded in **38.33%** of batches. A capacity of **621** is the smallest that limits overload to at most 5% of batches, assuming a fresh factor for each screen. The paired simulation measures the workload increase on the same screens at both targets. [Integration, paired Monte Carlo errors, and capacity](validation/results.md#shared-factor-dependence-and-review-capacity)
+At a 5% BH target and within-screen score correlation 0.50, the synthetic Gaussian model produces **595.9 expected lists per 1,000 screens**. With capacity for 600 lists, changing cross-screen score correlation from zero to 0.05 raises overload risk from **38.33% to 49.12%**. Capacity for at most 5% overload rises from **621 to 747** while the single-screen distribution stays fixed. If all screens share the same factor, the risk at 600 slots rises to **53.01%**, and the 5% risk capacity rises to **996**. [Batch-dependence results](validation/results.md#dependence-across-screens-in-a-batch)
 
 ## Exact Benjamini–Hochberg distribution
 
@@ -66,7 +89,7 @@ An independent terminal-rank factorization checks the browser engine's joint pro
 
 ## Limitations
 
-The exact explorer fixes the true-null count and assumes independent $p$-values with calibrated uniform nulls. The band model positions alternative $p$-values relative to BH thresholds, so changing $q$ also moves the alternative distributions. The Gaussian benchmark varies either the effects or the target at a time. The shared-noise study uses synthetic effects and assumes independence across screens for the capacity calculation. Applying its capacity probabilities to a real review queue would require estimates of the effects and dependence both within and across screens. [Model and data assumptions](paper/method.md)
+The exact explorer fixes the true-null count and assumes independent $p$-values with calibrated uniform nulls. The band model positions alternative $p$-values relative to BH thresholds, so changing $q$ also moves the alternative distributions. The Gaussian benchmark varies either the effects or the target at a time. The batch study uses synthetic effects and a single Gaussian batch factor. Applying its capacity probabilities to a real review queue would require measured list rates and dependence both within and across screens. [Model and data assumptions](paper/method.md)
 
 ## Related software
 

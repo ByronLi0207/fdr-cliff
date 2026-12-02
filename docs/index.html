@@ -24,10 +24,10 @@
     </div>
   </nav>
   <main>
-    <h1>False discovery rates</h1>
-    <p class="byline">ByronLi0207 · version 0.1.0 · <time datetime="2026-12-02">2 December 2026</time></p>
-    <p>For independent tests, the Benjamini–Hochberg rule (BH) controls the mean false share across all screens (FDR). Positive FDR (pFDR) averages the false share among nonempty lists.</p>
-    <p>FDR is <strong id="fdr">4.375%</strong> for the selected target and signal count.</p>
+    <h1>False discoveries in BH</h1>
+    <p class="byline">ByronLi0207 · version 0.1.0 · <time datetime="2026-12-02">2 Dec 2026</time></p>
+    <p>Benjamini–Hochberg (BH) sets a cutoff at each rank. A band is the p-value interval between consecutive cutoffs.</p>
+    <p>FDR is <strong id="fdr">4.375%</strong> here. It averages the false share across all screens. pFDR averages among nonempty lists.</p>
 
     <figure class="wide" id="explorer" aria-labelledby="plot-title">
       <p class="plot-title" id="plot-title"></p>
@@ -43,17 +43,17 @@
             <span id="interval" class="band-interval"></span>
           </div>
         </div>
+        <div class="control">
+          <label for="signal-model">Model</label>
+          <select id="signal-model">
+            <option value="moving" selected>Moving band</option>
+            <option value="split">Split bands</option>
+            <option value="fixed">Fixed effects</option>
+          </select>
+        </div>
         <details id="model-settings" class="model-settings">
-          <summary>Signal model and test settings</summary>
+          <summary>Test settings</summary>
           <div id="settings-controls" class="controls">
-            <div class="control">
-              <label for="signal-model">Signal model</label>
-              <select id="signal-model">
-                <option value="moving" selected>Moving band</option>
-                <option value="split">Split bands</option>
-                <option value="fixed">Fixed effects</option>
-              </select>
-            </div>
             <div class="control" id="signal-control">
               <label for="signals">True signals</label>
               <input id="signals" type="range" min="1" max="8" step="1" value="3">
@@ -148,7 +148,8 @@
     <p>The fixed-effects model uses one-sided Gaussian tests with shifts <var>δ</var> of 1, 2 and 3 standard errors for the signals. Their p-value CDF is <var>F</var><sub><var>δ</var></sub>(<var>t</var>) = Φ(Φ<sup>−1</sup>(<var>t</var>) + <var>δ</var>). The effects and their distributions stay fixed when <var>q</var> changes.</p>
 
     <h2 id="validation">Validation</h2>
-    <p>The independent terminal-rank reference uses rational arithmetic. For the fixed-effects benchmark, it starts from independently evaluated double-precision Gaussian CDF values and represents them as rationals. The browser calculation was compared against 1,998 joint cells in 60 cases. The greatest absolute joint-cell difference was 2 × 10<sup>−15</sup>. Across the independent simulations of 100,000 labeled screens per case, the greatest standardized difference was 2.981 Monte Carlo standard errors.</p>
+    <p>The independent terminal-rank reference uses rational arithmetic. For the fixed-effects benchmark, it starts from independently evaluated double-precision Gaussian CDF values and represents them as rationals. The browser calculation was compared against 1,998 joint cells in 60 cases. The greatest absolute joint-cell difference was 2 × 10<sup>−15</sup>.</p>
+    <p>Eight cases were also checked by simulation, with 100,000 independent labeled screens in each. The greatest standardized difference was 2.981 Monte Carlo standard errors.</p>
     <div class="table-scroll" tabindex="0" role="region" aria-label="Numerical validation comparison">
       <table>
         <caption>Selected probability comparisons at the 5% target. Values are rounded for display. The absolute differences use the unrounded results in <code>validation/comparison.csv</code>.</caption>

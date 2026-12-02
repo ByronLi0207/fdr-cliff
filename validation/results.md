@@ -62,6 +62,21 @@ For the same 24 tests and a BH target of 5%, the signals have the standardized e
 | 2, 2, 2 | 514.804 | 497.832 | 16.972 | 3.296763% | 8.498382% | 4.375000% |
 | 1, 2, 3 | 678.336 | 667.775 | 10.561 | 1.556865% | 6.449610% | 4.375000% |
 
+## Continuous alternatives centered in adjacent bands
+
+Three independent Gaussian signal scores are centered at the quantiles for the p-value midpoints of bands 4 and 5. The centers are 0.0921 score units apart. Only the signal standard deviation changes. Null p-values remain uniform and FDR stays at 4.375%.
+The table uses the finite-sample joint law on the Gaussian CDF grid. The two rational recursions agree at each grid. The working model allows the signal variance to differ from the null variance.
+
+| Signal score SD | In band 4 per signal | In band 5 per signal | pFDR at center 4 | pFDR at center 5 | pFDR difference |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.01 | 99.9999% | 99.9954% | 27.01% | 78.69% | 51.68 pp |
+| 0.025 | 96.0310% | 90.1948% | 28.43% | 81.22% | 52.79 pp |
+| 0.05 | 69.9346% | 59.3013% | 36.46% | 85.94% | 49.48 pp |
+| 0.1 | 39.5786% | 32.1754% | 37.56% | 81.80% | 44.24 pp |
+| 0.25 | 16.4329% | 13.1821% | 14.84% | 27.32% | 12.47 pp |
+| 0.5 | 8.2611% | 6.6139% | 7.65% | 9.28% | 1.63 pp |
+| 1 | 4.1362% | 3.3098% | 5.92% | 6.29% | 0.37 pp |
+
 ## Shared-factor dependence and review capacity
 
 Each screen uses Gaussian scores `Z_i = effect_i + sqrt(rho) * W + sqrt(1 - rho) * e_i` with independent standard-normal `W` and `e_i`. The scores have fixed marginal variances and effects, with pairwise correlation rho. The one-sided null p-values retain uniform marginals.
@@ -94,6 +109,18 @@ For this synthetic capacity example, each batch contains 1,000 independent scree
 
 At correlation 0.50 and target 5%, a capacity of 600 covers the mean of 595.9 lists and is exceeded in 38.33% of batches. To keep overload at or below 5%, the minimum capacity is 621 lists (4.89% overload). A capacity of 620 is exceeded in 5.58% of batches.
 
+### Dependence across screens in a batch
+
+The batch factor contributes the displayed correlation between scores in different screens. All rows have the same single-screen distribution at within-screen correlation 0.50 and BH target 5%. Each batch contains 1,000 screens.
+
+| Cross-screen score correlation | Mean lists | Cross-screen list correlation | Overload at 600 slots | Minimum capacity at 5% risk | Overload one slot below | Overload at minimum |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.00 | 595.866 | 0.0000 | 38.33% | 621 | 5.5827% | 4.8890% |
+| 0.05 | 595.866 | 0.0358 | 49.12% | 747 | 5.0074% | 4.8817% |
+| 0.50 | 595.866 | 0.3842 | 53.01% | 996 | 5.1050% | 4.6488% |
+
+Refining the Simpson step from 1/64 to 1/128 changed any overload probability by at most 4.54e-14. The largest single-screen list-probability difference between rows was 6.66e-16.
+
 ### Paired change in list volume
 
 A list found at the lower target is also found at the higher target on the same screen. The gain indicator is therefore Bernoulli. The reported paired MCSE uses its empirical one-screen variance and the number of paired draws.
@@ -115,8 +142,9 @@ A list found at the lower target is also found at the higher target on the same 
 
 ## Monte Carlo checks
 
-Each case draws 100,000 independent labeled screens. The largest standardized difference across checked metrics was 2.981 Monte Carlo standard errors.
+Each of the 8 independent cases draws 100,000 labeled screens. The largest standardized difference was 2.981 Monte Carlo standard errors.
 The conditional estimates use only nonempty lists. With zero eligible draws the estimate and standard error are undefined. With one eligible draw the estimate is available and the standard error is undefined. A standardized difference requires a positive standard error.
+For Bernoulli metrics, the verifier compares the observed event count with the reference binomial distribution. Both inclusive tails must be at least 2.867e-07. Standardized differences for these metrics are descriptive.
 The band-12 true-discovery simulation observed 0 hits in 100,000 draws. The exact one-sided 95% upper bound is 2.996e-05. At the exact probability, the expected hit count is 8.639e-05. The joint-law comparison supplies the useful precision at this tail.
 
 [Sensitivity figure](sensitivity.svg) · [Numerical comparisons](comparison.csv) · [Monte Carlo estimates and errors](simulation.csv) · [Machine-readable results](key-results.json)

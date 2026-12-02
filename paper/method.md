@@ -2,7 +2,7 @@
 
 ## Abstract
 
-An independent Benjamini–Hochberg screen can have the same false discovery rate across two designs that send very different lists to review. The adjacent-band result identifies the mechanism: once any signal arrives in the later band, the entire rejection-count law follows the later-band design. We derive the resulting mixture and check the joint law with two exact factorizations. We also compare fixed Gaussian effects and calculate the risk that repeated synthetic screens exceed review capacity under a common-factor model.
+An independent Benjamini–Hochberg screen can have the same false discovery rate across two designs that send very different lists to review. Once any signal arrives in the later of two adjacent bands, the entire rejection-count law follows the later-band design. We derive the resulting mixture and check the joint law with two rational factorizations. We quantify how smooth alternatives change the band contrast and how shared batch noise changes review capacity while preserving the single-screen law.
 
 ## Screen and review quantities
 
@@ -51,7 +51,7 @@ The browser represents each positive transition or state mass as a binary64 mant
 
 Both Gaussian and split-band calculations carry lower and upper CDF values. Calling `.slice()` on the full grid retains both tails. To serialize a grid for reuse with `bhLaw`, request `{paired: true}` when calling `gaussianCdf` or `splitBandCdf`. The resulting `{lower, upper, scale}` stores the two tails in units of the common scale. A CDF copied as ordinary numeric values retains the information in those values. For example, once a CDF has rounded to one, it takes an explicit upper-tail value to distinguish a small positive tail from zero.
 
-For BH applied directly to raw p-values, the browser and the simulator construct every cutoff from the target's shortest round-trip decimal representation. They compare against the rounded cutoff first. At a floating-point tie, they compare the p-value's shortest round-trip decimal with the exact rational cutoff to preserve inclusivity without admitting a value above that cutoff. The analytic law for a uniform null uses the rank ratio $j/(j+1)$ when thinning, avoiding a ratio of separately rounded absolute thresholds at tiny targets.
+For BH applied directly to raw p-values, the browser and the simulator construct every cutoff from the target's shortest round-trip decimal representation. They compare against the rounded cutoff first. At a floating-point tie, they compare the p-value's shortest round-trip decimal with the exact rational cutoff to preserve inclusivity. The selected input indices encode that comparison. The analytic law for a uniform null uses the rank ratio $j/(j+1)$ when thinning, avoiding a ratio of separately rounded absolute thresholds at tiny targets. The alternative grid's first entry can include a point mass at zero. The target travels with a Gaussian grid since changing $q$ changes the evaluation thresholds.
 
 The original ascending first-crossing calculation remains a separate check for deterministic bands. At rank $j$, a surviving path with $c$ nulls below $t_{j-1}$ acquires $\operatorname{Bin}(m_0-c,(t_j-t_{j-1})/(1-t_{j-1}))$ new nulls. Add the deterministic number of signals whose bands have entered, and absorb on any crossing. This computes $P_{\mathrm{list}}$. A path's first crossing in this ascending scan can differ from its terminal rejection rank.
 
@@ -74,6 +74,8 @@ S(\boldsymbol d)\prod_g{c_g\choose d_g}
 $$
 
 At a crossing $j$ in this partition, exactly $\sum_g(c_g-d_g)=j-r$ of the remaining observations lie in $(t_r,t_j]$, since additional observations there would imply a later crossing. The others contribute the factor $S(\boldsymbol d)$. Exact rational arithmetic is available for the band models. This implements the terminal-rank factorization underlying published exact joint laws. [Exact Calculations of Average Power](https://pmc.ncbi.nlm.nih.gov/articles/PMC3020656/) · [Fixed-configuration joint law, Theorem 3](https://www3.stat.sinica.edu.tw/statistica/oldpdf/A24n11.pdf#page=15)
+
+In the fixed configuration with a single alternative CDF $F$, the terminal product for $(R,V)=(r,v)$ becomes ${m_0\choose v}{s\choose r-v}t_r^vF(t_r)^{r-v}$. The suffix is the probability that the reflected remaining p-values obey the order-statistic bounds $1-t_m,\ldots,1-t_{r+1}$. This gives the step-up case of Equation 5.6 and Theorem 3, with suffix probability one for $r=m$. The grouped implementation uses the same partition with a product over the separate CDFs. The adjacent-band identity below comes from coupling the terminal crossing under two alternative assignments. It applies to the entire joint law that this factorization computes. [Fixed-configuration joint law](https://www3.stat.sinica.edu.tw/statistica/oldpdf/A24n11.pdf#page=15)
 
 ### Nonnegative suffix calculation
 
@@ -120,6 +122,19 @@ wherever the denominator is positive. This relation also explains why changing e
 ![Positive false discovery rate for signals spread over bands 4–5 and 5–6 as the earlier-band probability varies.](figures/split-sensitivity.png)
 
 <sub>Exact adjacent-band sensitivity from the [validation data](../validation/key-results.json).</sub>
+
+### Smooth alternatives near a band boundary
+
+For the comparison centered in band $b$, let every signal have score $Z\sim N(\mu_b,\sigma^2)$ with $\mu_b=-\Phi^{-1}[(t_{b-1}+t_b)/2]$, independently of other scores and null p-values. The p-value $1-\Phi(Z)$ has the band's midpoint as its median. Its grid CDF is $F_b(t)=\Phi((\Phi^{-1}(t)+\mu_b)/\sigma)$. When $\sigma>0$, the pFDR curve as a function of the center is continuous because the joint masses are polynomials in these CDF values and $\Pr(R>0)\ge q m_0/m>0$.
+
+Let $\theta_b=F_b(t_b)-F_b(t_{b-1})$ and couple the smooth and band models using identical nulls. If all signals land in band $b$, every rank sees the same signal counts in the two models. The joint laws thus differ in total variation by at most $1-\theta_b^s$. In particular, if $P_{b,\sigma}$ and $P_b$ are their list probabilities,
+
+$$
+\left|\operatorname{pFDR}_{b,\sigma}-\operatorname{pFDR}_b\right|
+\le \frac{(q m_0/m)(1-\theta_b^s)}{P_{b,\sigma}P_b}.
+$$
+
+This recovers the sharp band contrast as $\sigma$ tends to zero. With a common $\sigma$, the total variation distance for one signal between the two Gaussian score centers is $2\Phi(|\mu_b-\mu_{b+1}|/(2\sigma))-1$. The joint distance is at most $s$ times this distance by coupling the signals separately. Thus the contrast also vanishes as $\sigma$ grows. The computed example keeps a gap of 44.24 percentage points at signal SD 0.10 and gives a gap of 0.37 points at unit SD. Both rational recursions agree on each computed CDF grid. [Continuous alternatives and band mass](../validation/results.md#continuous-alternatives-centered-in-adjacent-bands)
 
 ### Small targets
 
@@ -189,4 +204,19 @@ The calculation compares two nested composite Simpson grids on $[-8,8]$, with sp
 
 The simulation applies BH directly to raw $p$-values. At both targets it uses the same screen and records the two list indicators. With targets $q_1<q_2$ the indicators are nested. The paired increase $D=\mathbf1\{R(q_2)>0\}-\mathbf1\{R(q_1)>0\}$ is itself a Bernoulli variable and its sample standard deviation divided by the square root of the number of screens gives the paired Monte Carlo standard error.
 
-For a review period with $N$ independently generated screens and capacity $K$, draw a new common factor in each screen. With integrated list probability $P_{\mathrm{list}}$, the list count has the $\operatorname{Bin}(N,P_{\mathrm{list}})$ law. The expected workload is $N P_{\mathrm{list}}$ and the probability of insufficient capacity is $\Pr\{\operatorname{Bin}(N,P_{\mathrm{list}})>K\}$. The latter depends on the batch size and capacity as well as the mean. Reusing the factor across screens would instead produce a mixture of binomial laws, so these workload probabilities apply to the specified independent-screen design. The comparison uses synthetic effects at two prespecified targets. [Shared-factor workload table](../validation/results.md#shared-factor-dependence-and-review-capacity)
+### Capacity under a shared batch factor
+
+Index screens by $a=1,\ldots,N$. Let $B$ be a common standard normal batch factor and $W_a$ independent standard normal screen factors. With independent standard normal residuals $\varepsilon_{ai}$, use
+
+$$
+Z_{ai}=\delta_i+\sqrt{h}\,B+\sqrt{\rho-h}\,W_a+\sqrt{1-\rho}\,\varepsilon_{ai},
+\qquad 0\le h\le\rho<1.
+$$
+
+For fixed $\rho$, within-screen score correlation is still $\rho$ and cross-screen score correlation is $h$. Let $p_h(b)=\Pr(R_a>0\mid B=b)$. At $\rho>0$ this is the average of the single-screen conditional list probability with its factor distributed as $N(\sqrt{h/\rho}\,b,1-h/\rho)$. At $h=\rho$ the conditional factor equals $b$. Given $B=b$, the batch list count is $\operatorname{Bin}(N,p_h(b))$. Its overload probability at capacity $K$ is
+
+$$
+\int_{-\infty}^{\infty}\Pr\{\operatorname{Bin}(N,p_h(b))>K\}\,\phi(b)\,db.
+$$
+
+The mean remains $N\bar p$ where $\bar p=E[p_h(B)]$. Variance is $N\bar p(1-\bar p)+N(N-1)\operatorname{Var}[p_h(B)]$. This explains why the same single-screen law can imply different capacity. At within-screen correlation 0.50 and a 5% target, the synthetic comparison holds the mean fixed at 595.9 lists per 1,000 screens. The required capacity for 5% overload rises from 621 with fresh screen factors to 747 at cross-screen score correlation 0.05. With a fully shared factor, the risk of exceeding 600 slots reaches 53.01%. These are model-based probabilities for the specified effects and batch design. [Batch-dependence table and refinement](../validation/results.md#dependence-across-screens-in-a-batch)

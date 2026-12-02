@@ -74,6 +74,15 @@ test('the midpoint describes independent per-signal assignment', () => {
   assert.match(page.get('plot-title').textContent, /each signal independently has a 50% chance/i);
 });
 
+test('the split chart title follows the selected chance of entering the later band', () => {
+  const page = render({signals: 3, band: 5, mode: 'split', target: 5});
+  const slider = page.get('late-fraction');
+  slider.value = 20;
+  slider.listeners.input();
+  assert.equal(page.get('pfdr').textContent, '86.89%');
+  assert.match(page.get('plot-title').textContent, /86\.89%.*20%.*band 6/i);
+});
+
 test('the introductory FDR follows the BH target and signal count', () => {
   const intro = html.split('<figure')[0];
   assert.match(intro, /<strong id="fdr">4\.375%<\/strong>/);

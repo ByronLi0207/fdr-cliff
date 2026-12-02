@@ -1,4 +1,5 @@
 import unittest
+from math import comb, sqrt
 from random import Random
 
 import run
@@ -57,13 +58,35 @@ class SimulationTests(unittest.TestCase):
         self.assertIsNone(result["error_in_mcse"])
 
     def test_constant_nonzero_monte_carlo_draws_still_require_agreement(self):
-        result = simulate.simulate(lambda _: [.01, .01], .05, 1, 10, 0)
+        result = simulate.simulate(lambda _: [.01, .01], .05, 1, 100, 0)
         estimates = {row["metric"]: row for row in result["estimates"]}
         self.assertIsNone(run.compare_simulation_metric(estimates["reportProbability"], 1)["error_in_mcse"])
         with self.assertRaisesRegex(ArithmeticError, "reportProbability"):
             run.compare_simulation_metric(estimates["reportProbability"], .44)
         with self.assertRaisesRegex(ArithmeticError, "pfdr"):
             run.compare_simulation_metric(estimates["pfdr"], .8)
+
+    def test_rare_bernoulli_count_uses_the_reference_binomial_law(self):
+        n = 100_000
+        p = .00011238007096001464
+        observed = 2 / n
+        row = {"metric": "falseOnlyProbability", "effective_repetitions": n,
+               "positive_count": 2, "estimate": observed, "mcse": sqrt(observed * (1 - observed) / (n - 1)),
+               "zero_event_upper_95": None}
+        result = run.compare_simulation_metric(row, p)
+        self.assertGreater(result["error_in_mcse"], run.SIMULATION_MAX_SE)
+        self.assertAlmostEqual(result["binomial_inclusive_tail"], .00099194641256, places=11)
+        with self.assertRaisesRegex(ArithmeticError, "binomial acceptance region"):
+            run.compare_simulation_metric(row, .001)
+
+    def test_binomial_tail_matches_small_direct_sums_and_endpoints(self):
+        n = 9
+        for p in (0, .1, .5, .9, 1):
+            masses = [comb(n, k) * p**k * (1 - p)**(n - k) for k in range(n + 1)]
+            for k in range(n + 1):
+                with self.subTest(p=p, k=k):
+                    expected = min(sum(masses[:k + 1]), sum(masses[k:]))
+                    self.assertAlmostEqual(simulate.binomial_inclusive_tail(n, k, p), expected, places=13)
 
     def test_perfect_shared_factor_gives_equal_p_values_at_equal_shifts(self):
         shared = simulate.shared_factor_gaussian_draws(Random(123), (0., 0.), 1.)

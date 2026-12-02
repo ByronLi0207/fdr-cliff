@@ -135,10 +135,10 @@
     ];
   }
 
-  function figureTitle({mode, points, comparisons, band}) {
+  function figureTitle({mode, points, selected, comparisons, band}) {
     const at = value => points.find(point => point.value === value);
     if (mode === 'split') {
-      return `When each signal independently has a 50% chance of entering band ${band + 1} instead of band ${band}, pFDR is ${metricPercent(at(50), 'pfdr')}.`;
+      return `pFDR is ${metricPercent(selected, 'pfdr')} when each signal independently has a ${selected.value}% chance of entering band ${band + 1}.`;
     }
     if (mode === 'fixed') {
       return `With fixed effects, raising the target from 1% to 5% raises pFDR from ${metricPercent(at(1), 'pfdr')} to ${metricPercent(at(5), 'pfdr')}.`;
@@ -180,7 +180,7 @@
     setText('plot-title', figureTitle(activeView));
     setText('plot-subtitle', mode === 'fixed' ?
       `${m} independent tests · ${fixedEffects.length} fixed Gaussian effects` :
-      `${m} independent tests · ${state.signals} ${state.signals === 1 ? 'signal' : 'signals'} · ${state.target}% BH target`);
+      `${m} independent tests · ${state.signals} ${state.signals === 1 ? 'signal' : 'signals'} · ${state.target}% target`);
     setText('chart-note', selectedModel.note);
     const [title, detail] = mechanism(mode, state);
     setText('mechanism-title', `${title}.`);

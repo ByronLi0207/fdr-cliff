@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Return selected input indices, check Gaussian grid targets, and accept alternative p-values with an atom at zero.
+- Check Simpson grid nesting, preserve inclusive capacity risk boundaries, and validate Bernoulli simulation counts with binomial tails.
+- Compare smooth alternatives near adjacent cutoffs and quantify the effect of dependent screens on batch capacity.
+- Document the JavaScript API and keep the split-model headline synchronized with its slider.
 - Evaluate raw BH thresholds as inclusive decimal cutoffs and preserve rare grouped masses until final rounding.
 - Check constant Monte Carlo outcomes against finite-sample bounds when standardization is unavailable.
 - Add a nonnegative rational reference, shared-factor integration, paired workload errors, and review overflow probabilities.

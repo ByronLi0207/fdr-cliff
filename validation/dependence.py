@@ -2,8 +2,8 @@
 
 from collections import defaultdict
 from functools import lru_cache
-from itertools import accumulate, product
-from math import comb, erfc, exp, fsum, log, log1p, pi, prod, sqrt
+from itertools import product
+from math import comb, erfc, exp, fsum, pi, prod, sqrt
 from statistics import NormalDist
 
 from simulate import bh_thresholds
@@ -77,9 +77,21 @@ def conditional_gaussian_law(nulls, effects, q, rho, factor):
     return dict(law)
 
 
+def _simpson_levels(levels, limit):
+    levels = tuple(levels)
+    if type(limit) is not int or limit <= 0:
+        raise ValueError("The Simpson limit must be a positive integer.")
+    if not levels or any(type(level) is not int or level <= 0 for level in levels):
+        raise ValueError("Simpson levels must be positive integers.")
+    fine = max(levels)
+    if any(fine % level for level in levels):
+        raise ValueError("Each Simpson level must divide the finest level.")
+    return levels, fine
+
+
 def integrate_gaussian_law(nulls, effects, q, rho, levels=(8, 16), limit=8):
     """Return laws from nested composite Simpson grids on [-limit, limit]."""
-    fine = max(levels)
+    levels, fine = _simpson_levels(levels, limit)
     weighted = defaultdict(list)
     for i in range(2 * limit * fine + 1):
         factor = i / fine - limit
@@ -102,11 +114,18 @@ def integrate_gaussian_law(nulls, effects, q, rho, levels=(8, 16), limit=8):
 def _batch_mass(screens, probability):
     if probability in (0., 1.):
         return [float(count == screens * probability) for count in range(screens + 1)]
-    log_p, log_s = log(probability), log1p(-probability)
-    mass = [exp(log(comb(screens, count)) + count * log_p + (screens - count) * log_s)
-            for count in range(screens + 1)]
+    # Relative weights decrease away from the mode. Starting there avoids
+    # exponentiating a tiny starting mass and renormalizing it later.
+    complement = 1 - probability
+    mode = min(screens, int((screens + 1) * probability))
+    mass = [0.] * (screens + 1)
+    mass[mode] = 1.
+    for k in range(mode, 0, -1):
+        mass[k - 1] = mass[k] * (k * complement / ((screens - k + 1) * probability))
+    for k in range(mode, screens):
+        mass[k + 1] = mass[k] * ((screens - k) * probability / ((k + 1) * complement))
     total = fsum(mass)
-    return [probability / total for probability in mass]
+    return [weight / total for weight in mass]
 
 
 def capacity_tails(screens, capacity, probability):
@@ -117,5 +136,124 @@ def capacity_tails(screens, capacity, probability):
 
 def minimum_capacity(screens, probability, risk):
     """Find the smallest integer capacity with overload probability at most risk."""
-    tail = accumulate(reversed(_batch_mass(screens, probability)))
-    return next((screens - i for i, excess in enumerate(tail) if excess > risk), 0)
+    if not 0 <= probability <= 1 or not 0 <= risk <= 1:
+        raise ValueError("Probability and risk must be in [0, 1].")
+    if probability == 0 or risk == 1:
+        return 0
+    if probability == 1 or risk == 0:
+        return screens
+
+    # Each binomial mass has the same denominator. Compare tail numerators
+    # to the risk in exact arithmetic, keeping the inclusive risk boundary.
+    numerator, denominator = probability.as_integer_ratio()
+    risk_numerator, risk_denominator = risk.as_integer_ratio()
+    bound = risk_numerator * denominator**screens // risk_denominator
+    complement = denominator - numerator
+    mass = numerator**screens
+    tail = 0
+    for count in range(screens, 0, -1):
+        tail += mass
+        if tail > bound:
+            return count
+        mass = mass * count * complement // ((screens - count + 1) * numerator)
+    return 0
+
+
+def _simpson_grid(level, limit):
+    last = 2 * limit * level
+    denominator = 3 * level
+    return [(i / level - limit, (1 if i in (0, last) else 4 if i % 2 else 2) / denominator)
+            for i in range(last + 1)]
+
+
+def _normal_density(x):
+    return exp(-x * x / 2) / sqrt(2 * pi)
+
+
+def _conditional_list_probability(nulls, effects, q, rho, factor):
+    law = conditional_gaussian_law(nulls, effects, q, rho, factor)
+    return min(1., fsum(mass for (rank, _), mass in law.items() if rank))
+
+
+def _batch_distribution(screens, shared_fraction, grid, list_curve):
+    normal_weights = [weight * _normal_density(factor) for factor, weight in grid]
+    if shared_fraction == 0.:
+        marginal = fsum(weight * p for weight, p in zip(normal_weights, list_curve))
+        return _batch_mass(screens, marginal), marginal, 0.
+
+    given_batch = list_curve
+    if shared_fraction < 1.:
+        # The original standardized screen factor, conditional on the batch
+        # factor b, is N(sqrt(shared_fraction)*b, 1-shared_fraction).
+        loading = sqrt(shared_fraction)
+        residual = sqrt(1 - shared_fraction)
+        inner = [(factor, weight * p / residual) for (factor, weight), p in zip(grid, list_curve)]
+        given_batch = [min(1., fsum(weighted_p * _normal_density((factor - loading * b) / residual)
+                                    for factor, weighted_p in inner))
+                       for b, _ in grid]
+
+    marginal = fsum(weight * p for weight, p in zip(normal_weights, given_batch))
+    variance = fsum(weight * (p - marginal)**2 for weight, p in zip(normal_weights, given_batch))
+    correlation = variance / (marginal * (1 - marginal)) if 0 < marginal < 1 else 0.
+    mass = [0.] * (screens + 1)
+    for weight, p in zip(normal_weights, given_batch):
+        for count, conditional_mass in enumerate(_batch_mass(screens, p)):
+            mass[count] += weight * conditional_mass
+    return mass, marginal, correlation
+
+
+def _overload_curve(mass):
+    excess = [0.] * len(mass)
+    for count in range(len(mass) - 1, 0, -1):
+        excess[count - 1] = excess[count] + mass[count]
+    return excess
+
+
+def batch_dependence_checks(nulls, effects, q, rho, screens, capacity, risk, *, levels=(64, 128), limit=8):
+    """Compare independent, partially shared, and fully shared Gaussian factor batches."""
+    levels, fine = _simpson_levels(levels, limit)
+    finest_grid = _simpson_grid(fine, limit)
+    finest_curve = [_conditional_list_probability(nulls, effects, q, rho, factor)
+                    for factor, _ in finest_grid]
+    rows = []
+    baseline = None
+    max_gap = 0.
+    marginal_gap = 0.
+    mass_gap = 0.
+    for shared_fraction in ((0., .1, 1.) if rho > 0 else (0.,)):
+        by_level = {}
+        for level in levels:
+            curve = finest_curve[::fine // level]
+            grid = _simpson_grid(level, limit)
+            mass, marginal, correlation = _batch_distribution(screens, shared_fraction, grid, curve)
+            by_level[level] = (_overload_curve(mass), marginal, correlation)
+            mass_gap = max(mass_gap, abs(fsum(mass) - 1.))
+
+        excess, marginal, correlation = by_level[fine]
+        calibrated = minimum_capacity(screens, marginal, risk) if shared_fraction == 0. else next(
+            slots for slots, overload in enumerate(excess) if overload <= risk)
+        row_gap = max(abs(a - b) for coarser, _, _ in by_level.values() for a, b in zip(coarser, excess))
+        max_gap = max(max_gap, row_gap)
+        if baseline is None:
+            baseline = marginal
+        marginal_gap = max(marginal_gap, abs(baseline - marginal))
+        rows.append({
+            "cross_screen_correlation": shared_fraction * rho,
+            "mean_lists": screens * marginal,
+            "report_indicator_correlation": correlation,
+            "reference_overload": excess[capacity],
+            "minimum_capacity": calibrated,
+            "previous_overload": excess[calibrated - 1] if calibrated else None,
+            "calibrated_overload": excess[calibrated],
+            "tail_refinement_gap": row_gap,
+        })
+    return {
+        "rows": rows,
+        "quadrature": {
+            "intervals_per_unit": levels,
+            "limit": limit,
+            "maximum_tail_refinement_gap": max_gap,
+            "maximum_marginal_gap": marginal_gap,
+            "maximum_total_mass_gap": mass_gap,
+        },
+    }
