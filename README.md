@@ -1,21 +1,27 @@
-# The False-Discovery Cliff
+# The False-Discovery Cliff: Error rates for Benjamini–Hochberg screening
 
-Explore the exact finite-sample behavior of Benjamini–Hochberg screens that send nonempty discovery lists to review. At a 5% target, moving three true signals across one cutoff raises the average false share of a reviewed list from **27.01% to 78.69%** while FDR across all screens stays at **4.375%**. Open the explorer, move from band 4 to band 5, and compare how many lists contain a true discovery. [Open the explorer](docs/index.html) · [Exact results](validation/key-results.json)
+![In the 24-test example, average false share among nonempty lists rises from 27.0% to 78.7% between bands 4 and 5 while FDR stays at 4.375%.](docs/figures/first-view.png)
 
-![The pFDR curve jumps between bands 4 and 5 while FDR stays flat. Expected review lists fall from 162.0 to 55.6 per 1,000 screens.](validation/first-view.svg)
+<sub>Exact probabilities for 24 independent tests with three true signals, using a 5% BH target.</sub>
 
-## Quick start
+This project computes the finite-sample distribution of total and false discoveries for Benjamini–Hochberg screens. Moving the three signals across one cutoff raises the average false share of a reviewed list from **27.01% to 78.69%** while FDR across all screens stays at **4.375%**. In the explorer, moving from band 4 to band 5 also shows how many lists contain a true discovery. [Interactive article](docs/index.html) · [Exact results](validation/key-results.json)
 
-Open [the explorer](docs/index.html) in a browser from a local checkout. The static page runs offline and `docs/` can serve as a GitHub Pages source. On macOS, use the first command below. The second command regenerates the result files and runs the tests.
+## Installation
+
+The static article opens from a local checkout and runs offline. The reference runtimes are pinned in [.tool-versions](.tool-versions). Reproducing the tables and unit tests uses the standard libraries of Node.js and Python. The figure build resolves pinned Matplotlib dependencies with `uv`. [Validation guide](validation/README.md)
+
+## Usage
+
+From the project directory, open the local article and run the reproduction command. On macOS, use the following commands.
 
 ```sh
 open docs/index.html
 make all
 ```
 
-The reference runtimes are pinned in [.tool-versions](.tool-versions). The project uses browser APIs and the standard libraries of Node.js and Python. [Validation guide](validation/README.md)
+Use `make figures` to regenerate the [README figure](docs/figures/first-view.png), the [cover](docs/figures/cover.png) and the [technical figure](paper/figures/split-sensitivity.png) from the checked results.
 
-## What goes to review
+## Review workload
 
 The example models 24 independent tests with three alternatives. Moving the signals from band 4 to band 5 changes the expected workload and its composition. The counts below are expectations per 1,000 screens. [Exact results](validation/key-results.json)
 
@@ -26,12 +32,12 @@ The example models 24 independent tests with three alternatives. Moving the sign
 
 In band 4, a null hit can unlock the signals, and every returned list includes them. In band 5, a small null $p$-value can open a list on its own, while the signals need at least two nulls to enter. The **63.77%** event probability answers how many reviewed lists are entirely false. The **78.69%** conditional mean also counts false discoveries on lists that include a true signal. [Exact results](validation/key-results.json)
 
-## What happens when signals spread
+## Adjacent bands and fixed effects
 
 - **Split bands.** Give each signal an independent chance $\pi$ of landing in the earlier of two adjacent threshold bands. The complete rejection-count law mixes the two endpoint laws with weights $\pi^s$ and $1-\pi^s$. With equal chances for the two bands, comparing split bands 4–5 with 5–6 changes pFDR from **63.50% to 94.73%**. The jump is **31.22 percentage points**, versus **51.68** for moving the whole cluster from band 4 to band 5. [Exact results](validation/key-results.json)
 - **Fixed effects.** In a synthetic A/B screen, keep the three one-sided Gaussian effects at **1, 2, and 3** standard errors as the target changes. Raising $q$ from **1% to 5%** raises the chance of a list from **43.80% to 67.83%**, the chance of a list containing a true discovery from **43.39% to 66.78%**, and pFDR from **2.00% to 6.45%**. [Exact results](validation/key-results.json)
 
-## Method
+## Exact Benjamini–Hochberg distribution
 
 Let $m_0$ be the number of true nulls, $s=m-m_0$, and $t_j=qj/m$. BH rejects at the **largest** rank $R$ whose cumulative count below $t_j$ is at least $j$. Let $V$ count the false rejections. Under independent uniform true-null $p$-values,
 
@@ -45,16 +51,18 @@ The explorer starts at the largest threshold and thins the active group counts d
 
 For signals together in band $b$, the small-$q$ pFDR limits for $b\le s$, $b=s+1$, and $b\ge s+2$ are $0$, $1/(s+1)$, and $1$. The first case always opens a list. In the other two cases, two or more low nulls have probability $O(q^2)$. With one low null, the threshold that opens a list is $t_{s+1}$ for the middle case and $t_1$ for the last. Using the FDR identity gives the limits. If the signals instead split between $s+1$ and $s+2$, the limit is $1/(1+s\pi^s)$. The bands scale with $q$ throughout this argument. [Proof and finite-sample mixture identity](paper/method.md)
 
-## Verification
+## Validation against exact probabilities
 
-An independent terminal-rank factorization checks the browser engine's joint probabilities against exact rational band calculations and high-precision fixed-effect calculations. The validation also checks the independent BH equality, the closed form at $b=s+1$, all-null and no-report cases, and a fixture with different first and last eligible ranks. Seeded simulations use sorted raw $p$-values and report Monte Carlo standard errors for the quantities they can resolve. The band-12 probability of selecting any signal is about **$8.64\times10^{-10}$**. The exact reference checks this tail directly. [Validation guide and outputs](validation/README.md)
+An independent terminal-rank factorization checks the browser engine's joint probabilities using rational arithmetic. For the fixed-effect check, the Gaussian CDF grid is evaluated separately in double precision. The validation also checks the independent BH equality, the closed form at $b=s+1$, all-null and no-report cases, and a fixture with different first and last eligible ranks. Seeded simulations use sorted raw $p$-values and report Monte Carlo standard errors for the quantities they can resolve. The band-12 probability of selecting any signal is about **$8.64\times10^{-10}$**. The exact reference checks this tail directly. [Validation guide and outputs](validation/README.md)
 
-## Scope and related software
+## Limitations
 
 The models fix the true-null count and assume independent, calibrated null $p$-values. The band model deliberately places alternative $p$-values relative to BH thresholds. Changing $q$ there also moves the alternative distributions. The Gaussian screen keeps effects fixed for comparison. Its inputs are simulated and its proportions describe repeated screens under the specified model. Real experiment metrics can be correlated, and truth labels and effects are generally unknown. [Model and data assumptions](paper/method.md)
 
+## Related software
+
 The conditioning identity for pFDR and finite-sample joint-distribution formulas are established results. OrdStat provides algorithms for calculating exact order-statistic distributions, including an FDP example for BH. The qvalue package estimates error-rate quantities from observed test results. This explorer uses known model inputs to make the effect of adjacent bands and the composition of the review queue directly inspectable. [pFDR](https://genomics.princeton.edu/storeylab/papers/directfdr.pdf) · [Exact BH joint law](https://pmc.ncbi.nlm.nih.gov/articles/PMC3020656/) · [OrdStat example](https://github.com/jvschroeder/OrdStatExamples/blob/master/example_fdp.R) · [qvalue](https://github.com/StoreyLab/qvalue)
 
-## License
+## License and citation
 
 [MIT](LICENSE) · [Citation](CITATION.cff)

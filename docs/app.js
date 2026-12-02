@@ -26,7 +26,6 @@
       control: 'band',
       axis: 'Signal p-value band',
       heading: 'Signal band',
-      subtitle: 'Move every signal together at a fixed BH target.',
       note: 'Each band ends at a BH cutoff. Changing the target moves the cutoffs and the signals’ p-values together.',
       setting: value => `Band ${value}`,
       tick: value => String(value),
@@ -35,7 +34,6 @@
       control: 'late-fraction',
       axis: 'Chance a signal lands in the later band',
       heading: 'Chance of later band',
-      subtitle: 'Each signal independently draws from two adjacent bands.',
       note: 'The endpoint cases put every signal in one band. Intermediate probabilities spread the signals across both bands.',
       setting: value => `${value}% late`,
       tick: value => `${value}%`,
@@ -44,7 +42,6 @@
       control: 'target',
       axis: 'BH target',
       heading: 'BH target',
-      subtitle: 'Change the BH target with the Gaussian effects held fixed.',
       note: 'The effect sizes stay fixed along this curve. The FDR line rises with the BH target at a fixed null fraction.',
       setting: value => `${value}% target`,
       tick: value => `${value}%`,
@@ -128,6 +125,18 @@
     ];
   }
 
+  function figureTitle({mode, points, comparisons, band}) {
+    const at = value => points.find(point => point.value === value);
+    if (mode === 'split') {
+      return `An even split across bands ${band} and ${band + 1} gives a pFDR of ${percent(at(50).pfdr)}.`;
+    }
+    if (mode === 'fixed') {
+      return `With fixed effects, raising the target from 1% to 5% raises pFDR from ${percent(at(1).pfdr)} to ${percent(at(5).pfdr)}.`;
+    }
+    const [earlier, later] = comparisons;
+    return `Moving the signals from band ${earlier} to band ${later} raises pFDR from ${percent(at(earlier).pfdr)} to ${percent(at(later).pfdr)}.`;
+  }
+
   function updateControls(mode, state) {
     const selectedModel = models[mode];
     const {band} = state;
@@ -138,23 +147,27 @@
     byId('split-control').hidden = mode !== 'split';
     byId('fixed-control').hidden = mode !== 'fixed';
     byId('explorer').dataset.signalModel = mode;
-    setText('test-count', m);
     setText('signal-value', state.signals);
     setText('band-label', mode === 'split' ? 'Earlier signal band' : 'Signal p-value band');
     setText('band-value', band);
     setText('late-value', `${late}%`);
     setText('target-value', `${state.target}%`);
-    setText('interval', `P-values between BH cutoffs ${((band - 1) * increment).toFixed(5)} and ${(band * increment).toFixed(5)}.`);
+    const interval = `Band ${band} spans BH cutoffs ${((band - 1) * increment).toFixed(5)} to ${(band * increment).toFixed(5)}.`;
+    setText('interval', interval);
     setText('split-bands', `Each signal can arrive in band ${band} or ${band + 1}.`);
     setText('target-note', mode === 'fixed' ? 'The effect sizes stay fixed.' : 'Changing the target rescales every band.');
     setText('fixed-effects', fixedEffects.join(' · '));
     byId('band').setAttribute('aria-valuetext', mode === 'split' ? `Earlier band ${band}, later band ${band + 1}` : `Band ${band}`);
     byId('target').setAttribute('aria-valuetext', `${state.target} percent`);
     byId('late-fraction').setAttribute('aria-valuetext', `${late} percent`);
-    setText('plot-subtitle', selectedModel.subtitle);
-    setText('chart-note', selectedModel.note);
+    setText('plot-title', figureTitle(activeView));
+    setText('plot-subtitle', mode === 'fixed' ?
+      `Exact probabilities for ${m} independent tests with ${fixedEffects.length} fixed Gaussian effects.` :
+      `Exact probabilities for ${m} independent tests with ${state.signals} ${state.signals === 1 ? 'signal' : 'signals'} at a ${state.target}% BH target.`);
+    const bandNote = mode === 'moving' ? ` ${interval}` : mode === 'split' ? ` The current pair is bands ${band} and ${band + 1}.` : '';
+    setText('chart-note', selectedModel.note + bandNote);
     const [title, detail] = mechanism(mode, state);
-    setText('mechanism-title', title);
+    setText('mechanism-title', `${title}.`);
     setText('mechanism-detail', detail);
   }
 
@@ -171,11 +184,12 @@
       const label = percent(probability, digits);
       element.textContent = label;
       element.dataset.probability = String(probability);
-      element.toggleAttribute('data-small', label.length > 8);
     }
-    const summary = `Average false share ${percent(selected.pfdr)} among nonempty screens and ${percent(selected.fdr, 3)} among all screens. ${percent(selected.reportProbability)} of screens make a list. ${percent(selected.trueDiscoveryProbability)} include a true discovery. ${percent(selected.falseOnlyGivenReport)} of lists are entirely false.`;
-    setText('results-status', summary);
-    canvas.setAttribute('aria-label', `False share by ${activeView.model.axis.toLowerCase()}. ${summary}`);
+    const {mode, model} = activeView;
+    const setting = mode === 'split' ? `a ${selected.value}% chance of the later band` :
+      mode === 'fixed' ? `a ${selected.value}% BH target` : `band ${selected.value}`;
+    setText('current-setting', setting);
+    canvas.setAttribute('aria-label', `False discovery rates by ${model.axis.toLowerCase()}. See the readout and chart data table for exact values.`);
   }
 
   function comparisonValues(mode, signals) {
@@ -265,7 +279,7 @@
     const ctx = canvas.getContext('2d');
     ctx.scale(scale, scale);
     const narrow = width < 490;
-    const padding = {left: narrow ? 41 : 54, right: narrow ? 16 : 27, top: 25, bottom: 48};
+    const padding = {left: narrow ? 39 : 51, right: narrow ? 44 : 89, top: 24, bottom: 38};
     const first = points[0].value;
     const last = points.at(-1).value;
     const x = value => padding.left + (value - first) * (width - padding.left - padding.right) / (last - first);
@@ -275,99 +289,90 @@
     const left = x(first);
     const right = x(last);
     const selectedX = x(selected.value);
-    const bandWidth = (right - left) / (points.length - 1);
     plotBounds = {left, right, top: y(yMax), bottom: low};
 
-    const highlightStart = Math.max(left - 5, selectedX - bandWidth * 0.31);
-    const highlightEnd = Math.min(right + 5, selectedX + bandWidth * 0.31);
-    ctx.fillStyle = '#f6e6ca';
-    ctx.fillRect(highlightStart, y(yMax), highlightEnd - highlightStart, low - y(yMax));
-    ctx.font = `${narrow ? 11 : 13}px -apple-system, BlinkMacSystemFont, sans-serif`;
+    ctx.font = `${narrow ? 11 : 12}px -apple-system, BlinkMacSystemFont, sans-serif`;
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'right';
     const yTicks = mode === 'fixed' ? Math.round(yMax * 20) : 4;
     for (let i = 0; i <= yTicks; i++) {
       const value = yMax * i / yTicks;
-      ctx.strokeStyle = i === 0 ? '#a79bad' : '#e9e2ed';
+      ctx.strokeStyle = i === 0 ? '#777' : '#e5e5e5';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(left, y(value));
       ctx.lineTo(right, y(value));
       ctx.stroke();
-      ctx.fillStyle = '#62566b';
+      ctx.fillStyle = '#4d4d4d';
       ctx.fillText(percent(value, 0), left - 9, y(value));
     }
 
     const stepped = mode === 'moving';
-    ctx.fillStyle = 'rgba(107, 50, 170, .085)';
+    ctx.strokeStyle = '#006699';
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
     trace(ctx, points, x, y, 'pfdr', stepped);
-    ctx.lineTo(right, low);
-    ctx.lineTo(left, low);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = '#536778';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([6, 5]);
+    ctx.stroke();
+    ctx.strokeStyle = '#515151';
+    ctx.lineWidth = 1.15;
+    ctx.setLineDash([4, 3]);
     ctx.beginPath();
     trace(ctx, points, x, y, 'fdr', stepped);
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.strokeStyle = '#6b32aa';
-    ctx.lineWidth = 3;
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    trace(ctx, points, x, y, 'pfdr', stepped);
-    ctx.stroke();
 
     ctx.textAlign = 'center';
     for (const point of points) {
       const current = point.value === selected.value;
-      if (stepped || current) {
-        ctx.fillStyle = current ? '#4c236e' : '#fffdfd';
-        ctx.lineWidth = current ? 2.5 : 1.7;
-        ctx.beginPath();
-        ctx.arc(x(point.value), y(point.pfdr), current ? 6 : 3, 0, 2 * Math.PI);
-        ctx.fill();
-        ctx.stroke();
-      }
       const edge = point.value === first || point.value === last;
       const major = mode === 'split' ? point.value % 25 === 0 : point.value % 5 === 0;
       const label = edge || (stepped ? !narrow || current || point.value % 2 === 1 : major);
       if (label) {
-        ctx.fillStyle = current ? '#4c236e' : '#62566b';
-        ctx.fillText(model.tick(point.value), x(point.value), low + 15);
+        ctx.fillStyle = current ? '#006699' : '#4d4d4d';
+        ctx.fillText(model.tick(point.value), x(point.value), low + 13);
       }
     }
 
-    const label = percent(selected.pfdr, 1);
-    ctx.font = `700 ${narrow ? 11 : 14}px -apple-system, BlinkMacSystemFont, sans-serif`;
-    const labelWidth = ctx.measureText(label).width + 15;
-    const labelX = Math.min(right - labelWidth + 5, Math.max(left - 5, selectedX - labelWidth / 2));
     const selectedY = y(selected.pfdr);
-    const labelY = selectedY < padding.top + 32 ? selectedY + 13 : selectedY - 31;
-    ctx.fillStyle = '#4c236e';
+    ctx.fillStyle = '#006699';
     ctx.beginPath();
-    ctx.roundRect(labelX, labelY, labelWidth, 21, 5);
+    ctx.arc(selectedX, selectedY, 4, 0, 2 * Math.PI);
     ctx.fill();
-    ctx.fillStyle = '#fff';
-    ctx.fillText(label, labelX + labelWidth / 2, labelY + 10.5);
+    const label = percent(selected.pfdr, 1);
+    const labelHalfWidth = ctx.measureText(label).width / 2;
+    const labelX = Math.min(right - labelHalfWidth, Math.max(left + labelHalfWidth, selectedX));
+    const labelY = selectedY < padding.top + 12 ? selectedY + 13 : selectedY - 12;
+    ctx.fillText(label, labelX, labelY);
 
     if (stepped && !narrow) {
       const opposite = comparisons.findLast(value => value !== selected.value);
       const point = points.find(candidate => candidate.value === opposite);
       if (point && Math.abs(y(point.pfdr) - selectedY) > 35) {
-        ctx.fillStyle = '#6b32aa';
         ctx.fillText(percent(point.pfdr, 1), x(point.value), Math.max(13, y(point.pfdr) - 15));
       }
     }
-    ctx.fillStyle = '#62566b';
-    ctx.font = `${narrow ? 11 : 13}px -apple-system, BlinkMacSystemFont, sans-serif`;
-    ctx.fillText(model.axis, (left + right) / 2, height - 12);
+
+    ctx.textAlign = 'left';
+    const end = points.at(-1);
+    const upper = y(end.pfdr);
+    const lower = y(end.fdr);
+    const direct = right + 6;
+    if (Math.abs(upper - lower) < 1e-7) {
+      ctx.fillStyle = '#4d4d4d';
+      ctx.fillText(narrow ? 'Both' : `pFDR = FDR`, direct, lower);
+    } else {
+      ctx.fillStyle = '#006699';
+      ctx.fillText(narrow ? 'pFDR' : `pFDR ${percent(end.pfdr, 1)}`, direct, Math.min(upper, lower - 13));
+      ctx.fillStyle = '#4d4d4d';
+      ctx.fillText(narrow ? 'FDR' : `FDR ${percent(end.fdr, 3)}`, direct, lower);
+    }
+    ctx.fillStyle = '#4d4d4d';
+    ctx.textAlign = 'center';
+    ctx.fillText(model.axis, (left + right) / 2, height - 7);
   }
 
   function update() {
-    const mode = document.querySelector('input[name="model"]:checked').value;
+    const mode = byId('signal-model').value;
     const model = models[mode];
     const signals = Number(byId('signals').value);
     const target = Number(byId('target').value);
@@ -389,7 +394,7 @@
     update();
   }
 
-  for (const radio of document.querySelectorAll('input[name="model"]')) radio.addEventListener('change', update);
+  byId('signal-model').addEventListener('change', update);
   for (const id of ['signals', 'band', 'target', 'late-fraction']) byId(id).addEventListener('input', update);
   byId('comparison-body').addEventListener('click', event => {
     const button = event.target.closest('button[data-setting]');

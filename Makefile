@@ -1,8 +1,10 @@
 NODE ?= node
 PYTHON ?= python3
+UV ?= uv
+PLOT_PYTHON := $(UV) run --no-project --python 3.9.6 --with-requirements scripts/plot-requirements.txt python -B
 
 .DEFAULT_GOAL := all
-.PHONY: all test reproduce
+.PHONY: all test reproduce figures
 
 all: test
 	$(MAKE) reproduce
@@ -13,4 +15,8 @@ test:
 
 reproduce:
 	NODE="$(NODE)" $(PYTHON) -B validation/run.py
-	$(PYTHON) -B scripts/plot_summary.py
+	$(MAKE) figures
+
+figures:
+	$(PLOT_PYTHON) scripts/plot_summary.py
+	$(PLOT_PYTHON) scripts/plot_paper.py

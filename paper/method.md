@@ -36,7 +36,7 @@ $$
 
 This is the standard independent-null BH equality. Moving the alternatives at fixed $m,m_0,q$ changes the queue while holding this mean fixed. [The Control of the False Discovery Rate in Multiple Testing under Dependency, Theorem 5.1](https://doi.org/10.1214/aos/1013699998)
 
-## Computing the joint law
+## Joint distribution of rejections
 
 Group the $p$-values by their CDF, keeping the null group distinct. Use $n_g$ for the size of group $g$ and $F_g$ for its CDF. Only $F_g(t_j)$ at the BH thresholds matters. The active group counts at $t_m$ are independent binomials, $A_g(m)\sim\operatorname{Bin}(n_g,F_g(t_m))$. Traverse $j=m,m-1,\ldots,1$.
 
@@ -69,7 +69,7 @@ $$
 
 At a crossing $j$ in this partition, exactly $\sum_g(c_g-d_g)=j-r$ of the remaining observations lie in $(t_r,t_j]$, since additional observations there would imply a later crossing. The others contribute the factor $S(\boldsymbol d)$. Exact rational arithmetic is available for the band models. This implements the terminal-rank factorization underlying published exact joint laws. [Exact Calculations of Average Power](https://pmc.ncbi.nlm.nih.gov/articles/PMC3020656/) · [Fixed-configuration joint law, Theorem 3](https://www3.stat.sinica.edu.tw/statistica/oldpdf/A24n11.pdf#page=15)
 
-## Where the cliff comes from
+## Threshold bands and review probability
 
 Let every alternative lie in band $b$, the interval $(t_{b-1},t_b]$, and write $L_b$ for the resulting law of $(R,V)$. Which $p$-value a signal draws inside its band has no effect on $L_b$. To include the signals, the screen must cross at a rank at least $b$. At $b=s+1$, any nonempty list contains the signals. A crossing at rank $j\le s$ would already include at least one null below $t_j$, and the $s$ signals then force a crossing at $s+1$. At $b=s+2$, a single null below $t_1$ can open an entirely false list. A crossing that includes the signals needs at least two nulls.
 
@@ -81,7 +81,7 @@ $$
 
 [Multiple Hypotheses Testing and Expected Number of Type I Errors, Lemmas 3.2 and 4.2](https://doi.org/10.1214/aos/1015362191)
 
-### A pathwise extension to spread-out signals
+### Joint law for adjacent bands
 
 Fix two adjacent bands $b$ and $b+1$. If all $s$ alternatives are in $b$, BH has the earlier-band outcome. If at least one alternative is in $b+1$, consider the same null $p$-values and move every alternative into $b+1$. Only the count at rank $b$ can change. Before moving, a crossing there requires at least $b-e$ nulls at $t_b$, where $e\le s-1$ is the number of early signals. At $b+1$ all $s$ signals enter and all those nulls remain, yielding at least $b-e+s\ge b+1$ active observations. Hence a crossing at $b$ could never determine the largest crossing. The terminal rank and the false count are unchanged by the move.
 
@@ -92,6 +92,10 @@ L_{\mathrm{split}}=\omega L_b+(1-\omega)L_{b+1}.
 $$
 
 For independent assignments with early probabilities $\pi_1,\ldots,\pi_s$, $\omega=\prod_i\pi_i$. With a common probability $\pi$, $\omega=\pi^s$. These weights apply to joint masses and unconditional probabilities. For a conditional metric, combine the unconditional numerator and denominator before taking their ratio.
+
+![Positive false discovery rate for signals spread over bands 4–5 and 5–6 as the earlier-band probability varies.](figures/split-sensitivity.png)
+
+<sub>Exact adjacent-band sensitivity from the [validation data](../validation/key-results.json).</sub>
 
 ### Small targets
 

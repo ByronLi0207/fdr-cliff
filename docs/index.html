@@ -3,161 +3,176 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Explore the exact false discovery rate and the composition of Benjamini–Hochberg discovery lists.">
+  <meta name="description" content="An exact comparison of false discovery rates and the lists produced by independent Benjamini–Hochberg screens.">
   <meta name="color-scheme" content="light">
-  <title>The false-discovery cliff</title>
+  <title>False discovery rates in Benjamini–Hochberg screening</title>
+  <link rel="stylesheet" href="article.css">
   <link rel="stylesheet" href="styles.css">
   <script src="core.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body id="top">
   <a class="skip" href="#explorer">Skip to the explorer</a>
+  <nav class="topbar" aria-label="Article navigation">
+    <div>
+      <a class="name" href="#top">false-discovery-cliff</a>
+      <a href="#method">Method</a>
+      <a href="#validation">Validation</a>
+      <a href="#reproduce">Reproduce</a>
+      <a href="#references">References</a>
+    </div>
+  </nav>
   <main>
-    <header class="masthead">
-      <span class="field">Multiple testing</span>
-      <nav aria-label="On this page">
-        <a href="#mechanism">Why it jumps</a>
-        <a href="#method">Exact method</a>
-      </nav>
-    </header>
+    <h1>False discovery rates in Benjamini–Hochberg screening</h1>
+    <p class="byline">ByronLi0207 · version 0.1.0 · <time datetime="2026-12-02">2 December 2026</time></p>
+    <p>When a team reviews only screens that produced discoveries, it can see a different average false share from the one controlled by Benjamini–Hochberg (BH). The false discovery rate, FDR, counts empty lists as zero. The positive false discovery rate, pFDR, averages the false share among nonempty lists.</p>
+    <p>With 24 independent tests, three true signals and a 5% BH target, moving the signals together from band 4 to band 5 raises pFDR from <strong>27.01% to 78.69%</strong>. FDR stays at <strong>4.375%</strong>. Move the signal band in the plot to compare the lists, or vary how the signals are distributed across adjacent bands or held at fixed Gaussian effects.</p>
 
-    <section class="hero" aria-labelledby="title">
-      <h1 id="title">The false-discovery cliff</h1>
-      <p>Move a cluster of true signals across a Benjamini–Hochberg cutoff. The average false share among screens with discoveries jumps while FDR across all screens stays fixed.</p>
-    </section>
-
-    <noscript><p class="notice">Enable JavaScript to calculate and explore the probabilities. The explanation and method below are available without it.</p></noscript>
-    <p class="notice" id="calculator-error" role="alert" hidden>The calculation could not start. Keep the page and its accompanying files together.</p>
-
-    <section id="explorer" aria-label="False-discovery explorer">
-      <fieldset class="mode-switch" aria-describedby="mode-notice">
-        <legend class="sr-only">Signal model</legend>
-        <label><input type="radio" name="model" id="mode-moving" value="moving" checked><span>Moving band</span></label>
-        <label><input type="radio" name="model" id="mode-split" value="split"><span>Split bands</span></label>
-        <label><input type="radio" name="model" id="mode-fixed" value="fixed"><span>Fixed effects</span></label>
-      </fieldset>
-      <p id="mode-notice" class="sr-only">Choose a signal model to change the plot and controls.</p>
-
-      <div class="explorer-grid">
-        <figure class="panel plot-panel" aria-labelledby="plot-title">
-          <div class="plot-head">
-            <div>
-              <h2 id="plot-title">The average false share</h2>
-              <p id="plot-subtitle">Exact probabilities for independent tests</p>
-            </div>
-            <div class="legend" aria-label="Chart legend">
-              <span><i aria-hidden="true"></i> Nonempty screens</span>
-              <span><i class="all" aria-hidden="true"></i> All screens</span>
-            </div>
-          </div>
-          <canvas id="chart" role="img" aria-label="False share under the selected signal model" aria-describedby="chart-note">The data for this chart are provided in the table below.</canvas>
-          <figcaption class="figure-note" id="chart-note">Each band ends at a BH cutoff. Changing the target moves those cutoffs and the signals’ p-values together.</figcaption>
-        </figure>
-
-        <section class="panel controls" aria-labelledby="controls-title">
-          <header class="control-head">
-            <h2 id="controls-title">Set the screen</h2>
-            <p><span id="test-count"></span> hypotheses per screen</p>
-          </header>
-          <div class="control" id="signal-control">
-            <div class="control-line"><label for="signals">True signals</label><output id="signal-value" for="signals"></output></div>
-            <input id="signals" type="range" min="1" max="8" step="1" value="3">
-          </div>
-          <div class="control" id="band-control">
-            <div class="control-line"><label for="band" id="band-label">Signal p-value band</label><output id="band-value" for="band"></output></div>
-            <input id="band" type="range" min="1" max="12" step="1" value="4" aria-describedby="interval">
-            <small id="interval"></small>
-          </div>
-          <div class="control" id="split-control" hidden>
-            <div class="control-line"><label for="late-fraction">Chance to land in the later band</label><output id="late-value" for="late-fraction"></output></div>
-            <input id="late-fraction" type="range" min="0" max="100" step="5" value="50" aria-describedby="split-bands">
-            <small id="split-bands"></small>
-          </div>
-          <div class="control fixed-effects" id="fixed-control" hidden>
-            <p>Standardized effects <strong id="fixed-effects"></strong></p>
-            <small>Three one-sided Gaussian tests have known positive shifts. Each effect stays fixed as the target changes.</small>
-          </div>
-          <div class="control">
-            <div class="control-line"><label for="target">BH target</label><output id="target-value" for="target"></output></div>
-            <input id="target" type="range" min="1" max="20" step="1" value="5" aria-describedby="target-note">
-            <small id="target-note">Changing the target rescales every band.</small>
-          </div>
-          <div class="mechanism">
-            <strong id="mechanism-title"></strong>
-            <p id="mechanism-detail"></p>
-          </div>
-        </section>
+    <figure class="wide" id="explorer" aria-labelledby="plot-title">
+      <p class="plot-title" id="plot-title"></p>
+      <p class="plot-subtitle" id="plot-subtitle"></p>
+      <noscript><p>Enable JavaScript to explore the figure. The method and validation below are available without it.</p></noscript>
+      <p id="calculator-error" role="alert" hidden>The calculation could not start. Keep the page and its accompanying files together.</p>
+      <div class="controls">
+        <div class="control">
+          <label for="signal-model">Signal model</label>
+          <select id="signal-model">
+            <option value="moving" selected>Moving band</option>
+            <option value="split">Split bands</option>
+            <option value="fixed">Fixed effects</option>
+          </select>
+        </div>
+        <div class="control" id="signal-control">
+          <label for="signals">True signals</label>
+          <input id="signals" type="range" min="1" max="8" step="1" value="3">
+          <output id="signal-value" for="signals">3</output>
+        </div>
+        <div class="control" id="band-control">
+          <label for="band" id="band-label">Signal p-value band</label>
+          <input id="band" type="range" min="1" max="12" step="1" value="4" aria-describedby="interval">
+          <output id="band-value" for="band">4</output>
+          <span id="interval" class="sr-only"></span>
+        </div>
+        <div class="control" id="split-control" hidden>
+          <label for="late-fraction">Chance of later band</label>
+          <input id="late-fraction" type="range" min="0" max="100" step="5" value="50" aria-describedby="split-bands">
+          <output id="late-value" for="late-fraction">50%</output>
+          <span id="split-bands" class="sr-only"></span>
+        </div>
+        <div class="control" id="fixed-control" hidden>
+          <span>Gaussian shifts</span> <span id="fixed-effects"></span>
+        </div>
+        <div class="control">
+          <label for="target">BH target</label>
+          <input id="target" type="range" min="1" max="20" step="1" value="5" aria-describedby="target-note">
+          <output id="target-value" for="target">5%</output>
+          <span id="target-note" class="sr-only"></span>
+        </div>
       </div>
+      <canvas id="chart" role="img" aria-label="False discovery rates under the selected signal model" aria-describedby="chart-note">
+        All plotted values are available in the chart data table below.
+      </canvas>
+      <p class="readout" id="results-status" role="status" aria-live="polite" aria-atomic="true">
+        At <span id="current-setting">band 4</span>, the false share averages <span id="pfdr">—</span> among nonempty lists and <span id="fdr">—</span> across all screens, with lists from <span id="report">—</span> of screens, a true discovery in <span id="true-discovery">—</span> of screens, and only false discoveries in <span id="false-only-given-report">—</span> of nonempty lists.
+      </p>
+      <figcaption>
+        Figure 1. Expected false share by the parameter on the horizontal axis. In an empty screen the false share is zero for FDR. <span id="chart-note"></span> The computation is in <a href="core.js"><code>docs/core.js</code></a>.
+      </figcaption>
+    </figure>
 
-      <section class="metrics" aria-label="Results at the selected setting">
-        <article class="panel metric featured"><h3>Nonempty screens</h3><p class="value" id="pfdr">—</p><p>Average false share (pFDR)</p></article>
-        <article class="panel metric"><h3>All screens</h3><p class="value" id="fdr">—</p><p>Average false share (FDR)</p></article>
-        <article class="panel metric"><h3>Lists to review</h3><p class="value" id="report">—</p><p>Chance per screen</p></article>
-        <article class="panel metric"><h3>Any true discovery</h3><p class="value" id="true-discovery">—</p><p>Chance per screen</p></article>
-        <article class="panel metric"><h3>Entirely false lists</h3><p class="value" id="false-only-given-report">—</p><p>Chance among nonempty lists</p></article>
-      </section>
-      <p class="sr-only" id="results-status" role="status" aria-live="polite" aria-atomic="true"></p>
-
-      <section class="panel comparison" aria-labelledby="comparison-title">
-        <div class="comparison-head">
-          <div>
-            <h2 id="comparison-title">What a review team receives</h2>
-            <p id="comparison-note">Expected counts per 1,000 screens. A list is any screen with at least one discovery.</p>
-          </div>
-        </div>
-        <div class="table-scroll" tabindex="0" role="region" aria-label="Review workload comparison">
-          <table id="comparison-table" aria-describedby="comparison-note">
-            <thead><tr><th id="comparison-setting" scope="col">Signal band</th><th scope="col">Lists to review</th><th scope="col">With a true discovery</th><th scope="col">All false</th><th scope="col">pFDR</th><th scope="col">All false among lists</th></tr></thead>
-            <tbody id="comparison-body"></tbody>
-          </table>
-        </div>
-      </section>
-
-      <details class="data-details" id="chart-data">
-        <summary>Chart values</summary>
-        <div class="table-scroll" tabindex="0" role="region" aria-label="Chart values">
-          <table id="series-table">
-            <caption id="series-caption">Each row uses the model and controls above.</caption>
-            <thead><tr><th id="series-setting" scope="col">Signal band</th><th scope="col">pFDR</th><th scope="col">FDR</th><th scope="col">P(list)</th><th scope="col">P(any true discovery)</th><th scope="col">P(all false | list)</th></tr></thead>
-            <tbody id="series-body"></tbody>
-          </table>
-        </div>
-      </details>
-    </section>
-
-    <section class="explanation" id="mechanism" aria-labelledby="mechanism-heading">
-      <h2 id="mechanism-heading">Why the list changes</h2>
-      <p class="section-intro">The moving-band model places every signal p-value between the same two BH cutoffs. Let <var>s</var> be the signal count. Try the bands around <var>s</var> to see which outcomes can make a report.</p>
-      <div class="mechanism-grid">
-        <article class="panel"><p class="case-label">Band ≤ <var>s</var></p><h3>The signals clear a cutoff</h3><p>Every screen returns a list. Counting empty screens as zero has no effect, so FDR and pFDR coincide.</p></article>
-        <article class="panel"><p class="case-label">Band = <var>s</var> + 1</p><h3>One null hit unlocks the cluster</h3><p>Every list contains the true signals. A sufficiently small null p-value can push the whole set over the cutoff.</p></article>
-        <article class="panel"><p class="case-label">Band ≥ <var>s</var> + 2</p><h3>A false-only list becomes possible</h3><p>A lone null below the first cutoff can make a list. The true signals need at least two null hits to get in.</p></article>
+    <h2 id="workload">Review workload</h2>
+    <p><span id="mechanism-title"></span> <span id="mechanism-detail"></span></p>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Review workload comparison">
+      <table id="comparison-table" class="workload-table">
+        <caption id="comparison-note"></caption>
+        <thead>
+          <tr>
+            <th id="comparison-setting" scope="col">Signal band</th>
+            <th scope="col">Lists to review</th>
+            <th scope="col">With a true discovery</th>
+            <th scope="col">All false</th>
+            <th scope="col">pFDR</th>
+            <th scope="col">All false among lists</th>
+          </tr>
+        </thead>
+        <tbody id="comparison-body"></tbody>
+      </table>
+    </div>
+    <details id="chart-data">
+      <summary>Chart values</summary>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Chart values">
+        <table id="series-table">
+          <caption id="series-caption">Probabilities for all locations on the current chart.</caption>
+          <thead>
+            <tr>
+              <th id="series-setting" scope="col">Signal band</th>
+              <th scope="col">pFDR</th>
+              <th scope="col">FDR</th>
+              <th scope="col">P(list)</th>
+              <th scope="col">P(any true discovery)</th>
+              <th scope="col">P(all false | list)</th>
+            </tr>
+          </thead>
+          <tbody id="series-body"></tbody>
+        </table>
       </div>
-      <p class="method-note">FDR averages the false share, counting empty lists as zero. pFDR takes that average over nonempty lists. A separate event probability tells you the chance that a nonempty list consists entirely of false discoveries.</p>
-    </section>
+    </details>
 
-    <section class="explanation method" id="method" aria-labelledby="method-heading">
-      <h2 id="method-heading">How the calculator works</h2>
-      <details class="panel method-detail" open>
-        <summary>BH threshold crossings and the joint law</summary>
-        <p>With <var>m</var> tests and target <var>q</var>, the <var>j</var>th cutoff is <var>t</var><sub><var>j</var></sub> = <var>qj</var>/<var>m</var>. A crossing occurs when at least <var>j</var> p-values are at or below that cutoff. An upward scan can stop at its first crossing to decide whether a report exists. The number of discoveries <var>R</var> is the largest crossing rank.</p>
-        <p>The full calculation scans cutoffs downward. Within each independent cohort, if <var>c</var> p-values are at or below the current cutoff, the count at the next lower cutoff follows a binomial distribution with <var>c</var> trials and success probability given by the ratio of the cohort CDFs at the two cutoffs. The first crossing in this direction sets <var>R</var>, and the null count there gives the false-rejection count <var>V</var>. The calculator sums their joint masses directly, including small-probability events.</p>
-        <p class="formula">FDR = E[V / max(R, 1)] = pFDR × P(R &gt; 0)</p>
-        <p>Independent uniform nulls give FDR = <var>q</var>(<var>m</var> − <var>s</var>)/<var>m</var>. Holding the target and number of signals fixed preserves FDR when their location changes.</p>
-      </details>
-      <details class="panel method-detail">
-        <summary>Split bands and the small-target limit</summary>
-        <p>Place each signal, independently, in band <var>b</var> with probability <var>π</var> and in band <var>b</var> + 1 otherwise. If any signal lands in the later band, a crossing at rank <var>b</var> must also cross at rank <var>b</var> + 1. Above that rank all signals are available. The full BH outcome law therefore mixes the two clustered endpoint laws with weights <var>π</var><sup><var>s</var></sup> and 1 − <var>π</var><sup><var>s</var></sup>.</p>
-        <p>With fewer than two null p-values at or below <var>q</var>, band <var>s</var> + 1 can use a single null hit anywhere up to <var>t</var><sub><var>s</var>+1</sub>. Bands starting at <var>s</var> + 2 can use a lone null only if it hits <var>t</var><sub>1</sub>. Two or more such null p-values occur with probability of order <var>q</var><sup>2</sup>. The clustered pFDR limits as <var>q</var> decreases to zero are 0, 1/(<var>s</var> + 1) and 1 for the three cases above. For the split spanning bands <var>s</var> + 1 and <var>s</var> + 2 the limit is 1/(1 + <var>sπ</var><sup><var>s</var></sup>).</p>
-      </details>
-      <details class="panel method-detail">
-        <summary>Fixed effects and scope</summary>
-        <p>In the fixed-effects benchmark, independent one-sided z-tests use synthetic Gaussian shifts. A null p-value is uniform. Under standardized shift <var>δ</var>, the p-value CDF at <var>t</var> is Φ(Φ<sup>−1</sup>(<var>t</var>) + <var>δ</var>). Moving-band models change the alternative distribution when <var>q</var> changes. The fixed-effects benchmark changes the cutoff while holding each effect size fixed.</p>
-        <p>All calculations assume independence and known truth labels in the model. The Gaussian benchmark isolates marginal effect sizes and does not represent correlation among metrics that share traffic or users. The review counts are expectations for repeated synthetic screens. Exact refers to evaluating the finite-sample distribution in floating-point arithmetic.</p>
-      </details>
-    </section>
+    <h2 id="method">Method</h2>
+    <h3>Benjamini–Hochberg rejection counts</h3>
+    <p>Let <var>m</var> be the number of tests, <var>m</var><sub>0</sub> the number of true nulls and <var>s</var> = <var>m</var> − <var>m</var><sub>0</sub> the number of signals. For target <var>q</var>, let <var>t</var><sub><var>j</var></sub> = <var>qj</var>/<var>m</var> for <var>j</var> from 1 to <var>m</var>, with <var>t</var><sub>0</sub> = 0. Let <var>C</var><sub><var>j</var></sub> count the p-values at or below <var>t</var><sub><var>j</var></sub>. The BH rule takes the greatest rank at which that count reaches the rank.</p>
+    <p class="equation"><var>R</var> = max({<var>j</var> ∈ {1, …, <var>m</var>} ∶ <var>C</var><sub><var>j</var></sub> ≥ <var>j</var>} ∪ {0}).</p>
+    <p>If <var>R</var> is positive, <var>C</var><sub><var>R</var></sub> equals <var>R</var>, since any higher count would force a later crossing. The number of false discoveries <var>V</var> is the null count at that threshold. An ascending scan can stop at its first crossing to detect a list. The counts of true and false discoveries depend on the largest crossing rank.</p>
+    <p class="equation">FDR = E[<var>V</var>/max(<var>R</var>, 1)] = <var>q</var><var>m</var><sub>0</sub>/<var>m</var> = Pr(<var>R</var> &gt; 0) × pFDR.</p>
+    <p>The middle equality holds with independent p-values and uniform true-null p-values. The conditional mean pFDR is E[<var>V</var>/<var>R</var> | <var>R</var> &gt; 0]. The list probability is Pr(<var>R</var> &gt; 0), the chance of any true discovery is Pr(<var>R</var> &gt; <var>V</var>) and the chance of an entirely false list among returned lists is Pr(<var>R</var> = <var>V</var> &gt; 0)/Pr(<var>R</var> &gt; 0).</p>
 
-    <footer><a href="#top">Back to top ↑</a></footer>
+    <h3>Finite-sample calculation</h3>
+    <p>Group independent p-values by their CDF <var>F</var><sub><var>g</var></sub> and keep the null group separate. Denote the size of group <var>g</var> by <var>n</var><sub><var>g</var></sub> and its count below threshold <var>t</var><sub><var>j</var></sub> by <var>A</var><sub><var>g</var></sub>(<var>j</var>). Start at the highest threshold. These counts are independent with <var>A</var><sub><var>g</var></sub>(<var>m</var>) ∼ Bin(<var>n</var><sub><var>g</var></sub>, <var>F</var><sub><var>g</var></sub>(<var>t</var><sub><var>m</var></sub>)).</p>
+    <p>At rank <var>j</var>, a total active count of at least <var>j</var> contributes to the joint cell (<var>R</var>, <var>V</var>) = (<var>j</var>, <var>A</var><sub>0</sub>(<var>j</var>)). Every higher rank has already been considered on that path. For the paths still active, conditional truncation gives independent group transitions.</p>
+    <p class="equation"><var>A</var><sub><var>g</var></sub>(<var>j</var> − 1) | <var>A</var><sub><var>g</var></sub>(<var>j</var>) ∼ Bin(<var>A</var><sub><var>g</var></sub>(<var>j</var>), <var>F</var><sub><var>g</var></sub>(<var>t</var><sub><var>j</var>−1</sub>)/<var>F</var><sub><var>g</var></sub>(<var>t</var><sub><var>j</var></sub>)).</p>
+    <p>A zero CDF at the current threshold forces the active count to zero. Paths reaching the end without a crossing contribute to (<var>R</var>, <var>V</var>) = (0, 0). Summing the joint masses gives the quantities in the figure and review table.</p>
+
+    <h3>Signal bands and fixed effects</h3>
+    <p>Band <var>b</var> places all signal p-values in (<var>t</var><sub><var>b</var>−1</sub>, <var>t</var><sub><var>b</var></sub>]. The signals guarantee a list when <var>b</var> ≤ <var>s</var>. At <var>b</var> = <var>s</var> + 1, any list includes the entire signal cluster. At <var>b</var> ≥ <var>s</var> + 2, a lone null below <var>t</var><sub>1</sub> can open a false-only list. With <var>m</var> and <var>s</var> fixed, two or more null p-values below <var>q</var> have probability O(<var>q</var><sup>2</sup>). The nonempty probability is 1, (<var>m</var><sub>0</sub>/<var>m</var>)(<var>s</var> + 1)<var>q</var> + O(<var>q</var><sup>2</sup>) or (<var>m</var><sub>0</sub>/<var>m</var>)<var>q</var> + O(<var>q</var><sup>2</sup>) in the three ranges. Dividing FDR by these probabilities gives pFDR limits 0, 1/(<var>s</var> + 1) and 1.</p>
+    <p>In the split model, each signal independently lands in <var>b</var> with probability <var>π</var> and in <var>b</var> + 1 otherwise. A crossing at <var>b</var> when any signal is late forces a crossing at <var>b</var> + 1. With a late signal, putting every signal in the later band therefore preserves the largest crossing and the null count. Write <var>L</var><sub><var>b</var></sub> for the joint law when all signals are in band <var>b</var>.</p>
+    <p class="equation"><var>L</var><sub>split</sub> = <var>π</var><sup><var>s</var></sup><var>L</var><sub><var>b</var></sub> + (1 − <var>π</var><sup><var>s</var></sup>)<var>L</var><sub><var>b</var>+1</sub>.</p>
+    <p>Use these weights on joint masses before computing conditional averages. For the boundary pair <var>s</var> + 1 and <var>s</var> + 2, the small-target pFDR limit is 1/(1 + <var>sπ</var><sup><var>s</var></sup>). In both band models, changing <var>q</var> rescales the intervals.</p>
+    <p>The fixed-effects model uses one-sided Gaussian tests with shifts <var>δ</var> of 1, 2 and 3 standard errors for the signals. Their p-value CDF is <var>F</var><sub><var>δ</var></sub>(<var>t</var>) = Φ(Φ<sup>−1</sup>(<var>t</var>) + <var>δ</var>). The effects and their distributions stay fixed when <var>q</var> changes.</p>
+
+    <h2 id="validation">Validation</h2>
+    <p>The independent terminal-rank reference uses rational arithmetic. For the fixed-effects benchmark, it starts from independently evaluated double-precision Gaussian CDF values and represents them as rationals. The browser calculation was compared against 1,822 joint cells in 58 cases. The greatest absolute joint-cell difference was 2 × 10<sup>−15</sup>. Across simulations of 100,000 labeled screens per case, the greatest standardized difference was 2.981 Monte Carlo standard errors.</p>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Numerical validation comparison">
+      <table>
+        <caption>Selected probability comparisons at the 5% target. Values are rounded for display. The absolute differences use the unrounded results in <code>validation/comparison.csv</code>.</caption>
+        <thead>
+          <tr><th scope="col">Quantity</th><th scope="col">Reference</th><th scope="col">Browser</th><th scope="col">Abs. difference</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Band 4 pFDR</th><td>0.2701338673</td><td>0.2701338673</td><td>5.55 × 10<sup>−17</sup></td></tr>
+          <tr><th scope="row">Band 5 pFDR</th><td>0.7868930310</td><td>0.7868930310</td><td>2.22 × 10<sup>−16</sup></td></tr>
+          <tr><th scope="row">Band 12 Pr(<var>R</var> &gt; <var>V</var>)</th><td>8.6386604 × 10<sup>−10</sup></td><td>8.6386604 × 10<sup>−10</sup></td><td>2.38 × 10<sup>−24</sup></td></tr>
+          <tr><th scope="row">Fixed effects pFDR</th><td>0.0644960996</td><td>0.0644960996</td><td>1.39 × 10<sup>−17</sup></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="limitations">Limitations</h2>
+    <p>The screen assumes independent tests, calibrated uniform null p-values and known truth labels. The clustered and split-band models deliberately position the signals relative to the rejection cutoffs. The fixed-effects benchmark uses synthetic Gaussian shifts. Test statistics with shared traffic or outcomes can be dependent, and their discovery probabilities require a model for that dependence. The review frequencies describe repeated screens at fixed design inputs.</p>
+
+    <h2 id="reproduce">Reproduce</h2>
+    <p>From the project directory, open the explorer and regenerate the exact comparisons, simulation results and figures. The runtime versions are listed in <code>.tool-versions</code>. The figure build uses pinned Matplotlib dependencies through <code>uv</code>.</p>
+    <pre><code>open docs/index.html
+make all</code></pre>
+    <p>The model derivations are in <code>paper/method.md</code>, and the complete comparison and simulation tables are in <code>validation/</code>. The explorer and its calculation source run offline.</p>
+
+    <h2 id="references">References</h2>
+    <ul>
+      <li><a href="https://doi.org/10.1111/j.2517-6161.1995.tb02031.x">Controlling the False Discovery Rate</a>, original BH rule.</li>
+      <li><a href="https://genomics.princeton.edu/storeylab/papers/directfdr.pdf">A Direct Approach to False Discovery Rates</a>, pFDR and its relationship to FDR.</li>
+      <li><a href="https://doi.org/10.1214/aos/1013699998">The Control of the False Discovery Rate in Multiple Testing under Dependency</a>, independent-null equality in Theorem 5.1.</li>
+      <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3020656/">Exact Calculations of Average Power</a> and <a href="https://www3.stat.sinica.edu.tw/statistica/oldpdf/A24n11.pdf#page=15">On Least Favorable Configurations for Step-Up-Down Tests</a>, exact BH joint laws.</li>
+    </ul>
+    <footer>ByronLi0207/false-discovery-cliff · MIT license · <a href="#top">Back to top</a></footer>
   </main>
 </body>
 </html>
