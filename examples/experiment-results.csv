@@ -1,0 +1,7 @@
+id,metric,sessions,p_value
+E101,Search click-through,"12,480",0.02
+E102,Checkout completion,"10,284",0.4
+E103,Signup completion,"14,960",2e-3
+E104,Help link usage,"11,720",0.54
+E105,Item added to cart,"16,510",0.008
+E106,Settings completion,"9,840",0.12

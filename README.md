@@ -33,6 +33,30 @@ The tests are one-sided z-tests. Each number in `--effects` is the true effect o
 | `--q` | BH target level | 0.05 |
 | `--table` | also print the probability of each number of discoveries | |
 
+### Apply BH to a CSV
+
+With [examples/experiment-results.csv](examples/experiment-results.csv) saved as `results.csv`:
+
+```sh
+npx github:ByronLi0207/fdr-cliff --apply results.csv --out adjusted.csv
+cat adjusted.csv
+```
+
+```text
+BH at q = 0.05: rejected 3 of 6 tests.
+id,metric,sessions,p_value,p_adjusted,rejected
+E101,Search click-through,"12,480",0.02,0.04,true
+E102,Checkout completion,"10,284",0.4,0.48,false
+E103,Signup completion,"14,960",2e-3,0.012,true
+E104,Help link usage,"11,720",0.54,0.54,false
+E105,Item added to cart,"16,510",0.008,0.024,true
+E106,Settings completion,"9,840",0.12,0.18,false
+```
+
+All data rows belong to one testing family. The output keeps the input columns and row order and adds `p_adjusted` and `rejected`. Decisions compare the unrounded adjustment with the target.
+
+Use `--q` to change the target from 0.05 and `--p-column` to select a header other than `p_value`. Headers are matched without regard to case. UTF-8 CSV may have a BOM, CRLF line endings, blank lines, and quoted values such as `"12,480"` in other columns. P-values use decimal or scientific notation.
+
 ## In the browser
 
 [docs/index.html](docs/index.html) is a page where the design can be changed with sliders. It runs from a local copy without a server.

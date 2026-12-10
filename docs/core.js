@@ -630,17 +630,26 @@
     return Math.min(1, roundedMass(crossing.values[0], crossing.blocks[0]));
   }
 
-  function bhOutcome(pvalues, q) {
+  function validatePvalueArray(pvalues) {
     if (!(Array.isArray(pvalues) || pvalues instanceof Float64Array)) {
       throw new TypeError("p-values must be an array.");
     }
-    validateTestCount(pvalues.length);
-    validateTarget(q, true);
+  }
+
+  function orderPvalues(pvalues) {
     const ordered = Array.from(pvalues, (value, index) => ({ value, index }));
     if (!ordered.every(({ value }) => Number.isFinite(value) && value >= 0 && value <= 1)) {
       throw new RangeError("Every p-value must be finite and in [0, 1].");
     }
     ordered.sort((left, right) => left.value - right.value);
+    return ordered;
+  }
+
+  function bhOutcome(pvalues, q) {
+    validatePvalueArray(pvalues);
+    validateTestCount(pvalues.length);
+    validateTarget(q, true);
+    const ordered = orderPvalues(pvalues);
     const [target, scale] = decimalRatio(q);
     const denominator = scale * BigInt(ordered.length);
     for (let rank = ordered.length; rank >= 1; rank--) {
@@ -660,8 +669,36 @@
     return { rejections: 0, cutoff: 0, rejectedIndices: [] };
   }
 
+  function bhAdjust(pvalues, q) {
+    validatePvalueArray(pvalues);
+    validateTarget(q, true);
+    const ordered = orderPvalues(pvalues);
+    const count = BigInt(ordered.length);
+    const [target, targetScale] = decimalRatio(q);
+    const results = new Array(ordered.length);
+    let numerator = 1n;
+    let denominator = 1n;
+    let adjusted = 1;
+    let rejected = q === 1;
+    for (let rank = ordered.length; rank >= 1; rank--) {
+      const { value, index } = ordered[rank - 1];
+      const [p, scale] = decimalRatio(value);
+      const candidate = p * count;
+      const candidateScale = scale * BigInt(rank);
+      // Keep the running minimum of m * p / rank. Compare before display rounding.
+      if (candidate * denominator < numerator * candidateScale) {
+        numerator = candidate;
+        denominator = candidateScale;
+        adjusted = roundedRatio(numerator, denominator);
+        rejected = numerator * targetScale <= target * denominator;
+      }
+      results[index] = { adjusted, rejected };
+    }
+    return results;
+  }
+
   const api = Object.freeze({
-    bandCdf, bhCutoffs, bhLaw, bhOutcome, firstCrossingReportProbability, gaussianCdf, splitBandCdf,
+    bandCdf, bhAdjust, bhCutoffs, bhLaw, bhOutcome, firstCrossingReportProbability, gaussianCdf, splitBandCdf,
   });
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.FalseDiscoveryCliff = api;

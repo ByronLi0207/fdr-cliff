@@ -2,9 +2,11 @@
 "use strict";
 const { parseArgs } = require("node:util");
 const { bhLaw, gaussianCdf } = require("../docs/core.js");
+const { applyCsv } = require("./apply-csv.js");
 
 const usage = `Usage:
   fdr-cliff --tests <m> --effects <z1,z2,...> [--q 0.05] [--table]
+  fdr-cliff --apply <input.csv> --out <output.csv> [--p-column p_value] [--q 0.05]
 
 Exact distribution of Benjamini-Hochberg discoveries for m independent
 one-sided z-tests. The tests listed in --effects have a true effect of that
@@ -15,11 +17,14 @@ Options:
   --effects <...>  comma-separated effect sizes in standard errors, one per non-null test
   --q <q>          BH target level (default 0.05)
   --table          also print the probability of each number of discoveries
+  --apply <path>   read observed p-values from a CSV file
+  --out <path>     write adjusted p-values and decisions to a new CSV file
+  --p-column <name>  input p-value header (default p_value, case-insensitive)
   --help           show this message
 `;
 
-function fail(message) {
-  console.error(`fdr-cliff: ${message}\n\n${usage}`);
+function fail(message, showUsage = true) {
+  console.error(`fdr-cliff: ${message}${showUsage ? `\n\n${usage}` : ""}`);
   process.exit(2);
 }
 
@@ -31,6 +36,8 @@ try {
       q: { type: "string", default: "0.05" },
       table: { type: "boolean", default: false },
       help: { type: "boolean", default: false },
+      apply: { type: "string" }, out: { type: "string" },
+      "p-column": { type: "string" },
     },
   }));
 } catch (error) {
@@ -39,6 +46,22 @@ try {
 if (values.help) {
   console.log(usage);
   process.exit(0);
+}
+if (values.apply !== undefined) {
+  if (!values.apply || !values.out) fail("--apply and --out require file paths");
+  if (values.tests !== undefined || values.effects !== undefined || values.table) {
+    fail("--apply cannot be combined with --tests, --effects, or --table");
+  }
+  try {
+    const { q, total, rejections } = applyCsv(values.apply, values.out, values["p-column"], values.q);
+    console.log(`BH at q = ${q}: rejected ${rejections} of ${total} tests.`);
+  } catch (error) {
+    fail(error.message, false);
+  }
+  return;
+}
+if (values.out !== undefined || values["p-column"] !== undefined) {
+  fail("--out and --p-column require --apply");
 }
 if (values.tests === undefined || values.effects === undefined) fail("--tests and --effects are required");
 
