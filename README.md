@@ -1,7 +1,9 @@
 # fdr-cliff
 
-Plan independent upper-tail z-tests and adjust p-values in CSV files with
-Benjamini-Hochberg (BH).
+If you plan experiments with several metrics, use this tool to see how often
+Benjamini-Hochberg (BH) will find something and how many of those discoveries
+could be false. You give the number of independent tests and the sizes of the
+real effects.
 
 ![Average false share of non-empty discovery lists by signal band. It steps from 27.0% in band 4 to 78.7% in band 5, while the FDR stays at 4.375%.](docs/figures/first-view.png)
 
