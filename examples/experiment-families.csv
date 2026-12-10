@@ -1,0 +1,5 @@
+family,id,metric,sessions,p_value
+search,E201,Search result click-through,"12,480",0.02
+checkout,E202,Checkout completion,"10,284",0.12
+search,E203,Search to product view,"12,480",0.03
+checkout,E204,Payment authorization,"10,284",0.20

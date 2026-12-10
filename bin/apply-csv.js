@@ -5,7 +5,7 @@ const { bhAdjust } = require("../docs/core.js");
 
 const outputColumns = ["p_adjusted", "rejected"];
 
-function* csvRows(text) {
+function* csvRows(text, lineLabel) {
   // A field is quoted with escaped double quotes, or ends at the next delimiter.
   const field = /("(?:[^"]|"")*"|[^",\r\n]*)(,|\r\n|\r|\n|$)/y;
   let line = 1;
@@ -14,7 +14,7 @@ function* csvRows(text) {
   while (field.lastIndex < text.length || cells.length > 0) {
     const match = field.exec(text);
     if (!match) {
-      throw new Error(`line ${line}, column ${cells.length + 1}: invalid CSV quoting. Enclose the whole field in double quotes and double any literal double quotes inside it.`);
+      throw new Error(`${lineLabel} ${line}, column ${cells.length + 1}: invalid CSV quoting. Enclose the whole field in double quotes and double any literal double quotes inside it.`);
     }
     const [, raw, delimiter] = match;
     lines.push(line);
@@ -28,7 +28,7 @@ function* csvRows(text) {
   }
 }
 
-function probability(text, location) {
+function probability(text, location, underflowAdvice = "") {
   const match = /^([+-]?)(\d*)(?:\.(\d*))?(?:e([+-]?\d+))?$/i.exec(text);
   const invalid = `${location}: enter a value from 0 to 1, such as 0.01 or 1e-2`;
   if (!match) throw new Error(invalid);
@@ -42,7 +42,7 @@ function probability(text, location) {
     throw new Error(invalid);
   }
   const value = Number(text);
-  if (value === 0) throw new Error(`${location}: nonzero probability is too small to represent`);
+  if (value === 0) throw new Error(`${location}: nonzero probability is too small to represent${underflowAdvice}`);
   return value;
 }
 
@@ -75,65 +75,106 @@ function writeNewFile(output, content) {
   }
 }
 
-function applyCsv(input, output, pColumn = "p_value", target = "0.05") {
+function applyCsv(input, output, pColumn = "p_value", target = "0.05", groupColumn) {
   const q = probability(target.trim(), "--q");
   const name = pColumn.trim().toLowerCase();
   if (!name) throw new Error("--p-column requires a nonblank header name");
+  const groupName = groupColumn?.trim().toLowerCase();
+  if (groupName === "") throw new Error("--group-column requires a nonblank header name");
+  const grouped = groupName !== undefined;
+  const inputLabel = grouped ? `${JSON.stringify(input)}: ` : "";
+  const lineLabel = `${inputLabel}line`;
   const bytes = readFileSync(input);
   let text;
   try {
     text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch {
-    throw new Error("input must be a UTF-8 CSV file");
+    throw new Error(`${inputLabel}input must be a UTF-8 CSV file${grouped ? ". Export the input as UTF-8 CSV." : ""}`);
   }
-  const rows = csvRows(text);
+  const rows = csvRows(text, lineLabel);
   const header = rows.next().value;
-  if (!header) throw new Error("line 1, column 1: expected a CSV header");
+  if (!header) throw new Error(`${lineLabel} 1, column 1: expected a CSV header`);
   const names = header.cells.map(cell => cell.trim().toLowerCase());
   const pIndex = names.indexOf(name);
   if (pIndex === -1) {
-    throw new Error(`line ${header.lines[0]}: missing p-value column ${JSON.stringify(pColumn)}. Rename the header or select an existing header with --p-column.`);
+    const location = grouped ? `, column ${JSON.stringify(pColumn)}` : "";
+    throw new Error(`${lineLabel} ${header.lines[0]}${location}: missing p-value column ${JSON.stringify(pColumn)}. Rename the header or select an existing header with --p-column.`);
   }
   const duplicate = names.indexOf(name, pIndex + 1);
   if (duplicate !== -1) {
-    throw new Error(`line ${header.lines[duplicate]}, column ${duplicate + 1}: duplicate p-value header`);
+    const advice = grouped ? `. Rename column ${duplicate + 1} so the headers are distinct.` : "";
+    throw new Error(`${lineLabel} ${header.lines[duplicate]}, column ${duplicate + 1}: duplicate p-value header${advice}`);
+  }
+  const groupIndex = names.indexOf(groupName);
+  if (grouped) {
+    if (groupIndex === -1) {
+      throw new Error(`${lineLabel} ${header.lines[0]}, column ${JSON.stringify(groupColumn)}: missing family header. Add a header with this name or select an existing header with --group-column.`);
+    }
+    const duplicateGroup = names.indexOf(groupName, groupIndex + 1);
+    if (duplicateGroup !== -1) {
+      throw new Error(`${lineLabel} ${header.lines[duplicateGroup]}, column ${duplicateGroup + 1} (${JSON.stringify(header.cells[duplicateGroup])}): duplicate family header. Rename this column so the headers are distinct.`);
+    }
   }
   for (const column of outputColumns) {
     const index = names.indexOf(column);
     if (index !== -1) {
-      throw new Error(`line ${header.lines[index]}, column ${index + 1}: ${column} is reserved for output`);
+      const advice = grouped ? ". Rename this input column." : "";
+      throw new Error(`${lineLabel} ${header.lines[index]}, column ${index + 1}: ${column} is reserved for output${advice}`);
     }
   }
 
   const records = [];
   const pvalues = [];
+  const groups = new Map();
   for (const { cells, lines, endLine } of rows) {
     if (cells.length < names.length) {
       const missing = cells.length;
-      throw new Error(`line ${endLine}, column ${missing + 1} (${JSON.stringify(header.cells[missing])}): missing field. Add the missing field to match the header.`);
+      throw new Error(`${lineLabel} ${endLine}, column ${missing + 1} (${JSON.stringify(header.cells[missing])}): missing field. Add the missing field to match the header.`);
     }
     if (cells.length > names.length) {
-      throw new Error(`line ${lines[names.length]}, column ${names.length + 1}: unexpected field. Quote values containing commas.`);
+      throw new Error(`${lineLabel} ${lines[names.length]}, column ${names.length + 1}: unexpected field. Quote values containing commas.`);
     }
-    const location = `line ${lines[pIndex]}, column ${pIndex + 1} (${JSON.stringify(header.cells[pIndex])})`;
+    const location = `${lineLabel} ${lines[pIndex]}, column ${pIndex + 1} (${JSON.stringify(header.cells[pIndex])})`;
     const value = cells[pIndex].trim();
     if (!value) throw new Error(`${location}: missing p-value. Fill in this cell with a p-value from 0 to 1.`);
-    pvalues.push(probability(value, location));
+    const underflowAdvice = grouped ? ". Supply a representable p-value from the source analysis." : "";
+    pvalues.push(probability(value, location, underflowAdvice));
+    if (grouped) {
+      const family = cells[groupIndex].trim();
+      if (!family) {
+        const location = `${lineLabel} ${lines[groupIndex]}, column ${groupIndex + 1} (${JSON.stringify(header.cells[groupIndex])})`;
+        throw new Error(`${location}: missing family label. Fill in this cell with a predefined family label.`);
+      }
+      if (!groups.has(family)) groups.set(family, []);
+      groups.get(family).push(records.length);
+    }
     records.push(cells);
   }
   if (pvalues.length === 0) {
-    throw new Error(`line ${header.endLine + 1}, column ${pIndex + 1}: expected at least one data row`);
+    throw new Error(`${lineLabel} ${header.endLine + 1}, column ${pIndex + 1}: expected at least one data row`);
   }
 
-  const result = bhAdjust(pvalues, q);
+  const result = grouped ? new Array(records.length) : bhAdjust(pvalues, q);
+  const families = [];
+  for (const [family, indices] of groups) {
+    const adjusted = bhAdjust(indices.map(index => pvalues[index]), q);
+    let rejections = 0;
+    for (const [position, decision] of adjusted.entries()) {
+      result[indices[position]] = decision;
+      if (decision.rejected) rejections++;
+    }
+    families.push({ family, total: indices.length, rejections });
+  }
   const csv = [encodeRow([...header.cells, ...outputColumns])];
   let rejections = 0;
   for (const [index, { adjusted, rejected }] of result.entries()) {
     csv.push(encodeRow([...records[index], adjusted, rejected]));
     if (rejected) rejections++;
   }
-  writeNewFile(output, csv.join("\n") + "\n");
-  return { q, total: records.length, rejections };
+  const content = csv.join("\n") + "\n";
+  writeNewFile(output, content);
+  const summary = { q, total: records.length, rejections };
+  return grouped ? { ...summary, families, csv: content } : summary;
 }
 
 module.exports = { applyCsv };

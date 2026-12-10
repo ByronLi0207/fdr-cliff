@@ -109,3 +109,61 @@ test('apply preserves an existing output file', t => {
   assert.match(result.stderr, /output\.csv.*already exists.*use a new path with --out/i);
   assert.equal(result.csv, 'previous result\n');
 });
+
+test('grouped apply matches separate R BH adjustments and preserves interleaved rows', t => {
+  const csv = 'family,id,p_value\nsearch,A,.02\ncheckout,B,.12\nsearch,C,.03\ncheckout,D,.20\n';
+  const result = apply(t, csv, ['--group-column', 'family']);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, 'BH at q = 0.05 rejected 2 of 4 tests across 2 families.\n'
+    + '  "search": rejected 2 of 2 tests.\n  "checkout": rejected 0 of 2 tests.\n'
+    + 'Open "output.csv" for adjusted p-values and decisions.\n');
+  // R stats::p.adjust(c(.02, .03), "BH") is (.03, .03).
+  // R stats::p.adjust(c(.12, .20), "BH") is (.20, .20).
+  assert.equal(result.csv, 'family,id,p_value,p_adjusted,rejected\n'
+    + 'search,A,.02,0.03,true\ncheckout,B,.12,0.2,false\nsearch,C,.03,0.03,true\ncheckout,D,.20,0.2,false\n');
+});
+
+test('grouped apply handles spreadsheet CSV and prints rows with --details', t => {
+  const result = apply(t, '\uFEFF\r\nID, Segment , P.Value ,sessions,note\r\n'
+    + '007," Search, mobile ",.03,"1,250","new\r\nvisitors"\r\n'
+    + '\r\n008,"search, mobile",.01,950,returning\r\n'
+    + '009,"Search, mobile",.02,930,desktop\r\n',
+  ['--group-column', ' SEGMENT ', '--p-column', 'p.value', '--q', '.02', '--details']);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^BH at q = 0\.02 rejected 1 of 3 tests across 2 families\./);
+  assert.match(result.stdout, /"Search, mobile": rejected 0 of 2 tests\./);
+  assert.match(result.stdout, /"search, mobile": rejected 1 of 1 test\./);
+  assert.equal(result.csv, 'ID, Segment , P.Value ,sessions,note,p_adjusted,rejected\n'
+    + '007," Search, mobile ",.03,"1,250","new\r\nvisitors",0.03,false\n'
+    + '008,"search, mobile",.01,950,returning,0.01,true\n'
+    + '009,"Search, mobile",.02,930,desktop,0.03,false\n');
+  assert.ok(result.stdout.endsWith(result.csv));
+});
+
+test('grouped apply locates invalid headers and cells in the input file', async t => {
+  const cases = [
+    ['missing header', 'id,p_value\nA,.02', /line 1, column "family".*add a header.*--group-column/i],
+    ['duplicate header', 'id,family, Family ,p_value\nA,search,checkout,.02',
+      /line 1, column 3 \(" Family "\).*duplicate.*rename/i],
+    ['blank family', 'id,p_value,family,note\r\nA,.02,search,"new\r\nvisitors"\r\n\r\nB,.03,"  ",returning',
+      /line 5, column 3 \("family"\).*missing family.*fill in/i],
+    ['absent family field', 'id,p_value,family\nA,.02,search\nB,.03',
+      /line 3, column 3 \("family"\).*missing field.*add the missing field/i],
+    ['bad probability', 'id,family,p_value\nA,search,.02\nB,checkout,"1,250"',
+      /line 3, column 3 \("p_value"\).*enter a value from 0 to 1/i],
+    ['missing probability', 'id,family,p_value\nA,search,',
+      /line 2, column 3 \("p_value"\).*missing p-value.*fill in/i],
+    ['probability underflow', 'id,family,p_value\nA,search,1e-400',
+      /line 2, column 3 \("p_value"\).*too small.*supply a representable p-value/i],
+  ];
+  for (const [name, csv, diagnostic] of cases) {
+    await t.test(name, child => {
+      const result = apply(child, csv, ['--group-column', 'family']);
+      assert.equal(result.status, 2, result.stderr);
+      assert.match(result.stderr, /^fdr-cliff: "input\.csv": /);
+      assert.match(result.stderr, diagnostic);
+      assert.equal(result.stdout, '');
+      assert.equal(result.csv, undefined);
+    });
+  }
+});

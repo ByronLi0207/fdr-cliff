@@ -63,11 +63,30 @@ E105,Item added to cart,"16,510",0.008,0.024,true
 E106,Settings completion,"9,840",0.12,0.18,false
 ```
 
-Each CSV is one testing family. Use a separate file for each predefined family. A `family` column is carried through like any other input column. The output keeps the input columns and row order and adds `p_adjusted` and `rejected`. Use a new path for `--out` on each run.
+By default, the CSV is one testing family. The output keeps the input columns and row order and adds `p_adjusted` and `rejected`. Use a new path for `--out` on each run.
 
 Use `rejected` near the cutoff. The tool reads p-values and `q` as JavaScript numbers, then uses the shortest decimals that reproduce those numbers. It makes decisions before rounding `p_adjusted` for output. At `--q 0.05`, the first of seven p-values can produce `0.0071428571428571435,0.05,false` when the other six p-values are 1.
 
 Use `--q` to set a target in [0, 1] and `--p-column` to select a header other than `p_value`. Header matching ignores case and surrounding spaces. UTF-8 CSV may have a BOM, CRLF line endings, and blank lines. Quote values with commas, such as `"12,480"` in a session-count column. Every data row needs a p-value in [0, 1] in decimal or scientific notation.
+
+### Apply BH within predefined families
+
+Run this from the cloned repository root. The example uses synthetic experiment data.
+
+```sh
+npx github:ByronLi0207/fdr-cliff --apply examples/experiment-families.csv --out adjusted-families.csv --group-column family
+```
+
+```text
+BH at q = 0.05 rejected 2 of 4 tests across 2 families.
+  "search": rejected 2 of 2 tests.
+  "checkout": rejected 0 of 2 tests.
+Open "adjusted-families.csv" for adjusted p-values and decisions.
+```
+
+Define families before seeing the results. Choosing families afterward can invalidate FDR control. The target `q` applies within each family under the usual BH assumptions.
+
+Every row needs a family label. Labels are case-sensitive, with surrounding spaces ignored for grouping. `--details` also prints the adjusted CSV after the summary.
 
 ## In the browser
 

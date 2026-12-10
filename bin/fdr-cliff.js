@@ -8,15 +8,17 @@ const maxTests = 256;
 const usage = `Usage:
   fdr-cliff --tests <m> --effects <z1,z2,...> [--q 0.05] [--table]
   fdr-cliff --apply <input.csv> --out <output.csv> [--p-column p_value] [--q 0.05]
+            [--group-column <name> [--details]]
 
 Exact distribution of Benjamini-Hochberg discoveries for m independent
 one-sided z-tests. For a true effect of 0.04 and a standard error of 0.02,
 use --effects 2 (0.04 / 0.02). Unlisted tests and zero effects are true nulls.
 Many distinct effects can hit the calculation limit below ${maxTests} tests.
 
-With --apply, each CSV is one testing family. Use separate files for
-predefined families. Near the cutoff, follow rejected. A displayed
-p_adjusted equal to q can still have rejected=false.
+With --apply, each CSV is one testing family by default. Use --group-column
+for separate BH adjustments in predefined families. Choosing families after
+seeing the results can invalidate FDR control. Near the cutoff, follow rejected.
+A displayed p_adjusted equal to q can still have rejected=false.
 
 Options:
   --tests <m>      total number of tests (1 to ${maxTests})
@@ -26,6 +28,8 @@ Options:
   --apply <path>   read observed p-values from a CSV file
   --out <path>     write adjusted p-values and decisions to a new CSV file
   --p-column <name>  input p-value header (default p_value, case-insensitive)
+  --group-column <name>  input header for predefined family labels (case-insensitive header)
+  --details        print the adjusted CSV after the grouped summary
   --help           show this message
 `;
 
@@ -43,7 +47,8 @@ try {
       table: { type: "boolean", default: false },
       help: { type: "boolean", default: false },
       apply: { type: "string" }, out: { type: "string" },
-      "p-column": { type: "string" },
+      "p-column": { type: "string" }, "group-column": { type: "string" },
+      details: { type: "boolean", default: false },
     },
   }));
 } catch (error) {
@@ -53,15 +58,26 @@ if (values.help) {
   console.log(usage);
   process.exit(0);
 }
+const groupColumn = values["group-column"];
+if (groupColumn !== undefined && values.apply === undefined) fail("--group-column requires --apply");
+if (values.details && groupColumn === undefined) fail("--details requires --apply with --group-column");
 if (values.apply !== undefined) {
   if (!values.apply || !values.out) fail("--apply and --out require file paths");
   if (values.tests !== undefined || values.effects !== undefined || values.table) {
     fail("--apply cannot be combined with --tests, --effects, or --table");
   }
   try {
-    const { q, total, rejections } = applyCsv(values.apply, values.out, values["p-column"], values.q);
-    console.log(`BH at q = ${q} rejected ${rejections} of ${total} tests.`);
+    const { q, total, rejections, families = [], csv } = applyCsv(
+      values.apply, values.out, values["p-column"], values.q, groupColumn,
+    );
+    const scope = families.length ? ` across ${families.length} ${families.length === 1 ? "family" : "families"}` : "";
+    const unit = families.length && total === 1 ? "test" : "tests";
+    console.log(`BH at q = ${q} rejected ${rejections} of ${total} ${unit}${scope}.`);
+    for (const { family, total, rejections } of families) {
+      console.log(`  ${JSON.stringify(family)}: rejected ${rejections} of ${total} ${total === 1 ? "test" : "tests"}.`);
+    }
     console.log(`Open ${JSON.stringify(values.out)} for adjusted p-values and decisions.`);
+    if (values.details) process.stdout.write(`\n${csv}`);
   } catch (error) {
     fail(error.message, false);
   }
