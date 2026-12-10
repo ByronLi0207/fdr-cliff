@@ -75,7 +75,7 @@ function writeNewFile(output, content) {
   }
 }
 
-function applyCsv(input, output, pColumn = "p_value", target = "0.05", groupColumn) {
+function applyCsv(input, output, pColumn = "p_value", target = "0.05", groupColumn, keepMissing = false) {
   const q = probability(target.trim(), "--q");
   const name = pColumn.trim().toLowerCase();
   if (!name) throw new Error("--p-column requires a nonblank header name");
@@ -130,6 +130,7 @@ function applyCsv(input, output, pColumn = "p_value", target = "0.05", groupColu
 
   const records = [];
   const pvalues = [];
+  const unavailable = new Set();
   const groups = new Map();
   for (const { cells, lines, endLine } of rows) {
     if (cells.length < names.length) {
@@ -141,9 +142,17 @@ function applyCsv(input, output, pColumn = "p_value", target = "0.05", groupColu
     }
     const location = `${lineLabel} ${lines[pIndex]}, column ${pIndex + 1} (${JSON.stringify(header.cells[pIndex])})`;
     const value = cells[pIndex].trim();
-    if (!value) throw new Error(`${location}: missing p-value. Fill in this cell with a p-value from 0 to 1.`);
-    const underflowAdvice = grouped ? ". Supply a representable p-value from the source analysis." : "";
-    pvalues.push(probability(value, location, underflowAdvice));
+    if (value) {
+      const underflowAdvice = grouped ? ". Supply a representable p-value from the source analysis." : "";
+      pvalues.push(probability(value, location, underflowAdvice));
+    } else {
+      if (!keepMissing) {
+        throw new Error(`${location}: missing p-value. Fill in this cell with a p-value from 0 to 1, or use --keep-missing for an unavailable test.`);
+      }
+      unavailable.add(records.length);
+      // A unit p-value keeps the family size without changing other ranks below 1.
+      pvalues.push(1);
+    }
     if (grouped) {
       const family = cells[groupIndex].trim();
       if (!family) {
@@ -165,22 +174,28 @@ function applyCsv(input, output, pColumn = "p_value", target = "0.05", groupColu
   for (const { family, indices } of groups.values()) {
     const adjusted = bhAdjust(indices.map(index => pvalues[index]), q);
     let rejections = 0;
+    let missing = 0;
     for (const [position, decision] of adjusted.entries()) {
-      result[indices[position]] = decision;
-      if (decision.rejected) rejections++;
+      const index = indices[position];
+      result[index] = decision;
+      if (unavailable.has(index)) missing++;
+      else if (decision.rejected) rejections++;
     }
-    families.push({ family, total: indices.length, rejections });
+    families.push({ family, total: indices.length, rejections, missing });
   }
   const csv = [encodeRow([...header.cells, ...outputColumns])];
   let rejections = 0;
   for (const [index, { adjusted, rejected }] of result.entries()) {
+    if (unavailable.has(index)) {
+      csv.push(encodeRow([...records[index], "", ""]));
+      continue;
+    }
     csv.push(encodeRow([...records[index], adjusted, rejected]));
     if (rejected) rejections++;
   }
   const content = csv.join("\n") + "\n";
   writeNewFile(output, content);
-  const summary = { q, total: records.length, rejections };
-  return grouped ? { ...summary, families, csv: content } : summary;
+  return { q, total: records.length, rejections, missing: unavailable.size, families, csv: content };
 }
 
 module.exports = { applyCsv, probability };

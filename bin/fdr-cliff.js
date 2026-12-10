@@ -11,7 +11,7 @@ false. With that null and negative effects, use only the total discovery results
 const usage = `Usage:
   fdr-cliff --tests <m> --effects <z1,z2,...> [--q 0.05] [--table]
   fdr-cliff --apply <input.csv> --out <output.csv> [--p-column p_value] [--q 0.05]
-            [--group-column <name> [--details]]
+            [--group-column <name>] [--keep-missing] [--details]
 
 Exact distribution of Benjamini-Hochberg discoveries for m independent
 upper-tail z-tests. For a true effect of 0.04 and a standard error of 0.02,
@@ -34,7 +34,8 @@ Options:
   --out <path>     write adjusted p-values and decisions to a new CSV file
   --p-column <name>  input p-value header (default p_value, case-insensitive)
   --group-column <name>  input header for predefined family labels (case-insensitive header)
-  --details        print the adjusted CSV after the grouped summary
+  --keep-missing   count blank p-values in the family size and leave their decisions blank
+  --details        print the adjusted CSV after the summary
   --help           show this message
 `;
 
@@ -54,6 +55,7 @@ try {
       help: { type: "boolean", default: false },
       apply: { type: "string" }, out: { type: "string" },
       "p-column": { type: "string" }, "group-column": { type: "string" },
+      "keep-missing": { type: "boolean", default: false },
       details: { type: "boolean", default: false },
     },
   }));
@@ -70,21 +72,23 @@ if (values.help) {
 }
 const groupColumn = values["group-column"];
 if (groupColumn !== undefined && values.apply === undefined) fail("--group-column requires --apply");
-if (values.details && groupColumn === undefined) fail("--details requires --apply with --group-column");
+if (values.details && values.apply === undefined) fail("--details requires --apply");
+if (values["keep-missing"] && values.apply === undefined) fail("--keep-missing requires --apply");
 if (values.apply !== undefined) {
   if (!values.apply || !values.out) fail("--apply and --out require file paths");
   if (values.tests !== undefined || values.effects !== undefined || values.table) {
     fail("--apply cannot be combined with --tests, --effects, or --table");
   }
   try {
-    const { q, total, rejections, families = [], csv } = applyCsv(
-      values.apply, values.out, values["p-column"], values.q, groupColumn,
+    const { q, total, rejections, missing, families, csv } = applyCsv(
+      values.apply, values.out, values["p-column"], values.q, groupColumn, values["keep-missing"],
     );
     const scope = families.length ? ` across ${families.length} ${families.length === 1 ? "family" : "families"}` : "";
     const unit = families.length && total === 1 ? "test" : "tests";
-    console.log(`BH at q = ${q} rejected ${rejections} of ${total} ${unit}${scope}.`);
-    for (const { family, total, rejections } of families) {
-      console.log(`  ${JSON.stringify(family)}: rejected ${rejections} of ${total} ${total === 1 ? "test" : "tests"}.`);
+    const missingNote = count => count ? ` (${count} without ${count === 1 ? "a p-value" : "p-values"})` : "";
+    console.log(`BH at q = ${q} rejected ${rejections} of ${total} ${unit}${scope}${missingNote(missing)}.`);
+    for (const { family, total, rejections, missing } of families) {
+      console.log(`  ${JSON.stringify(family)}: rejected ${rejections} of ${total} ${total === 1 ? "test" : "tests"}${missingNote(missing)}.`);
     }
     console.log(`Open ${JSON.stringify(values.out)} for adjusted p-values and decisions.`);
     if (values.details) process.stdout.write(`\n${csv}`);

@@ -111,6 +111,25 @@ test('apply preserves an existing output file', t => {
   assert.equal(result.csv, 'previous result\n');
 });
 
+test('apply prints the adjusted CSV with --details for one implicit family', t => {
+  const result = apply(t, 'metric_id,p_value\n1,.01\n2,.4\n', ['--details']);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.csv, 'metric_id,p_value,p_adjusted,rejected\n1,.01,0.02,true\n2,.4,0.4,false\n');
+  assert.equal(result.stdout, 'BH at q = 0.05 rejected 1 of 2 tests.\n'
+    + 'Open "output.csv" for adjusted p-values and decisions.\n\n' + result.csv);
+});
+
+test('apply keeps unavailable comparisons in their own family size with --keep-missing', t => {
+  const input = 'experiment_id,metric_id,p_value\nA,1,.03\nB,1,.02\nA,2,\nB,2,.9\n';
+  const result = apply(t, input, ['--group-column', 'experiment_id', '--keep-missing']);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, 'BH at q = 0.05 rejected 1 of 4 tests across 2 families (1 without a p-value).\n'
+    + '  "A": rejected 0 of 2 tests (1 without a p-value).\n  "B": rejected 1 of 2 tests.\n'
+    + 'Open "output.csv" for adjusted p-values and decisions.\n');
+  assert.equal(result.csv, 'experiment_id,metric_id,p_value,p_adjusted,rejected\n'
+    + 'A,1,.03,0.06,false\nB,1,.02,0.04,true\nA,2,,,\nB,2,.9,0.9,false\n');
+});
+
 test('grouped apply matches separate R BH adjustments and preserves interleaved rows', t => {
   const csv = 'family,id,p_value\nsearch,A,.02\ncheckout,B,.12\nsearch,C,.03\ncheckout,D,.20\n';
   const result = apply(t, csv, ['--group-column', 'family']);

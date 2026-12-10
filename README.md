@@ -56,6 +56,8 @@ Run the CSV commands on your own file. Sample files are in [examples/](examples/
 [Use the tool from JavaScript](docs/usage.md#use-the-tool-from-javascript) ·
 [Why the name includes “cliff”](docs/usage.md#why-cliff)
 
+[Case study with real online experiments](docs/case-asos.md)
+
 ## Input format
 
 - Use `--tests` for the total and `--effects` for a comma-separated list in

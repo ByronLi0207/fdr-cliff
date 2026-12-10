@@ -106,7 +106,11 @@ By default, the CSV is one testing family. The output keeps the input columns an
 
 Use `rejected` near the cutoff. The tool reads p-values and `q` as JavaScript numbers, then uses the shortest decimals that reproduce those numbers. It makes decisions before rounding `p_adjusted` for output. At `--q 0.05`, the first of seven p-values can produce `0.0071428571428571435,0.05,false` when the other six p-values are 1.
 
-Use `--q` to set a target in [0, 1] and `--p-column` to select a header other than `p_value`. Header matching ignores case and surrounding spaces. UTF-8 CSV may have a BOM, CRLF line endings, and blank lines. Quote values with commas, such as `"12,480"` in a session-count column. Every data row needs a p-value in [0, 1] in decimal or scientific notation.
+Use `--q` to set a target in [0, 1] and `--p-column` to select a header other than `p_value`. Header matching ignores case and surrounding spaces. UTF-8 CSV may have a BOM, CRLF line endings, and blank lines. Quote values with commas, such as `"12,480"` in a session-count column. Give p-values in [0, 1] in decimal or scientific notation.
+
+Use `--keep-missing` if a predefined test has an empty p-value cell.
+The row counts toward its family size. Its adjusted p-value and decision stay empty.
+Missing p-values cause an error by default. See the [online experiment case](case-asos.md).
 
 
 ## Choose a p-value column
@@ -152,6 +156,7 @@ The output CSV keeps the original cell text.
 ## Print the adjusted rows
 
 Use `--details` to show the rows in the terminal and save them to a CSV.
+It also works for a single family with no `--group-column`.
 First run [Apply BH within predefined families](#apply-bh-within-predefined-families)
 in the same folder.
 
