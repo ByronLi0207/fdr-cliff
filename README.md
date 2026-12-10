@@ -41,17 +41,17 @@ of those lists over repeated screens.
 
 ## More commands
 
-The [usage guide](docs/usage.md) has the setup and output for each example.
-Run the CSV commands on your own file. Sample files are in [examples/](examples/), and `--out` must name a new file.
+For `npx`, start in an empty folder and follow the linked guide to get any input CSV.
+Run the `node` commands from the [cloned repository root](docs/usage.md#open-the-interactive-example). Use a new path for each output.
 
 | Task | Command | Guide |
 | --- | --- | --- |
 | Try a negative effect with a point null at zero | `npx github:ByronLi0207/fdr-cliff --tests 24 --effects=-1,2 --q 0.1` | [Change the target or effects](docs/usage.md#change-the-target-or-effects) |
 | See the chances of different discovery counts with no real effects | `npx github:ByronLi0207/fdr-cliff --tests 3 --effects 0 --table` | [Show probabilities by discovery count](docs/usage.md#show-probabilities-by-discovery-count) |
 | Adjust the p-values in a CSV | `npx github:ByronLi0207/fdr-cliff --apply results.csv --out adjusted.csv` | [Apply BH to a CSV](docs/usage.md#apply-bh-to-a-csv) |
-| Use a different p-value header and target | `npx github:ByronLi0207/fdr-cliff --apply results.csv --out adjusted.csv --p-column p --q 0.02` | [Choose a p-value column](docs/usage.md#choose-a-p-value-column) |
-| Adjust each predefined family on its own | `npx github:ByronLi0207/fdr-cliff --apply results.csv --out adjusted.csv --group-column family` | [Apply BH within predefined families](docs/usage.md#apply-bh-within-predefined-families) |
-| Write an experiment report with worsening guardrails first | `npx github:ByronLi0207/fdr-cliff --apply experiments.csv --format markdown --out monthly.md` | [Write an experiment report](docs/usage.md#write-an-experiment-report) |
+| Use a different p-value header and target | `npx github:ByronLi0207/fdr-cliff --apply custom.csv --out adjusted-custom.csv --p-column p --q 0.02` | [Choose a p-value column](docs/usage.md#choose-a-p-value-column) |
+| Adjust each predefined family on its own | `node bin/fdr-cliff.js --apply examples/experiment-families.csv --out adjusted-families.csv --group-column family` | [Apply BH within predefined families](docs/usage.md#apply-bh-within-predefined-families) |
+| Write an experiment report with worsening guardrails first | `node bin/fdr-cliff.js --apply examples/monthly-experiments.csv --format markdown --out monthly.md` | [Write an experiment report](docs/usage.md#write-an-experiment-report) |
 
 [Open the interactive example](docs/usage.md#open-the-interactive-example) ·
 [Use the tool from JavaScript](docs/usage.md#use-the-tool-from-javascript) ·

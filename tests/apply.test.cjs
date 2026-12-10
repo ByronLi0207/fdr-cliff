@@ -124,7 +124,6 @@ test('apply keeps unavailable comparisons in their own family size with --keep-m
   const result = apply(t, input, ['--group-column', 'experiment_id', '--keep-missing']);
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout, 'BH at q = 0.05 rejected 1 of 4 tests across 2 families (1 without a p-value).\n'
-    + '  "A": rejected 0 of 2 tests (1 without a p-value).\n  "B": rejected 1 of 2 tests.\n'
     + 'Open "output.csv" for adjusted p-values and decisions.\n');
   assert.equal(result.csv, 'experiment_id,metric_id,p_value,p_adjusted,rejected\n'
     + 'A,1,.03,0.06,false\nB,1,.02,0.04,true\nA,2,,,\nB,2,.9,0.9,false\n');
@@ -135,7 +134,6 @@ test('grouped apply matches separate R BH adjustments and preserves interleaved 
   const result = apply(t, csv, ['--group-column', 'family']);
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout, 'BH at q = 0.05 rejected 2 of 4 tests across 2 families.\n'
-    + '  "search": rejected 2 of 2 tests.\n  "checkout": rejected 0 of 2 tests.\n'
     + 'Open "output.csv" for adjusted p-values and decisions.\n');
   // R stats::p.adjust(c(.02, .03), "BH") is (.03, .03).
   // R stats::p.adjust(c(.12, .20), "BH") is (.20, .20).
@@ -147,7 +145,6 @@ test('grouped apply combines canonically equivalent labels and preserves their s
   const result = apply(t, 'family,p_value\nQue\u0301bec,0.03\nQu\u00e9bec,0.80\n', ['--group-column', 'family']);
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /^BH at q = 0\.05 rejected 0 of 2 tests across 1 family\./);
-  assert.match(result.stdout, /"Que\u0301bec": rejected 0 of 2 tests\./);
   assert.equal(result.csv, 'family,p_value,p_adjusted,rejected\nQue\u0301bec,0.03,0.06,false\nQu\u00e9bec,0.80,0.8,false\n');
 });
 
@@ -158,14 +155,12 @@ test('grouped apply handles spreadsheet CSV and prints rows with --details', t =
     + '009,"Search, mobile",.02,930,desktop\r\n',
   ['--group-column', ' SEGMENT ', '--p-column', 'p.value', '--q', '.02', '--details']);
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /^BH at q = 0\.02 rejected 1 of 3 tests across 2 families\./);
-  assert.match(result.stdout, /"Search, mobile": rejected 0 of 2 tests\./);
-  assert.match(result.stdout, /"search, mobile": rejected 1 of 1 test\./);
+  assert.equal(result.stdout, 'BH at q = 0.02 rejected 1 of 3 tests across 2 families.\n'
+    + 'Open "output.csv" for adjusted p-values and decisions.\n\n' + result.csv);
   assert.equal(result.csv, 'ID, Segment , P.Value ,sessions,note,p_adjusted,rejected\n'
     + '007," Search, mobile ",.03,"1,250","new\r\nvisitors",0.03,false\n'
     + '008,"search, mobile",.01,950,returning,0.01,true\n'
     + '009,"Search, mobile",.02,930,desktop,0.03,false\n');
-  assert.ok(result.stdout.endsWith(result.csv));
 });
 
 test('grouped apply rejects using the p-value column as the family column', t => {

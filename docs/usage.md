@@ -82,7 +82,7 @@ Discoveries  Probability
 
 ## Apply BH to a CSV
 
-Download the sample CSV into an empty folder and adjust its p-values.
+Run the first command below in an empty folder to download the sample as `results.csv`.
 
 ```sh
 curl -fsSL -o results.csv https://raw.githubusercontent.com/ByronLi0207/fdr-cliff/main/examples/experiment-results.csv
@@ -115,7 +115,7 @@ Missing p-values cause an error by default. See the [online experiment case](cas
 
 ## Choose a p-value column
 
-Use `p` as the p-value header and set the BH target to 0.02.
+Run the first command below in an empty folder to create `custom.csv` with a `p` header.
 
 ```sh
 printf 'metric,p\nclicks,0.01\nsales,0.10\n' > custom.csv
@@ -133,17 +133,14 @@ sales,0.10,0.1,false
 
 ## Apply BH within predefined families
 
-Download the synthetic sample and adjust p-values within each family.
+Run from the cloned repository root with the included `examples/experiment-families.csv`.
 
 ```sh
-curl -fsSL -o experiment-families.csv https://raw.githubusercontent.com/ByronLi0207/fdr-cliff/main/examples/experiment-families.csv
-npx github:ByronLi0207/fdr-cliff --apply experiment-families.csv --out adjusted-families.csv --group-column family
+node bin/fdr-cliff.js --apply examples/experiment-families.csv --out adjusted-families.csv --group-column family
 ```
 
 ```text
 BH at q = 0.05 rejected 2 of 4 tests across 2 families.
-  "search": rejected 2 of 2 tests.
-  "checkout": rejected 0 of 2 tests.
 Open "adjusted-families.csv" for adjusted p-values and decisions.
 ```
 
@@ -153,29 +150,7 @@ Put the family labels in a separate column. Every row needs a label. Grouping
 trims surrounding spaces and compares labels in Unicode NFC with case preserved.
 The output CSV keeps the original cell text.
 
-## Print the adjusted rows
-
-Use `--details` to show the rows in the terminal and save them to a CSV.
-It also works for a single family with no `--group-column`.
-First run [Apply BH within predefined families](#apply-bh-within-predefined-families)
-in the same folder.
-
-```sh
-npx github:ByronLi0207/fdr-cliff --apply experiment-families.csv --out detailed-families.csv --group-column family --details
-```
-
-```text
-BH at q = 0.05 rejected 2 of 4 tests across 2 families.
-  "search": rejected 2 of 2 tests.
-  "checkout": rejected 0 of 2 tests.
-Open "detailed-families.csv" for adjusted p-values and decisions.
-
-family,id,metric,sessions,p_value,p_adjusted,rejected
-search,E201,Search result click-through,"12,480",0.02,0.03,true
-checkout,E202,Checkout completion,"10,284",0.12,0.2,false
-search,E203,Search to product view,"12,480",0.03,0.03,true
-checkout,E204,Payment authorization,"10,284",0.20,0.2,false
-```
+Add `--details` to print the saved CSV after the summary. This also works without `--group-column`.
 
 ## Write an experiment report
 
@@ -192,17 +167,23 @@ Open "monthly.md" for the Markdown report.
 
 CO241 in `monthly.md` has 2 discoveries out of 8 tests.
 
-| Metric | Role | Guardrail status | Control users | Variant users | Change (95% CI) | Unit | Adjusted p-value |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Payment error rate | guardrail | Worsened | 9,920 | 9,971 | +1.01 \[+0.40, +1.62\] | percentage points | 0.00506 |
-| Checkout completion | primary |  | 9,920 | 9,971 | +2.32 \[+1.06, +3.58\] | percentage points | 0.00244 |
+Control users per row: 9,920. Variant users per row: 9,971.
+
+| Metric | Role | Guardrail status | Change (95% CI) | Adjusted p-value |
+| --- | --- | --- | --- | --- |
+| Payment error rate | guardrail | Worsened | +1.01 \[+0.40, +1.62\] pp | 0.00506 |
+| Checkout completion | primary |  | +2.32 \[+1.06, +3.58\] pp | 0.00244 |
 
 Each experiment shows its test and discovery counts. Its table puts significant worsening guardrails first and keeps input order within each part of the table. Each change is variant minus control. The report copies the source intervals. Set `--ci-level` if those intervals use a level other than 95%. The adjusted p-values in the report use three significant digits.
 
-You can also report an existing adjusted CSV. Give the target and family column used for its adjustment. The report uses the stored `rejected` decisions.
+An arm's user count appears above the table when it is the same for every displayed row.
+When the counts differ, that arm keeps its own column.
+
+To report from saved decisions, first use the CSV adjustment command below to create `monthly-bh.csv`. Give `--report` the target and family column from that adjustment.
 
 ```sh
-node bin/fdr-cliff.js --report monthly-bh.csv --group-column experiment_id --q 0.05 --out monthly.md
+node bin/fdr-cliff.js --apply examples/monthly-experiments.csv --group-column experiment_id --q 0.05 --out monthly-bh.csv
+node bin/fdr-cliff.js --report monthly-bh.csv --group-column experiment_id --q 0.05 --out rerendered.md
 ```
 
 Both report commands default to `--group-column experiment_id`. Set `metric_role` to `guardrail` for a guardrail. Set `bad_direction` to `higher` or `lower` for the direction that is worse. Give the unit on each discovery row, such as `pp` for percentage points. Quote grouped numbers such as `"9,920"` and use a decimal point. Headers ignore case and surrounding spaces, and blank lines are skipped.
@@ -221,13 +202,7 @@ For the full spreadsheet, use the [adjusted CSV command](#apply-bh-within-predef
 
 ### Record a run
 
-From a clean checkout, pass its full Git SHA to `--record-run`. The command prints one `Run record` line with the CSV path, group column, target, and supplied SHA. Keep that line with the input and result.
-
-```sh
-node bin/fdr-cliff.js --apply examples/experiment-families.csv --group-column family --q 0.05 --out adjusted.csv --record-run "$(git rev-parse HEAD)"
-```
-
-To rerun an archived adjustment, put its recorded SHA after `#` in the GitHub package name. This example pins a revision tested with the grouped CSV example.
+From the cloned repository root, rerun the grouped sample with a saved Git SHA.
 
 ```sh
 npx 'github:ByronLi0207/fdr-cliff#3b1d2c4ee7e96a61ade734f353cdc00531375ebd' --apply examples/experiment-families.csv --group-column family --q 0.05 --out rerun.csv

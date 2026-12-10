@@ -12,7 +12,7 @@ const sample = `${header}\n`
   + '008,Timeouts,guardrail,higher,1000,1002,-1.2,pp,-1.8,-0.6,.005\n'
   + '007,Payment errors,guardrail,higher,1250,1270,1.01,pp,0.40,1.62,.002\n'
   + '007,Retries,guardrail,lower,1250,1270,0.5,pp,-0.1,1.1,.6\n'
-  + '008,Refunds,guardrail,lower,1000,1002,-1.2,pp,-1.8,-0.6,.01\n'
+  + '008,Refunds,guardrail,lower,1000,1020,-1.2,pp,-1.8,-0.6,.01\n'
   + '009,Checkout,primary,lower,,,,,,,.7\n'
   + '008,Abandons,guardrail,higher,,,,,,,\n';
 
@@ -40,18 +40,26 @@ test('reports the same discoveries from raw or adjusted CSV, with worsening guar
   const report = read('direct.md');
   assert.equal(read('imported.md'), report);
   assert.match(report, /BH target q = 0\.05 within each experiment/);
-  assert.match(report, /## Experiment 007\n\n2 discoveries out of 3 tests/);
-  assert.match(report, /## Experiment 008\n\n2 discoveries out of 3 tests \(1 without a p-value\)/);
+  assert.ok(report.includes([
+    '## Experiment 007', '', '2 discoveries out of 3 tests.', '',
+    'Control users per row: 1,250. Variant users per row: 1,270.', '',
+    '| Metric | Role | Guardrail status | Change (95% CI) | Adjusted p-value |',
+  ].join('\n')));
+  assert.ok(report.includes([
+    '## Experiment 008', '', '2 discoveries out of 3 tests (1 without a p-value).', '',
+    'Control users per row: 1,000.', '',
+    '| Metric | Role | Guardrail status | Variant users | Change (95% CI) | Adjusted p-value |',
+  ].join('\n')));
   assert.match(report, /## Experiment 009\n\n0 discoveries out of 1 test/);
   assert.doesNotMatch(report, /Retries|Abandons/);
   const discoveries = report.split('\n').filter(line => /^\| (Payment errors|Checkout|Refunds|Timeouts) /.test(line));
   // For 007, min(3 * .001, 3 * .002 / 2) = .003 for checkout, and 3 * .002 / 2 = .003 for payment errors.
   // For 008, the missing test counts toward m = 3. Both adjusted p-values are .015.
   assert.deepEqual(discoveries, [
-    String.raw`| Payment errors | guardrail | Worsened | 1,250 | 1,270 | +1.01 \[+0.40, +1.62\] | percentage points | 0.003 |`,
-    String.raw`| Checkout | primary |  | 1,250 | 1,270 | +2.32 \[+1.06, +3.58\] | percentage points | 0.003 |`,
-    String.raw`| Refunds | guardrail | Worsened | 1,000 | 1,002 | -1.2 \[-1.8, -0.6\] | percentage points | 0.015 |`,
-    String.raw`| Timeouts | guardrail | Improved | 1,000 | 1,002 | -1.2 \[-1.8, -0.6\] | percentage points | 0.015 |`,
+    String.raw`| Payment errors | guardrail | Worsened | +1.01 \[+0.40, +1.62\] pp | 0.003 |`,
+    String.raw`| Checkout | primary |  | +2.32 \[+1.06, +3.58\] pp | 0.003 |`,
+    String.raw`| Refunds | guardrail | Worsened | 1,020 | -1.2 \[-1.8, -0.6\] pp | 0.015 |`,
+    String.raw`| Timeouts | guardrail | Improved | 1,002 | -1.2 \[-1.8, -0.6\] pp | 0.015 |`,
   ]);
 });
 
@@ -69,7 +77,7 @@ test('maps export headers, preserves date and ID keys, and formats literal Markd
   assert.match(report, /BH target q = 0\.02 within each experiment/);
   assert.match(report, /Change \(90% CI\).*\| SKU \| Month End \|/);
   assert.match(report, /## Experiment 0007/);
-  assert.ok(report.includes(String.raw`| Spend \| &lt;tax&gt; | GUARDRAIL | Worsened | 1,250 | 1,280 | +1020.50 \[+20.25, +1900\] | cents | 0.01 | 0002 | 11/30/2026 |`));
+  assert.ok(report.includes(String.raw`| Spend \| &lt;tax&gt; | GUARDRAIL | Worsened | +1020.50 \[+20.25, +1900\] cents | 0.01 | 0002 | 11/30/2026 |`));
   assert.match(report, /## Experiment 0008[\s\S]*\| 0004 \| 2026-11-30 \|/);
 });
 

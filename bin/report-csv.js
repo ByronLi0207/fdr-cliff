@@ -144,10 +144,13 @@ function writeReport(rows, { input, output, columns, group, q, ciLevel }) {
       if (effect.value === 0) guardrail = "No change";
       else guardrail = (effect.value > 0) === (direction === "higher") ? "Worsened" : "Improved";
     }
-    const details = [metric, role, guardrail, users.format(number("control", true).value),
-      users.format(number("variant", true).value), `${signed(effect)} [${signed(low)}, ${signed(high)}]`,
-      unit.toLowerCase() === "pp" ? "percentage points" : unit, Number(adjusted.toPrecision(3)),
-      ...keyIndices.map(index => cells[index])];
+    const displayUnit = unit.toLowerCase() === "pp" ? "pp" : unit;
+    const details = {
+      labels: [metric, role, guardrail],
+      counts: { control: number("control", true).value, variant: number("variant", true).value },
+      results: [`${signed(effect)} [${signed(low)}, ${signed(high)}] ${displayUnit}`, Number(adjusted.toPrecision(3)),
+        ...keyIndices.map(index => cells[index])],
+    };
     discoveries++;
     if (guardrail === "Worsened") {
       worsening++;
@@ -159,8 +162,11 @@ function writeReport(rows, { input, output, columns, group, q, ciLevel }) {
   if (!experiments.size) throw new Error(`${lineLabel} ${header.endLine + 1}, column ${groupIndex + 1}: expected at least one data row`);
 
   const summary = `${counted(discoveries, "discovery", "discoveries")} in ${counted(experiments.size, "experiment")}. ${counted(worsening, "worsening guardrail")}.`;
-  const headings = ["Metric", "Role", "Guardrail status", "Control users", "Variant users", `Change (${ciLevel}% CI)`,
-    "Unit", "Adjusted p-value", ...keyIndices.map(index => header.cells[index].trim())];
+  const countColumns = [
+    { field: "control", heading: "Control users" },
+    { field: "variant", heading: "Variant users" },
+  ];
+  const resultHeadings = [`Change (${ciLevel}% CI)`, "Adjusted p-value", ...keyIndices.map(index => header.cells[index].trim())];
   const tableRow = cells => `| ${cells.map(markdown).join(" | ")} |`;
   const report = ["# Experiment results", "", `**${summary}**`, "",
     `BH target q = ${q} within each experiment. Group column: ${markdown(header.cells[groupIndex].trim())}.`,
@@ -169,9 +175,27 @@ function writeReport(rows, { input, output, columns, group, q, ciLevel }) {
     const count = risks.length + other.length;
     const missingNote = missing ? ` (${missing} without ${missing === 1 ? "a p-value" : "p-values"})` : "";
     report.push(`## Experiment ${markdown(name)}`, "", `${counted(count, "discovery", "discoveries")} out of ${counted(total, "test")}${missingNote}.`, "");
-    if (count) {
-      report.push(tableRow(headings), tableRow(headings.map(() => "---")), ...risks.map(tableRow), ...other.map(tableRow), "");
+    if (!count) continue;
+
+    const displayed = [...risks, ...other];
+    const fixedCounts = [];
+    const varyingCounts = [];
+    for (const column of countColumns) {
+      const firstCount = displayed[0].counts[column.field];
+      if (displayed.every(row => row.counts[column.field] === firstCount)) {
+        fixedCounts.push(`${column.heading} per row: ${users.format(firstCount)}.`);
+      } else {
+        varyingCounts.push(column);
+      }
     }
+    if (fixedCounts.length) report.push(fixedCounts.join(" "), "");
+    const headings = ["Metric", "Role", "Guardrail status", ...varyingCounts.map(column => column.heading), ...resultHeadings];
+    report.push(tableRow(headings), tableRow(headings.map(() => "---")));
+    for (const { labels, counts, results } of displayed) {
+      const rowCounts = varyingCounts.map(column => users.format(counts[column.field]));
+      report.push(tableRow([...labels, ...rowCounts, ...results]));
+    }
+    report.push("");
   }
   writeNewFile(output, report.join("\n"));
   return summary;

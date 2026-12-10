@@ -161,8 +161,8 @@ function applyCsv(input, output, pColumn = "p_value", target = "0.05", groupColu
         throw new Error(`${location}: missing family label. Fill in this cell with a predefined family label.`);
       }
       const key = family.normalize("NFC");
-      if (!groups.has(key)) groups.set(key, { family, indices: [] });
-      groups.get(key).indices.push(records.length);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(records.length);
     }
     records.push(row);
   }
@@ -171,18 +171,11 @@ function applyCsv(input, output, pColumn = "p_value", target = "0.05", groupColu
   }
 
   const result = grouped ? new Array(records.length) : bhAdjust(pvalues, q);
-  const families = [];
-  for (const { family, indices } of groups.values()) {
+  for (const indices of groups.values()) {
     const adjusted = bhAdjust(indices.map(index => pvalues[index]), q);
-    let rejections = 0;
-    let missing = 0;
-    for (const [position, decision] of adjusted.entries()) {
-      const index = indices[position];
-      result[index] = decision;
-      if (unavailable.has(index)) missing++;
-      else if (decision.rejected) rejections++;
+    for (const [position, index] of indices.entries()) {
+      result[index] = adjusted[position];
     }
-    families.push({ family, total: indices.length, rejections, missing });
   }
   const rowsForReport = output === undefined;
   const adjustedRows = [];
@@ -197,7 +190,7 @@ function applyCsv(input, output, pColumn = "p_value", target = "0.05", groupColu
     append(row, cells);
     if (!missing && rejected) rejections++;
   }
-  const summary = { q, total: records.length, rejections, missing: unavailable.size, families };
+  const summary = { q, total: records.length, rejections, missing: unavailable.size, familyCount: groups.size };
   if (rowsForReport) return { ...summary, rows: adjustedRows };
   const content = adjustedRows.join("\n") + "\n";
   writeNewFile(output, content);

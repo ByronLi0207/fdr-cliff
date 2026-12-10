@@ -29,20 +29,17 @@ write.csv(d[c("experiment_id", "variant_id", "metric_id", "mean_delta", "p_value
 RS
 ```
 
-Show the overall summary, the families with unavailable tests, and one
-treatment from a family with missing variances.
+Show the overall summary and read one treatment from a family with missing
+variances in the adjusted CSV.
 
 ```sh
 npx github:ByronLi0207/fdr-cliff --apply asos-tests.csv --out asos-adjusted.csv \
-  --group-column experiment_id --keep-missing | awk 'NR == 1 || /^  .*without.*p-value/ || /^Open /'
+  --group-column experiment_id --keep-missing | awk 'NR == 1 || /^Open /'
 awk -F, 'NR == 1 || ($1 == "3b4300" && $2 == 1)' asos-adjusted.csv
 ```
 
 ```text
 BH at q = 0.05 rejected 84 of 396 tests across 78 families (15 without p-values).
-  "3b4300": rejected 0 of 12 tests (9 without p-values).
-  "cf1b96": rejected 0 of 4 tests (3 without p-values).
-  "df31d1": rejected 0 of 4 tests (3 without p-values).
 Open "asos-adjusted.csv" for adjusted p-values and decisions.
 experiment_id,variant_id,metric_id,mean_delta,p_value,p_adjusted,rejected
 3b4300,1,1,0.00124630490009148,0.0637905906694646,0.601556514211272,false

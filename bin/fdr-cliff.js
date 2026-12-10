@@ -143,16 +143,13 @@ if (values.apply !== undefined) {
     fail("--apply cannot be combined with --tests, --effects, or --table");
   }
   try {
-    const { q, total, rejections, missing, families, csv } = applyCsv(
+    const { q, total, rejections, missing, familyCount, csv } = applyCsv(
       values.apply, values.out, values["p-column"], qOption, groupColumn, values["keep-missing"],
     );
-    const scope = families.length ? ` across ${families.length} ${families.length === 1 ? "family" : "families"}` : "";
-    const unit = families.length && total === 1 ? "test" : "tests";
-    const missingNote = count => count ? ` (${count} without ${count === 1 ? "a p-value" : "p-values"})` : "";
-    console.log(`BH at q = ${q} rejected ${rejections} of ${total} ${unit}${scope}${missingNote(missing)}.`);
-    for (const { family, total, rejections, missing } of families) {
-      console.log(`  ${JSON.stringify(family)}: rejected ${rejections} of ${total} ${total === 1 ? "test" : "tests"}${missingNote(missing)}.`);
-    }
+    const scope = familyCount ? ` across ${familyCount} ${familyCount === 1 ? "family" : "families"}` : "";
+    const unit = familyCount && total === 1 ? "test" : "tests";
+    const missingNote = missing ? ` (${missing} without ${missing === 1 ? "a p-value" : "p-values"})` : "";
+    console.log(`BH at q = ${q} rejected ${rejections} of ${total} ${unit}${scope}${missingNote}.`);
     console.log(`Open ${JSON.stringify(values.out)} for adjusted p-values and decisions.`);
     printRunRecord(values.apply, groupColumn, q);
     if (values.details) process.stdout.write(`\n${csv}`);
