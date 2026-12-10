@@ -2,7 +2,7 @@
 "use strict";
 const { parseArgs } = require("node:util");
 const { bhLaw, gaussianCdf } = require("../docs/core.js");
-const { applyCsv } = require("./apply-csv.js");
+const { applyCsv, probability } = require("./apply-csv.js");
 
 const maxTests = 256;
 const pointNullNote = `True and false counts use a point null at zero.
@@ -43,9 +43,10 @@ function fail(message, showUsage = true) {
   process.exit(2);
 }
 
-let values;
+let values, tokens;
 try {
-  ({ values } = parseArgs({
+  ({ values, tokens } = parseArgs({
+    tokens: true,
     options: {
       tests: { type: "string" }, effects: { type: "string" },
       q: { type: "string", default: "0.05" },
@@ -58,6 +59,10 @@ try {
   }));
 } catch (error) {
   fail(error.message);
+}
+for (const { kind, name, rawName, value } of tokens) {
+  if (kind !== "option" || value === undefined || value === values[name]) continue;
+  fail(`${rawName} has conflicting values ${JSON.stringify(value)} and ${JSON.stringify(values[name])}. Supply ${rawName} once with the intended value.`, false);
 }
 if (values.help) {
   console.log(usage);
@@ -94,9 +99,17 @@ if (values.out !== undefined || values["p-column"] !== undefined) {
 if (values.tests === undefined || values.effects === undefined) fail("--tests and --effects are required");
 
 const m = Number(values.tests);
-const q = Number(values.q);
 if (!Number.isInteger(m) || m < 1 || m > maxTests) fail(`--tests must be an integer from 1 to ${maxTests}`);
-if (!(q > 0 && q <= 1)) fail("--q must be greater than 0 and at most 1");
+const targetError = "--q must be greater than 0 and at most 1. Use a representable decimal such as 0.05.";
+const target = values.q.trim();
+let q;
+try {
+  // Keep the previously accepted hexadecimal, octal, and binary forms of 1.
+  q = /^0[xob]0*1$/i.test(target) ? 1 : probability(target, "--q");
+} catch {
+  fail(targetError);
+}
+if (q === 0) fail(targetError);
 
 const suppliedEffects = values.effects.split(",").map((entry, index) => {
   const text = entry.trim();

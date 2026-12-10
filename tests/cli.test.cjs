@@ -1,5 +1,7 @@
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
+const { existsSync, mkdtempSync, rmSync, writeFileSync } = require('node:fs');
+const { tmpdir } = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
 
@@ -99,4 +101,48 @@ test('an invalid target identifies the option and allowed range', () => {
   const { status, stderr } = run('--tests', '24', '--effects', '2', '--q', '0');
   assert.equal(status, 2);
   assert.match(stderr, /--q must be greater than 0 and at most 1/);
+});
+
+test('conflicting scalar options fail before producing results', (t) => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'fdr-cliff-options-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const input = path.join(directory, 'opts.csv');
+  const output = path.join(directory, 'adjusted.csv');
+  writeFileSync(input, 'family,segment,p_value,p_secondary\nA,X,0.01,0.2\nB,X,0.2,0.01\n');
+
+  for (const [option, args] of [
+    ['--p-column', ['--apply', input, '--out', output, '--p-column', 'p_value', '--p-column=p_secondary']],
+    ['--group-column', ['--apply', input, '--out', output, '--group-column', 'family', '--group-column=segment']],
+    ['--effects', ['--tests', '2', '--effects', '2', '--effects', '3']],
+  ]) {
+    const { status, stdout, stderr } = run(...args);
+    assert.equal(status, 2, option);
+    assert.equal(stdout, '');
+    assert.ok(stderr.includes(`${option} has conflicting values`), stderr);
+    assert.equal(existsSync(output), false);
+  }
+
+  const args = ['--tests', '2', '--effects', '2'];
+  const single = run(...args, '--table');
+  const repeated = run(...args, '--effects=2', '--table', '--table');
+  assert.equal(single.status, 0);
+  assert.equal(repeated.status, 0);
+  assert.equal(repeated.stdout, single.stdout);
+});
+
+test('rejects design targets above one before rounding', () => {
+  const args = ['--tests', '24', '--effects', '1,2,3', '--table'];
+  for (const target of ['1.0000000000000001', '10000000000000001e-16']) {
+    const { status, stdout, stderr } = run(...args, '--q', target);
+    assert.equal(status, 2, target);
+    assert.equal(stdout, '');
+    assert.match(stderr, /--q must be greater than 0 and at most 1/);
+  }
+
+  for (const target of ['100e-2', '0x1', '0b01', '0o1']) {
+    const { status, stdout } = run(...args, `--q=${target}`);
+    assert.equal(status, 0, target);
+    assert.match(stdout, /BH target q = 1\./);
+    assert.match(stdout, /\n\s+24\s+1\.000000\n$/);
+  }
 });

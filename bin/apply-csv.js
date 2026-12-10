@@ -150,8 +150,9 @@ function applyCsv(input, output, pColumn = "p_value", target = "0.05", groupColu
         const location = `${lineLabel} ${lines[groupIndex]}, column ${groupIndex + 1} (${JSON.stringify(header.cells[groupIndex])})`;
         throw new Error(`${location}: missing family label. Fill in this cell with a predefined family label.`);
       }
-      if (!groups.has(family)) groups.set(family, []);
-      groups.get(family).push(records.length);
+      const key = family.normalize("NFC");
+      if (!groups.has(key)) groups.set(key, { family, indices: [] });
+      groups.get(key).indices.push(records.length);
     }
     records.push(cells);
   }
@@ -161,7 +162,7 @@ function applyCsv(input, output, pColumn = "p_value", target = "0.05", groupColu
 
   const result = grouped ? new Array(records.length) : bhAdjust(pvalues, q);
   const families = [];
-  for (const [family, indices] of groups) {
+  for (const { family, indices } of groups.values()) {
     const adjusted = bhAdjust(indices.map(index => pvalues[index]), q);
     let rejections = 0;
     for (const [position, decision] of adjusted.entries()) {
@@ -182,4 +183,4 @@ function applyCsv(input, output, pColumn = "p_value", target = "0.05", groupColu
   return grouped ? { ...summary, families, csv: content } : summary;
 }
 
-module.exports = { applyCsv };
+module.exports = { applyCsv, probability };

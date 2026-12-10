@@ -1,7 +1,7 @@
 {
   "name": "fdr-cliff",
   "version": "0.1.0",
-  "description": "Exact distribution of total and false discoveries in a Benjamini-Hochberg screen",
+  "description": "Plan Benjamini–Hochberg screens and adjust p-values in CSV files.",
   "license": "MIT",
   "main": "docs/core.js",
   "bin": {

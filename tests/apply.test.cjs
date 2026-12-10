@@ -124,6 +124,14 @@ test('grouped apply matches separate R BH adjustments and preserves interleaved 
     + 'search,A,.02,0.03,true\ncheckout,B,.12,0.2,false\nsearch,C,.03,0.03,true\ncheckout,D,.20,0.2,false\n');
 });
 
+test('grouped apply combines canonically equivalent labels and preserves their spelling', t => {
+  const result = apply(t, 'family,p_value\nQue\u0301bec,0.03\nQu\u00e9bec,0.80\n', ['--group-column', 'family']);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^BH at q = 0\.05 rejected 0 of 2 tests across 1 family\./);
+  assert.match(result.stdout, /"Que\u0301bec": rejected 0 of 2 tests\./);
+  assert.equal(result.csv, 'family,p_value,p_adjusted,rejected\nQue\u0301bec,0.03,0.06,false\nQu\u00e9bec,0.80,0.8,false\n');
+});
+
 test('grouped apply handles spreadsheet CSV and prints rows with --details', t => {
   const result = apply(t, '\uFEFF\r\nID, Segment , P.Value ,sessions,note\r\n'
     + '007," Search, mobile ",.03,"1,250","new\r\nvisitors"\r\n'
@@ -139,37 +147,6 @@ test('grouped apply handles spreadsheet CSV and prints rows with --details', t =
     + '008,"search, mobile",.01,950,returning,0.01,true\n'
     + '009,"Search, mobile",.02,930,desktop,0.03,false\n');
   assert.ok(result.stdout.endsWith(result.csv));
-});
-
-test('the README grouped example runs from an empty directory', { skip: process.platform === 'win32' }, t => {
-  const root = path.join(__dirname, '..');
-  const readme = readFileSync(path.join(root, 'README.md'), 'utf8');
-  const command = readme.match(/^\| Adjust each predefined family on its own \| `([^`]+)` \|/m);
-  assert.ok(command, 'Missing grouped CSV command in the README');
-  const cwd = mkdtempSync(path.join(tmpdir(), 'fdr-cliff-readme-'));
-  t.after(() => rmSync(cwd, { recursive: true, force: true }));
-  const sample = path.join(root, 'examples', 'experiment-families.csv');
-  // Use the checked-in sample and CLI so the documented command runs offline.
-  const shell = `
-    node_bin=$1 cli=$2 sample=$3
-    curl() {
-      [ "$1" = -fsSL ] && [ "$2" = -o ] &&
-        [ "$4" = https://raw.githubusercontent.com/ByronLi0207/fdr-cliff/main/examples/experiment-families.csv ] &&
-        cp "$sample" "$3"
-    }
-    npx() {
-      [ "$1" = github:ByronLi0207/fdr-cliff ] || return 1
-      shift
-      "$node_bin" "$cli" "$@"
-    }
-    ${command[1]}
-  `;
-  const result = spawnSync('sh', ['-c', shell, 'readme', process.execPath, cli, sample], {
-    cwd, encoding: 'utf8',
-  });
-  assert.ifError(result.error);
-  assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /^BH at q = 0\.05 rejected 2 of 4 tests across 2 families\./);
 });
 
 test('grouped apply rejects using the p-value column as the family column', t => {

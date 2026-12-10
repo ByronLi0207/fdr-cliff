@@ -82,12 +82,16 @@ Discoveries  Probability
 
 ## Apply BH to a CSV
 
-Download the sample CSV and adjust its p-values.
+Download the sample CSV and adjust its p-values. `sample_dir` holds the new
+temporary directory with the input and output files.
 
 ```sh
-curl -fsSL -o results.csv https://raw.githubusercontent.com/ByronLi0207/fdr-cliff/main/examples/experiment-results.csv
-npx github:ByronLi0207/fdr-cliff --apply results.csv --out adjusted.csv
-cat adjusted.csv
+sample_dir=$(mktemp -d) && (
+  cd "$sample_dir" &&
+  curl -fsSL -o results.csv https://raw.githubusercontent.com/ByronLi0207/fdr-cliff/main/examples/experiment-results.csv &&
+  npx github:ByronLi0207/fdr-cliff --apply results.csv --out adjusted.csv &&
+  cat adjusted.csv
+)
 ```
 
 ```text
@@ -111,12 +115,16 @@ Use `--q` to set a target in [0, 1] and `--p-column` to select a header other th
 
 ## Choose a p-value column
 
-Use `p` as the p-value header and set the BH target to 0.02.
+Use `p` as the p-value header and set the BH target to 0.02. `sample_dir` holds
+the new temporary directory.
 
 ```sh
-printf 'metric,p\nclicks,0.01\nsales,0.10\n' > custom.csv
-npx github:ByronLi0207/fdr-cliff --apply custom.csv --out adjusted-custom.csv --p-column p --q 0.02
-cat adjusted-custom.csv
+sample_dir=$(mktemp -d) && (
+  cd "$sample_dir" &&
+  printf 'metric,p\nclicks,0.01\nsales,0.10\n' > custom.csv &&
+  npx github:ByronLi0207/fdr-cliff --apply custom.csv --out adjusted-custom.csv --p-column p --q 0.02 &&
+  cat adjusted-custom.csv
+)
 ```
 
 ```text
@@ -130,10 +138,14 @@ sales,0.10,0.1,false
 ## Apply BH within predefined families
 
 Download the synthetic sample and adjust p-values within each family.
+`family_sample_dir` holds the new temporary directory.
 
 ```sh
-curl -fsSL -o experiment-families.csv https://raw.githubusercontent.com/ByronLi0207/fdr-cliff/main/examples/experiment-families.csv
-npx github:ByronLi0207/fdr-cliff --apply experiment-families.csv --out adjusted-families.csv --group-column family
+family_sample_dir=$(mktemp -d) && (
+  cd "$family_sample_dir" &&
+  curl -fsSL -o experiment-families.csv https://raw.githubusercontent.com/ByronLi0207/fdr-cliff/main/examples/experiment-families.csv &&
+  npx github:ByronLi0207/fdr-cliff --apply experiment-families.csv --out adjusted-families.csv --group-column family
+)
 ```
 
 ```text
@@ -145,16 +157,21 @@ Open "adjusted-families.csv" for adjusted p-values and decisions.
 
 Define families before seeing the results. Choosing families afterward can invalidate FDR control. The target `q` applies within each family under the usual BH assumptions.
 
-Put the family labels in a separate column. Every row needs a label. Labels
-are case-sensitive, with surrounding spaces ignored for grouping.
+Put the family labels in a separate column. Every row needs a label. Grouping
+trims surrounding spaces and compares labels in Unicode NFC with case preserved.
+The output CSV keeps the original cell text.
 
 ## Print the adjusted rows
 
 Use `--details` to show the rows in the terminal and save them to a CSV.
-Use the sample downloaded under [Apply BH within predefined families](#apply-bh-within-predefined-families).
+First run [Apply BH within predefined families](#apply-bh-within-predefined-families)
+in the same shell.
 
 ```sh
-npx github:ByronLi0207/fdr-cliff --apply experiment-families.csv --out detailed-families.csv --group-column family --details
+(
+  cd "${family_sample_dir:?Run the predefined family example first.}" &&
+  npx github:ByronLi0207/fdr-cliff --apply experiment-families.csv --out detailed-families.csv --group-column family --details
+)
 ```
 
 ```text
