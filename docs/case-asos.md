@@ -8,6 +8,8 @@ retail experiments.
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) ·
 [Study and methods](https://datasets-benchmarks-proceedings.neurips.cc/paper/2021/file/274ad4786c3abca69fa097b85867d9a4-Paper-round2.pdf)
 
+## Prepare the p-values
+
 The source CSV was downloaded on 2026-12-10. Use R and Node.js. Start in a new folder.
 Keep the latest checkpoint for each treatment and metric. Compute a two-sided
 Welch p-value and the treatment-minus-control mean difference. Keep all
@@ -53,3 +55,20 @@ A blank decision marks an unavailable test that still counts in its family.
 The target applies per experiment. Shared traffic can make the tests dependent.
 The release hides the treatment and metric names. These results cannot say
 which discoveries are false or whether a change is worth shipping.
+
+## Run from a clone
+
+Use the [data preparation steps above](#prepare-the-p-values) to make `asos-tests.csv`.
+Copy it to the [cloned repository root](usage.md#open-the-interactive-example) as `data.csv`.
+Run the command from that directory.
+
+```sh
+bin/fdr-cliff.js --apply data.csv --out bh.csv --group-column experiment_id --keep-missing
+```
+
+```text
+BH at q = 0.05 rejected 84 of 396 tests across 78 families (15 without p-values).
+Open "bh.csv" for adjusted p-values and decisions.
+```
+
+The rows in `bh.csv` match the adjusted CSV above.

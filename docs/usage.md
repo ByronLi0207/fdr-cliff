@@ -2,9 +2,9 @@
 
 ## Change the target or effects
 
-The tool computes the probabilities directly. Use the [main example](../README.md#command-line) to get started.
+The tool computes discovery probabilities for Benjamini-Hochberg (BH). The exact distribution assumes independent p-values with uniform nulls. Use the [main example](../README.md#command-line) to get started.
 
-The tests are upper-tail z-tests. Divide each assumed true effect by its standard error. For an effect of 0.04 and a standard error of 0.02, use `--effects 2` (0.04 / 0.02). Any unlisted tests have zero effect.
+The command line uses upper-tail z-tests for design calculations. Use the [JavaScript API](api.md) for other alternatives. Divide each assumed true effect by its standard error. For an effect of 0.04 and a standard error of 0.02, use `--effects 2` (0.04 / 0.02). Any unlisted tests have zero effect.
 
 | Option | Meaning | Default |
 | --- | --- | --- |
@@ -102,7 +102,7 @@ E105,Item added to cart,"16,510",0.008,0.024,true
 E106,Settings completion,"9,840",0.12,0.18,false
 ```
 
-By default, the CSV is one testing family. The output keeps the input columns and row order and adds `p_adjusted` and `rejected`. Use a new path for `--out` on each run.
+By default, the CSV is one testing family. A CSV family can contain more than 256 tests. The output keeps the input columns and row order and adds `p_adjusted` and `rejected`. Use a new path for `--out` on each run.
 
 Use `rejected` near the cutoff. The tool reads p-values and `q` as JavaScript numbers, then uses the shortest decimals that reproduce those numbers. It makes decisions before rounding `p_adjusted` for output. At `--q 0.05`, the first of seven p-values can produce `0.0071428571428571435,0.05,false` when the other six p-values are 1.
 
@@ -157,15 +157,15 @@ Add `--details` to print the saved CSV after the summary. This also works withou
 Run from the cloned repository root with the included [monthly experiments CSV](../examples/monthly-experiments.csv). It has 96 tests in 12 experiments. Rates are percentages. Changes and marginal confidence limits are in percentage points. The input p-values are two-sided.
 
 ```sh
-node bin/fdr-cliff.js --apply examples/monthly-experiments.csv --format markdown --out monthly.md
+bin/fdr-cliff.js --apply examples/monthly-experiments.csv --format markdown --out month.md
 ```
 
 ```text
 7 discoveries in 12 experiments. 3 worsening guardrails.
-Open "monthly.md" for the Markdown report.
+Open "month.md" for the Markdown report.
 ```
 
-CO241 in `monthly.md` has 2 discoveries out of 8 tests.
+CO241 in `month.md` has 2 discoveries out of 8 tests.
 
 Change units are pp.
 
@@ -284,6 +284,8 @@ JS
 ## Why "cliff"
 
 BH controls the false discovery rate averaged over all screens, including the screens that find nothing. The lists someone actually reads are the non-empty ones, and their false share can be much higher than the target. This tool shows that number for a given design.
+
+The [main example](../README.md#command-line) uses Gaussian effects. If you only review screens with discoveries, 6.45% is the average false share of those lists over repeated screens. The plot below puts signal p-values in fixed intervals.
 
 The k-th BH cutoff is qk/m. Suppose three real signals have p-values that all fall between the same two neighbouring cutoffs, and call that position the band. With 24 tests at q = 0.05, moving the signals from band 4 to band 5 raises the average false share of the non-empty lists from 27.0% to 78.7%. The FDR is 4.375% in both cases.
 
