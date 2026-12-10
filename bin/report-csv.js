@@ -98,6 +98,10 @@ function writeReport(rows, { input, output, columns, group, q, ciLevel, includeP
   const mappingAdvice = "Rename the column or select a header with --report-columns.";
   const mapped = Object.fromEntries(Object.entries(fields).map(([field, name]) => [field, find(name, mappingAdvice)]));
   const keyIndices = keys.map(name => find(name, mappingAdvice));
+  const keyHeadings = keyIndices.map(index => header.cells[index].trim());
+  const keyPositions = keyIndices.map((_, position) => position);
+  const datePosition = keyHeadings.findIndex(name => /^readout[ _]date$/i.test(name));
+  const dateIndex = keyIndices[datePosition];
 
   const experiments = new Map();
   const users = new Intl.NumberFormat("en-US");
@@ -120,9 +124,12 @@ function writeReport(rows, { input, output, columns, group, q, ciLevel, includeP
     };
     const name = required(groupIndex);
     const key = name.normalize("NFC");
-    if (!experiments.has(key)) experiments.set(key, { name, total: 0, missing: 0, discoveries: 0, risks: [], other: [] });
+    if (!experiments.has(key)) {
+      experiments.set(key, { name, total: 0, missing: 0, discoveries: 0, dates: new Set(), risks: [], other: [] });
+    }
     const experiment = experiments.get(key);
     experiment.total++;
+    if (dateIndex !== undefined) experiment.dates.add(cells[dateIndex].trim());
     const rejected = cells[rejectedIndex].trim().toLowerCase();
     const p = cells[adjustedIndex].trim();
     const missing = !rejected && !p;
@@ -164,7 +171,7 @@ function writeReport(rows, { input, output, columns, group, q, ciLevel, includeP
       else guardrail = (effect.value > 0) === (direction === "higher") ? "Worsened" : "Improved";
     }
     const displayUnit = unit.toLowerCase() === "pp" ? "pp" : unit;
-    if (includePlanned && displayUnit) units.add(displayUnit);
+    if (displayUnit) units.add(displayUnit);
     const change = effect || low || high ? `${signed(effect)} [${signed(low)}, ${signed(high)}]` : "—";
     const adjustedValue = missing ? "—" : Number(adjusted.toPrecision(3));
     const keyValues = keyIndices.map(index => cells[index]);
@@ -202,22 +209,25 @@ function writeReport(rows, { input, output, columns, group, q, ciLevel, includeP
   ];
   const resultHeadings = [`Change (${ciLevel}% CI)`, "Adjusted p-value"];
   if (includePlanned) resultHeadings.push("BH result");
-  resultHeadings.push(...keyIndices.map(index => header.cells[index].trim()));
   const tableRow = cells => `| ${cells.map(markdown).join(" | ")} |`;
   const report = ["# Experiment results", "", `**${summary}**`, "",
     `BH target q = ${q} within each experiment. Group column: ${markdown(header.cells[groupIndex].trim())}.`,
-    `Changes are variant minus control. The source intervals are marginal ${ciLevel}% confidence intervals.`, ""];
+    "Changes are variant minus control. The source intervals are marginal."];
   const [sharedUnit] = units.size === 1 ? units : [];
-  if (includePlanned) {
-    report.push(`Source file ${markdown(basename(input))}. fdr-cliff ${version}.`);
-    if (sharedUnit) report.push(`Change units are ${markdown(sharedUnit)}.`);
-    report.push("Compare guardrail intervals with the limits in the experiment plan.", "");
-  }
-  for (const { name, total, missing, discoveries: count, risks, other } of experiments.values()) {
+  if (includePlanned) report.push("", `Source file ${markdown(basename(input))}. fdr-cliff ${version}.`);
+  if (sharedUnit) report.push(`Change units are ${markdown(sharedUnit)}.`);
+  if (includePlanned) report.push("Compare guardrail intervals with the limits in the experiment plan.");
+  report.push("");
+  for (const { name, total, missing, discoveries: count, dates, risks, other } of experiments.values()) {
     const missingNote = missing ? ` (${missing} without ${missing === 1 ? "a p-value" : "p-values"})` : "";
-    report.push(`## Experiment ${markdown(name)}`, "", `${counted(count, "discovery", "discoveries")} out of ${counted(total, "test")}${missingNote}.`, "");
+    report.push(`## Experiment ${markdown(name)}`, "");
+    const [date] = dates;
+    if (dates.size === 1 && date) report.push(`Readout date ${markdown(date)}.`, "");
+    report.push(`${counted(count, "discovery", "discoveries")} out of ${counted(total, "test")}${missingNote}.`, "");
     const displayed = [...risks, ...other];
     if (!displayed.length) continue;
+    const dateVaries = dates.size > 1 && displayed.some(row => row.keyValues[datePosition].trim());
+    const visibleKeys = keyPositions.filter(position => position !== datePosition || dateVaries);
     const fixedCounts = [];
     const varyingCounts = [];
     for (const column of countColumns) {
@@ -231,13 +241,14 @@ function writeReport(rows, { input, output, columns, group, q, ciLevel, includeP
     if (fixedCounts.length) report.push(fixedCounts.join(" "), "");
     const headings = ["Metric", "Role"];
     if (!includePlanned) headings.push("Guardrail status");
-    headings.push(...varyingCounts.map(column => column.heading), ...resultHeadings);
+    headings.push(...varyingCounts.map(column => column.heading), ...resultHeadings,
+      ...visibleKeys.map(position => keyHeadings[position]));
     report.push(tableRow(headings), tableRow(headings.map(() => "---")));
     for (const { labels, counts, change, unit, adjustedValue, decision, keyValues } of displayed) {
       const rowCounts = varyingCounts.map(column => users.format(counts[column.field]));
       const results = [unit && !sharedUnit ? `${change} ${unit}` : change, adjustedValue];
       if (includePlanned) results.push(decision);
-      report.push(tableRow([...labels, ...rowCounts, ...results, ...keyValues]));
+      report.push(tableRow([...labels, ...rowCounts, ...results, ...visibleKeys.map(position => keyValues[position])]));
     }
     report.push("");
   }

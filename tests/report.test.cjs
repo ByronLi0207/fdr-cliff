@@ -40,6 +40,7 @@ test('reports the same discoveries from raw or adjusted CSV, with worsening guar
   const report = read('direct.md');
   assert.equal(read('imported.md'), report);
   assert.match(report, /BH target q = 0\.05 within each experiment/);
+  assert.equal(report.match(/Change units are pp\./g)?.length, 1);
   assert.ok(report.includes([
     '## Experiment 007', '', '2 discoveries out of 3 tests.', '',
     'Control users per row: 1,250. Variant users per row: 1,270.', '',
@@ -56,10 +57,10 @@ test('reports the same discoveries from raw or adjusted CSV, with worsening guar
   // For 007, min(3 * .001, 3 * .002 / 2) = .003 for checkout, and 3 * .002 / 2 = .003 for payment errors.
   // For 008, the missing test counts toward m = 3. Both adjusted p-values are .015.
   assert.deepEqual(discoveries, [
-    String.raw`| Payment errors | guardrail | Worsened | +1.01 \[+0.40, +1.62\] pp | 0.003 |`,
-    String.raw`| Checkout | primary |  | +2.32 \[+1.06, +3.58\] pp | 0.003 |`,
-    String.raw`| Refunds | guardrail | Worsened | 1,020 | -1.2 \[-1.8, -0.6\] pp | 0.015 |`,
-    String.raw`| Timeouts | guardrail | Improved | 1,002 | -1.2 \[-1.8, -0.6\] pp | 0.015 |`,
+    String.raw`| Payment errors | guardrail | Worsened | +1.01 \[+0.40, +1.62\] | 0.003 |`,
+    String.raw`| Checkout | primary |  | +2.32 \[+1.06, +3.58\] | 0.003 |`,
+    String.raw`| Refunds | guardrail | Worsened | 1,020 | -1.2 \[-1.8, -0.6\] | 0.015 |`,
+    String.raw`| Timeouts | guardrail | Improved | 1,002 | -1.2 \[-1.8, -0.6\] | 0.015 |`,
   ]);
 });
 
@@ -77,13 +78,13 @@ test('maps export headers, preserves date and ID keys, and formats literal Markd
   assert.match(report, /BH target q = 0\.02 within each experiment/);
   assert.match(report, /Change \(90% CI\).*\| SKU \| Month End \|/);
   assert.match(report, /## Experiment 0007/);
-  assert.ok(report.includes(String.raw`| Spend \| &lt;tax&gt; | GUARDRAIL | Worsened | +1020.50 \[+20.25, +1900\] cents | 0.01 | 0002 | 11/30/2026 |`));
+  assert.ok(report.includes(String.raw`| Spend \| &lt;tax&gt; | GUARDRAIL | Worsened | +1020.50 \[+20.25, +1900\] | 0.01 | 0002 | 11/30/2026 |`));
   assert.match(report, /## Experiment 0008[\s\S]*\| 0004 \| 2026-11-30 \|/);
 });
 
 test('uses the stored decision near the BH cutoff and requires the source q', t => {
   const { write, read, run } = workspace(t);
-  write('adjusted.csv', `${header},p_adjusted,rejected\nA,Checkout,primary,,100,100,1,pp,0,2,.05,.05,false\n`);
+  write('adjusted.csv', `\uFEFF${header},p_adjusted,rejected\nA,Checkout,primary,,100,100,1,pp,0,2,.05,.05,false\n`);
   const missingQ = run('--report', 'adjusted.csv', '--out', 'report.md');
   assert.equal(missingQ.status, 2);
   assert.match(missingQ.stderr, /--q.*used to adjust/i);
@@ -111,16 +112,18 @@ test('includes all planned rows and only discovered exploratory rows without cha
   const report = read('direct.md');
   assert.match(report, /Source file input\.csv\. fdr-cliff \d+\.\d+\.\d+\./);
   assert.match(report, /BH target q = 0\.05 within each experiment/);
-  assert.match(report, /## Experiment 002\n\n0 discoveries out of 1 test/);
+  assert.match(report, /## Experiment 001\n\nReadout date 2026-11-30\./);
+  assert.match(report, /## Experiment 002\n\nReadout date 11\/30\/2026\.\n\n0 discoveries out of 1 test/);
+  assert.doesNotMatch(report, /\| Readout date \|/);
   assert.doesNotMatch(report, /Coupon|Control users|Variant users|Change units/);
   // Experiment 001 has five tests. At rank 3, 5 * .003 / 3 = .005, also the
   // minimum for ranks 1 and 2. At rank 4, 5 * .24 / 4 = .3, below rank 5's .8.
   assert.deepEqual(report.split('\n').filter(line => /^\| (Payment failure|Checkout|Latency) /.test(line)), [
-    String.raw`| Payment failure | guardrail | +1.3 \[+.4, +2.2\] pp | 0.005 | Discovery (worsened) | 00C | pay\_fail | 2026-11-30 |`,
-    String.raw`| Checkout | PRIMARY | +2 \[+1, +3\] pp | 0.005 | Discovery | 00B | checkout | 2026-11-30 |`,
-    String.raw`| Payment failure | Guardrail | +0.282 \[-0.203, +0.766\] pp | 0.3 | No discovery | 00B | pay\_fail | 2026-11-30 |`,
-    String.raw`| Latency | exploratory | +1250 \[+700, +1800\] ms | 0.005 | Discovery | 00B | latency | 2026-11-30 |`,
-    String.raw`| Checkout | primary | +0.2 \[-0.3, +0.7\] pp | 0.4 | No discovery | 00B | checkout | 11/30/2026 |`,
+    String.raw`| Payment failure | guardrail | +1.3 \[+.4, +2.2\] pp | 0.005 | Discovery (worsened) | 00C | pay\_fail |`,
+    String.raw`| Checkout | PRIMARY | +2 \[+1, +3\] pp | 0.005 | Discovery | 00B | checkout |`,
+    String.raw`| Payment failure | Guardrail | +0.282 \[-0.203, +0.766\] pp | 0.3 | No discovery | 00B | pay\_fail |`,
+    String.raw`| Latency | exploratory | +1250 \[+700, +1800\] ms | 0.005 | Discovery | 00B | latency |`,
+    String.raw`| Checkout | primary | +0.2 \[-0.3, +0.7\] pp | 0.4 | No discovery | 00B | checkout |`,
   ]);
 
   const adjustment = run('--apply', 'input.csv', '--group-column', 'experiment_id', '--out', 'adjusted.csv');
@@ -128,6 +131,24 @@ test('includes all planned rows and only discovered exploratory rows without cha
   const imported = run('--report', 'adjusted.csv', '--q', '0.05', ...options, '--out', 'imported.md');
   assert.equal(imported.status, 0, imported.stderr);
   assert.equal(read('imported.md'), report.replace('Source file input.csv.', 'Source file adjusted.csv.'));
+});
+
+test('keeps row dates when an experiment has different dates and omits blank dates', t => {
+  const { write, read, run } = workspace(t);
+  write('input.csv', `${header},readout_date,arm_key\n`
+    + 'A,Checkout,primary,,100,100,1,pp,0,2,.05,2026-11-29,01\n'
+    + 'A,Checkout,primary,,100,100,1,pp,0,2,.05,2026-11-30,02\n'
+    + 'B,Checkout,primary,,100,100,1,pp,0,2,.05,,01\n');
+  write('columns.json', '{"keys":["readout_date","arm_key"]}');
+  const result = run('--apply', 'input.csv', '--format', 'markdown', '--include-planned',
+    '--report-columns', 'columns.json', '--out', 'report.md');
+  assert.equal(result.status, 0, result.stderr);
+  const [first, second] = read('report.md').split('## Experiment B');
+  assert.ok(first.includes(String.raw`| BH result | readout\_date | arm\_key |`));
+  assert.match(first, /\| 2026-11-29 \| 01 \|/);
+  assert.match(first, /\| 2026-11-30 \| 02 \|/);
+  assert.ok(second.includes(String.raw`| BH result | arm\_key |`));
+  assert.doesNotMatch(second, /readout/i);
 });
 
 test('shows unavailable planned tests separately from stored non-discoveries', t => {

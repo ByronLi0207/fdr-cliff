@@ -2,8 +2,6 @@
   "metric": "metric_name",
   "role": "role",
   "direction": "direction",
-  "control": "n_control",
-  "variant": "n_variant",
   "effect": "delta_abs",
   "low": "ci95_low",
   "high": "ci95_high",

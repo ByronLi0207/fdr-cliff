@@ -154,7 +154,7 @@ Add `--details` to print the saved CSV after the summary. This also works withou
 
 ## Write an experiment report
 
-Run from the cloned repository root. The [synthetic checkout example](../examples/monthly-experiments.csv) has 96 tests in 12 experiments. Rates are percentages. Changes and marginal confidence limits are in percentage points. The input p-values are two-sided.
+Run from the cloned repository root with the included [monthly experiments CSV](../examples/monthly-experiments.csv). It has 96 tests in 12 experiments. Rates are percentages. Changes and marginal confidence limits are in percentage points. The input p-values are two-sided.
 
 ```sh
 node bin/fdr-cliff.js --apply examples/monthly-experiments.csv --format markdown --out monthly.md
@@ -167,17 +167,20 @@ Open "monthly.md" for the Markdown report.
 
 CO241 in `monthly.md` has 2 discoveries out of 8 tests.
 
+Change units are pp.
+
 Control users per row: 9,920. Variant users per row: 9,971.
 
 | Metric | Role | Guardrail status | Change (95% CI) | Adjusted p-value |
 | --- | --- | --- | --- | --- |
-| Payment error rate | guardrail | Worsened | +1.01 \[+0.40, +1.62\] pp | 0.00506 |
-| Checkout completion | primary |  | +2.32 \[+1.06, +3.58\] pp | 0.00244 |
+| Payment error rate | guardrail | Worsened | +1.01 \[+0.40, +1.62\] | 0.00506 |
+| Checkout completion | primary |  | +2.32 \[+1.06, +3.58\] | 0.00244 |
 
 Each experiment shows its test and discovery counts. Its table puts significant worsening guardrails first and keeps input order within each part of the table. Each change is variant minus control. The report copies the source intervals. Set `--ci-level` if those intervals use a level other than 95%. The adjusted p-values in the report use three significant digits.
 
 An arm's user count appears above the table when it is the same for every displayed row.
 When the counts differ, that arm keeps its own column.
+When all displayed changes use the same unit, the report lists it once above the experiments.
 
 To report from saved decisions, first use the CSV adjustment command below to create `monthly-bh.csv`. Give `--report` the target and family column from that adjustment.
 
@@ -188,7 +191,7 @@ node bin/fdr-cliff.js --report monthly-bh.csv --group-column experiment_id --q 0
 
 Both report commands default to `--group-column experiment_id`. Set `metric_role` to `guardrail` for a guardrail. Set `bad_direction` to `higher` or `lower` for the direction that is worse. Give the unit on each discovery row, such as `pp` for percentage points. Quote grouped numbers such as `"9,920"` and use a decimal point. Headers ignore case and surrounding spaces, and blank lines are skipped.
 
-Use `--report-columns columns.json` to map other headers. The default mapping is below. Keep only the entries you need to change. List extra ID or date headers under `keys` to copy their cell text into the table. Dates can use ISO or your export's date format.
+Use `--report-columns columns.json` to map other headers. The default mapping is below. Keep only the entries you need to change. List extra ID or date headers under `keys` to show their cell text. A `readout_date` or `Readout date` shared by all rows of an experiment appears under its heading. The table keeps row dates when they differ and omits an empty date column. Other keys stay in the table. Dates can use ISO or your export's date format.
 
 ```json
 {
@@ -202,9 +205,9 @@ For the full spreadsheet, use the [adjusted CSV command](#apply-bh-within-predef
 
 ### Review planned metrics and guardrails
 
-Add `--include-planned` to a Markdown report to show every `primary` and `guardrail` row. Roles ignore case and surrounding spaces. Other roles appear when BH finds a discovery. BH still uses all tests in each experiment's family.
+Run from the cloned repository root with the included [checkout CSV](../examples/checkout-review.csv) and [column mapping](../examples/checkout-review-columns.json). The export has eight tests from two variants of one experiment. The mapping keeps the original variant key, metric key, and readout date.
 
-Run this from the cloned repository root. The [synthetic checkout export](../examples/checkout-review.csv) has eight tests from two variants of one experiment. Its [column mapping](../examples/checkout-review-columns.json) keeps the original variant key, metric key, and readout date in the report.
+Add `--include-planned` to a Markdown report to show every `primary` and `guardrail` row. Roles ignore case and surrounding spaces. Other roles appear when BH finds a discovery. BH still uses all tests in each experiment's family.
 
 ```sh
 node bin/fdr-cliff.js --apply examples/checkout-review.csv --p-column p_two_sided --group-column experiment_key --report-columns examples/checkout-review-columns.json --format markdown --include-planned --out checkout-review.md
@@ -217,14 +220,16 @@ Open "checkout-review.md" for the Markdown report.
 
 Experiment `CO-NOV-01` shows payment guardrails for both variants.
 
-| Metric | Role | Change (95% CI) | Adjusted p-value | BH result | arm\_key | metric\_key | readout\_date |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Payment failure rate | guardrail | +1.302 \[+0.798, +1.805\] pp | 0.00000321 | Discovery (worsened) | C | payment\_fail | 2026-11-30 |
-| Payment failure rate | guardrail | +0.278 \[-0.194, +0.751\] pp | 0.334 | No discovery | B | payment\_fail | 2026-11-30 |
+Readout date 2026-11-30.
+
+| Metric | Role | Change (95% CI) | Adjusted p-value | BH result | arm\_key | metric\_key |
+| --- | --- | --- | --- | --- | --- | --- |
+| Payment failure rate | guardrail | +1.302 \[+0.798, +1.805\] pp | 0.00000321 | Discovery (worsened) | C | payment\_fail |
+| Payment failure rate | guardrail | +0.278 \[-0.194, +0.751\] pp | 0.334 | No discovery | B | payment\_fail |
 
 Compare each guardrail interval with the limit in the experiment plan. Variant B's payment interval reaches +0.751 percentage points, above the example limit of +0.30. This example uses two-sided tests of zero change. The team uses its planned limits to decide whether to ship.
 
-The table shows changes, intervals, and BH results. The source export holds the arm sizes and baseline means. Use `--keep-missing` with `--apply` to show an unavailable planned test as `No p-value`. Add `--include-planned` to `--report` to use stored BH decisions with the same table layout.
+The source export holds the arm sizes and baseline means. The planned report needs no `control` or `variant` mappings. Use `--keep-missing` with `--apply` to show an unavailable planned test as `No p-value`. Add `--include-planned` to `--report` to use stored BH decisions with the same table layout.
 
 ### Record a run
 
