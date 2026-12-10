@@ -41,6 +41,7 @@ Options:
   --details        print the adjusted CSV after the summary
   --format <format>  csv (default) or markdown with --apply
   --report <path>    report the stored decisions in an adjusted CSV
+  --include-planned  show every primary metric and guardrail in a Markdown report
   --report-columns <path>  read custom report header names from a JSON file
   --ci-level <percent>  source confidence level for report intervals (default 95)
   --record-run <sha>   print an archive line with the supplied full Git SHA
@@ -69,6 +70,7 @@ try {
       "keep-missing": { type: "boolean", default: false },
       details: { type: "boolean", default: false },
       format: { type: "string" }, report: { type: "string" },
+      "include-planned": { type: "boolean" },
       "report-columns": { type: "string" }, "ci-level": { type: "string" },
       "record-run": { type: "string" },
     },
@@ -87,6 +89,7 @@ if (values.help) {
 const groupColumn = values["group-column"];
 const importedReport = values.report !== undefined;
 const markdownReport = importedReport || values.format === "markdown";
+const includePlanned = values["include-planned"];
 const qOption = values.q ?? "0.05";
 const revision = values["record-run"];
 if (values.format !== undefined && (values.apply === undefined || !["csv", "markdown"].includes(values.format))) {
@@ -95,6 +98,7 @@ if (values.format !== undefined && (values.apply === undefined || !["csv", "mark
 if (!markdownReport && (values["report-columns"] !== undefined || values["ci-level"] !== undefined)) {
   fail("--report-columns and --ci-level require a Markdown report.", false);
 }
+if (includePlanned && !markdownReport) fail("--include-planned requires a Markdown report.", false);
 if (revision !== undefined && (!/^[0-9a-f]{40}$/i.test(revision) || (values.apply === undefined && !importedReport))) {
   fail("Use --record-run with --apply or --report and supply the full 40-character Git SHA from that run.", false);
 }
@@ -120,7 +124,7 @@ if (markdownReport) {
     const columns = readReportColumns(values["report-columns"]);
     const rows = importedReport ? readAdjustedCsv(input)
       : applyCsv(input, undefined, values["p-column"], qOption, group, values["keep-missing"]).rows;
-    const summary = writeReport(rows, { input, output: values.out, columns, group, q, ciLevel });
+    const summary = writeReport(rows, { input, output: values.out, columns, group, q, ciLevel, includePlanned });
     console.log(summary);
     console.log(`Open ${JSON.stringify(values.out)} for the Markdown report.`);
     printRunRecord(input, group, q);

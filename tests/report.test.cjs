@@ -93,6 +93,74 @@ test('uses the stored decision near the BH cutoff and requires the source q', t 
   assert.doesNotMatch(read('report.md'), /\| Checkout \|/);
 });
 
+test('includes all planned rows and only discovered exploratory rows without changing the BH family', t => {
+  const { write, read, run } = workspace(t);
+  const compactHeader = ' Experiment_ID , Metric , Metric_Role , Bad_Direction , Delta_PP , Unit , CI_Low_PP , CI_High_PP , P_Value , Arm , Metric key , Readout date ';
+  write('input.csv', `\uFEFF${compactHeader}\r\n`
+    + '001,Checkout,PRIMARY,,2,pp,1,3,.001,00B,checkout,2026-11-30\r\n'
+    + '\r\n001,Payment failure,Guardrail,higher,0.282,pp,-0.203,0.766,.24,00B,pay_fail,2026-11-30\r\n'
+    + '001,Latency,exploratory,,"1,250",ms,700,1800,.002,00B,latency,2026-11-30\r\n'
+    + '001,Coupon,secondary,,0,pp,-1,1,.8,00B,coupon,2026-11-30\r\n'
+    + '001,Payment failure,guardrail,higher,1.3,pp,.4,2.2,.003,00C,pay_fail,2026-11-30\r\n'
+    + '002,Checkout,primary,,0.2,pp,-0.3,0.7,.4,00B,checkout,11/30/2026\r\n');
+  write('columns.json', '{"keys":["arm","metric key","readout date"]}');
+  const options = ['--include-planned', '--report-columns', 'columns.json'];
+  const direct = run('--apply', 'input.csv', '--format', 'markdown', ...options, '--out', 'direct.md');
+  assert.equal(direct.status, 0, direct.stderr);
+  assert.equal(direct.stdout, '3 discoveries in 2 experiments. 1 worsening guardrail. 4 planned results shown.\nOpen "direct.md" for the Markdown report.\n');
+  const report = read('direct.md');
+  assert.match(report, /Source file input\.csv\. fdr-cliff \d+\.\d+\.\d+\./);
+  assert.match(report, /BH target q = 0\.05 within each experiment/);
+  assert.match(report, /## Experiment 002\n\n0 discoveries out of 1 test/);
+  assert.doesNotMatch(report, /Coupon|Control users|Variant users|Change units/);
+  // Experiment 001 has five tests. At rank 3, 5 * .003 / 3 = .005, also the
+  // minimum for ranks 1 and 2. At rank 4, 5 * .24 / 4 = .3, below rank 5's .8.
+  assert.deepEqual(report.split('\n').filter(line => /^\| (Payment failure|Checkout|Latency) /.test(line)), [
+    String.raw`| Payment failure | guardrail | +1.3 \[+.4, +2.2\] pp | 0.005 | Discovery (worsened) | 00C | pay\_fail | 2026-11-30 |`,
+    String.raw`| Checkout | PRIMARY | +2 \[+1, +3\] pp | 0.005 | Discovery | 00B | checkout | 2026-11-30 |`,
+    String.raw`| Payment failure | Guardrail | +0.282 \[-0.203, +0.766\] pp | 0.3 | No discovery | 00B | pay\_fail | 2026-11-30 |`,
+    String.raw`| Latency | exploratory | +1250 \[+700, +1800\] ms | 0.005 | Discovery | 00B | latency | 2026-11-30 |`,
+    String.raw`| Checkout | primary | +0.2 \[-0.3, +0.7\] pp | 0.4 | No discovery | 00B | checkout | 11/30/2026 |`,
+  ]);
+
+  const adjustment = run('--apply', 'input.csv', '--group-column', 'experiment_id', '--out', 'adjusted.csv');
+  assert.equal(adjustment.status, 0, adjustment.stderr);
+  const imported = run('--report', 'adjusted.csv', '--q', '0.05', ...options, '--out', 'imported.md');
+  assert.equal(imported.status, 0, imported.stderr);
+  assert.equal(read('imported.md'), report.replace('Source file input.csv.', 'Source file adjusted.csv.'));
+});
+
+test('shows unavailable planned tests separately from stored non-discoveries', t => {
+  const { write, read, run } = workspace(t);
+  write('adjusted.csv', `${header},p_adjusted,rejected\n`
+    + 'A,Checkout,primary,,100,100,1,pp,0,2,.05,.05,false\n'
+    + 'A,Refunds,Guardrail,higher,100,100,,pp,,,,,\n'
+    + 'A,Timeouts,guardrail,higher,100,100,0.2,pp,-0.1,0.5,,,\n'
+    + 'A,Coupon,exploratory,,,,,,,,,,\n');
+  const imported = run('--report', 'adjusted.csv', '--q', '.05', '--include-planned', '--out', 'imported.md');
+  assert.equal(imported.status, 0, imported.stderr);
+  const report = read('imported.md');
+  assert.match(report, /0 discoveries out of 4 tests \(3 without p-values\)/);
+  assert.equal(report.match(/Change units are pp\./g)?.length, 1);
+  assert.doesNotMatch(report, /Coupon/);
+  assert.ok(report.includes(String.raw`| Checkout | primary | +1 \[0, +2\] | 0.05 | No discovery |`));
+  assert.ok(report.includes('| Refunds | Guardrail | — | — | No p-value |'));
+  assert.ok(report.includes(String.raw`| Timeouts | guardrail | +0.2 \[-0.1, +0.5\] | — | No p-value |`));
+});
+
+test('requires Markdown and reports invalid planned fields with their source location', t => {
+  const { write, exists, run } = workspace(t);
+  write('input.csv', `${header}\n\nA,Checkout,primary,,100,100,1,pp,2,0,.8\n`);
+  const csv = run('--apply', 'input.csv', '--include-planned', '--out', 'adjusted.csv');
+  assert.equal(csv.status, 2, csv.stderr);
+  assert.match(csv.stderr, /--include-planned requires a Markdown report/);
+  assert.equal(exists('adjusted.csv'), false);
+  const md = run('--apply', 'input.csv', '--format', 'markdown', '--include-planned', '--out', 'review.md');
+  assert.equal(md.status, 2, md.stderr);
+  assert.match(md.stderr, /"input\.csv": line 3, column 10.*ci_high_pp.*upper.*lower/);
+  assert.equal(exists('review.md'), false);
+});
+
 test('reports the input row, column, and fix for bad report data', async t => {
   const cases = [
     ['invalid grouping of thousands', 'higher,"12,50",1100,1,pp,0,2,.001', /column 5.*control_users.*whole number/i],

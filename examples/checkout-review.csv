@@ -1,0 +1,9 @@
+experiment_key,arm_key,metric_key,readout_date,metric_name,role,direction,n_control,n_variant,control_mean,variant_mean,delta_abs,unit,ci95_low,ci95_high,p_two_sided
+CO-NOV-01,B,checkout_complete,2026-11-30,Checkout completion rate,primary,lower,"11,760","11,740",70.1020,72.6065,2.504,pp,1.349,3.660,2.1606288961758e-05
+CO-NOV-01,B,payment_fail,2026-11-30,Payment failure rate,guardrail,higher,"11,760","11,740",3.4014,3.6797,0.278,pp,-0.194,0.751,0.24826765321081
+CO-NOV-01,B,payment_latency,2026-11-30,Mean payment latency,guardrail,higher,"11,760","11,740",362.6000,370.7000,8.100,ms,-5.708,21.908,0.25025599542726
+CO-NOV-01,B,revenue_user,2026-11-30,Net revenue per user,exploratory,lower,"11,760","11,740",11.1400,11.2500,0.110,CAD/user,-0.606,0.826,0.76332360903836
+CO-NOV-01,C,checkout_complete,2026-11-30,Checkout completion rate,primary,lower,"11,760","11,779",70.1020,72.2133,2.111,pp,0.954,3.268,0.00034902499246627
+CO-NOV-01,C,payment_fail,2026-11-30,Payment failure rate,guardrail,higher,"11,760","11,779",3.4014,4.7033,1.302,pp,0.798,1.805,4.0182664802811e-07
+CO-NOV-01,C,payment_latency,2026-11-30,Mean payment latency,guardrail,higher,"11,760","11,779",362.6000,377.2000,14.600,ms,0.803,28.397,0.038073008274826
+CO-NOV-01,C,revenue_user,2026-11-30,Net revenue per user,exploratory,lower,"11,760","11,779",11.1400,10.9400,-0.200,CAD/user,-0.915,0.515,0.58373065346868

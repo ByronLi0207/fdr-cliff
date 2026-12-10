@@ -52,6 +52,7 @@ Run the `node` commands from the [cloned repository root](docs/usage.md#open-the
 | Use a different p-value header and target | `npx github:ByronLi0207/fdr-cliff --apply custom.csv --out adjusted-custom.csv --p-column p --q 0.02` | [Choose a p-value column](docs/usage.md#choose-a-p-value-column) |
 | Adjust each predefined family on its own | `node bin/fdr-cliff.js --apply examples/experiment-families.csv --out adjusted-families.csv --group-column family` | [Apply BH within predefined families](docs/usage.md#apply-bh-within-predefined-families) |
 | Write an experiment report with worsening guardrails first | `node bin/fdr-cliff.js --apply examples/monthly-experiments.csv --format markdown --out monthly.md` | [Write an experiment report](docs/usage.md#write-an-experiment-report) |
+| Review all planned experiment metrics and guardrails | `node bin/fdr-cliff.js --apply examples/checkout-review.csv --p-column p_two_sided --group-column experiment_key --report-columns examples/checkout-review-columns.json --format markdown --include-planned --out checkout-review.md` | [Review planned metrics and guardrails](docs/usage.md#review-planned-metrics-and-guardrails) |
 
 [Open the interactive example](docs/usage.md#open-the-interactive-example) ·
 [Use the tool from JavaScript](docs/usage.md#use-the-tool-from-javascript) ·

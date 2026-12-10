@@ -200,6 +200,32 @@ Use `--report-columns columns.json` to map other headers. The default mapping is
 
 For the full spreadsheet, use the [adjusted CSV command](#apply-bh-within-predefined-families). It keeps the original cell text and order.
 
+### Review planned metrics and guardrails
+
+Add `--include-planned` to a Markdown report to show every `primary` and `guardrail` row. Roles ignore case and surrounding spaces. Other roles appear when BH finds a discovery. BH still uses all tests in each experiment's family.
+
+Run this from the cloned repository root. The [synthetic checkout export](../examples/checkout-review.csv) has eight tests from two variants of one experiment. Its [column mapping](../examples/checkout-review-columns.json) keeps the original variant key, metric key, and readout date in the report.
+
+```sh
+node bin/fdr-cliff.js --apply examples/checkout-review.csv --p-column p_two_sided --group-column experiment_key --report-columns examples/checkout-review-columns.json --format markdown --include-planned --out checkout-review.md
+```
+
+```text
+3 discoveries in 1 experiment. 1 worsening guardrail. 6 planned results shown.
+Open "checkout-review.md" for the Markdown report.
+```
+
+Experiment `CO-NOV-01` shows payment guardrails for both variants.
+
+| Metric | Role | Change (95% CI) | Adjusted p-value | BH result | arm\_key | metric\_key | readout\_date |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Payment failure rate | guardrail | +1.302 \[+0.798, +1.805\] pp | 0.00000321 | Discovery (worsened) | C | payment\_fail | 2026-11-30 |
+| Payment failure rate | guardrail | +0.278 \[-0.194, +0.751\] pp | 0.334 | No discovery | B | payment\_fail | 2026-11-30 |
+
+Compare each guardrail interval with the limit in the experiment plan. Variant B's payment interval reaches +0.751 percentage points, above the example limit of +0.30. This example uses two-sided tests of zero change. The team uses its planned limits to decide whether to ship.
+
+The table shows changes, intervals, and BH results. The source export holds the arm sizes and baseline means. Use `--keep-missing` with `--apply` to show an unavailable planned test as `No p-value`. Add `--include-planned` to `--report` to use stored BH decisions with the same table layout.
+
 ### Record a run
 
 From the cloned repository root, rerun the grouped sample with a saved Git SHA.
