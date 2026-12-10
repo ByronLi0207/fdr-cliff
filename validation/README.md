@@ -6,7 +6,7 @@ Run from the repository root.
 make all
 ```
 
-The command checks the executable versions in `.tool-versions`. It runs the unit tests, recalculates the reference probabilities, checks the production browser kernel, regenerates the seeded screens, and writes the evidence below. Use `make test` for the tests alone or `make reproduce` for the evidence and figures. The unit tests cover a closed-form null case, a report determined by a later rank, and complete labeled enumerations with moving-band and unequal alternatives.
+The command runs the unit tests, recalculates the reference probabilities, checks the production browser kernel, regenerates the seeded screens, and writes the evidence below. Use `make test` for the tests alone or `make reproduce` for the evidence and figures. The unit tests cover a closed-form null case, a report determined by a later rank, and complete labeled enumerations with moving-band and unequal alternatives.
 
 - [Readable results](results.md) shows report composition, spread sensitivity, fixed-effect results, and numerical agreement.
 - [Sensitivity figure](sensitivity.svg) plots the computed scenarios. Points mark calculated settings, and lines connect adjacent points.

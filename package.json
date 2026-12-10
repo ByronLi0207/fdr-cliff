@@ -1,0 +1,20 @@
+{
+  "name": "fdr-cliff",
+  "version": "0.1.0",
+  "description": "Exact distribution of total and false discoveries in a Benjamini-Hochberg screen",
+  "license": "MIT",
+  "main": "docs/core.js",
+  "bin": {
+    "fdr-cliff": "bin/fdr-cliff.js"
+  },
+  "files": [
+    "bin",
+    "docs/core.js"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.cjs"
+  }
+}

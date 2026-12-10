@@ -167,7 +167,7 @@
     <p>The screen assumes independent tests, calibrated uniform null p-values and known truth labels. The clustered and split-band models deliberately position the signals relative to the rejection cutoffs. The fixed-effects benchmark uses synthetic Gaussian shifts. Test statistics with shared traffic or outcomes can be dependent, and their discovery probabilities require a model for that dependence. The review frequencies describe repeated screens at fixed design inputs.</p>
 
     <h2 id="reproduce">Reproduce</h2>
-    <p>From the project directory, open the explorer and regenerate the exact comparisons, simulation results and figures. The runtime versions are listed in <code>.tool-versions</code>. The figure build uses pinned Matplotlib dependencies through <code>uv</code>.</p>
+    <p>From the project directory, open the explorer and regenerate the exact comparisons, simulation results and figures. The checks need Node.js 20 or newer and Python 3.9 or newer. The figure build uses pinned Matplotlib dependencies through <code>uv</code>.</p>
     <pre><code>open docs/index.html
 make all</code></pre>
     <p>The model derivations are in <code>paper/method.md</code>, and the complete comparison and simulation tables are in <code>validation/</code>. The explorer and its calculation source run offline.</p>
