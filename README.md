@@ -1,8 +1,11 @@
 # fdr-cliff
 
-If you plan experiments with several metrics, use this tool to see how often Benjamini-Hochberg (BH) will find something and how many of those discoveries could be false. You give the number of independent tests and the sizes of the real effects. The tool computes the probabilities directly. It can also apply BH to a CSV of observed p-values.
+If you plan experiments with several metrics, use this tool to see how often
+Benjamini-Hochberg (BH) will find something and how many of those discoveries
+could be false. You give the number of independent tests and the sizes of the
+real effects.
 
-BH controls the false discovery rate averaged over all screens, including the screens that find nothing. The lists someone actually reads are the non-empty ones, and their false share can be much higher than the target. This tool shows that number for a given design.
+![Average false share of non-empty discovery lists by signal band. It steps from 27.0% in band 4 to 78.7% in band 5, while the FDR stays at 4.375%.](docs/figures/first-view.png)
 
 ## Command line
 
@@ -30,116 +33,56 @@ Among screens with discoveries
 Use --table for probabilities by discovery count.
 ```
 
-The tests are one-sided z-tests. Divide each assumed true effect by its standard error. For an effect of 0.04 and a standard error of 0.02, use `--effects 2` (0.04 / 0.02). Any unlisted tests are true nulls.
+In this design, BH finds something in 67.83% of screens. The average false
+share is 4.38% across all screens, counting empty lists as zero. It is 6.45%
+among screens with discoveries.
 
-| Option | Meaning | Default |
+## More commands
+
+The tool can also apply BH to a CSV of observed p-values.
+The [usage guide](docs/usage.md) has the setup and output for each example.
+
+| Task | Command | Guide |
 | --- | --- | --- |
-| `--tests` | total number of tests, up to 256 | required |
-| `--effects` | comma-separated effects in standard errors, or `0` for all nulls | required |
-| `--q` | BH target level in (0, 1] | 0.05 |
-| `--table` | print probabilities by discovery count to six decimal places, omitting values below 0.0000005 | |
+| Try a negative effect at a different target | `npx github:ByronLi0207/fdr-cliff --tests 24 --effects=-1,2 --q 0.1` | [Change the target or effects](docs/usage.md#change-the-target-or-effects) |
+| See the chances of different discovery counts with no real effects | `npx github:ByronLi0207/fdr-cliff --tests 3 --effects 0 --table` | [Show probabilities by discovery count](docs/usage.md#show-probabilities-by-discovery-count) |
+| Download the sample CSV | `curl -fsSL -o results.csv https://raw.githubusercontent.com/ByronLi0207/fdr-cliff/main/examples/experiment-results.csv` | [Apply BH to a CSV](docs/usage.md#apply-bh-to-a-csv) |
+| Adjust p-values in a CSV | `npx github:ByronLi0207/fdr-cliff --apply results.csv --out adjusted.csv` | [Apply BH to a CSV](docs/usage.md#apply-bh-to-a-csv) |
+| Read the adjusted CSV in the terminal | `cat adjusted.csv` | [Apply BH to a CSV](docs/usage.md#apply-bh-to-a-csv) |
+| Use a different p-value header and target | `npx github:ByronLi0207/fdr-cliff --apply custom.csv --out adjusted-custom.csv --p-column p --q 0.02` | [Choose a p-value column](docs/usage.md#choose-a-p-value-column) |
+| Adjust each predefined family on its own | `npx github:ByronLi0207/fdr-cliff --apply examples/experiment-families.csv --out adjusted-families.csv --group-column family` | [Apply BH within predefined families](docs/usage.md#apply-bh-within-predefined-families) |
+| Print the adjusted rows after the family summary | `npx github:ByronLi0207/fdr-cliff --apply examples/experiment-families.csv --out detailed-families.csv --group-column family --details` | [Print the adjusted rows](docs/usage.md#print-the-adjusted-rows) |
+| Get a local copy for the browser example, JavaScript, and tests | `git clone https://github.com/ByronLi0207/fdr-cliff.git`<br>`cd fdr-cliff` | [Open the interactive example](docs/usage.md#open-the-interactive-example) |
+| Calculate the probabilities from JavaScript | `node -` | [Use the tool from JavaScript](docs/usage.md#use-the-tool-from-javascript) |
+| Run the tests | `make test` | [Run the tests](docs/usage.md#run-the-tests) |
 
-Zero effects count as nulls. If the first effect is negative, use `--effects=-1,2`.
+[Why the name includes “cliff”](docs/usage.md#why-cliff)
 
-### Apply BH to a CSV
+## Input format
 
-Download the sample CSV and adjust its p-values.
-
-```sh
-curl -fsSL -o results.csv https://raw.githubusercontent.com/ByronLi0207/fdr-cliff/main/examples/experiment-results.csv
-npx github:ByronLi0207/fdr-cliff --apply results.csv --out adjusted.csv
-cat adjusted.csv
-```
-
-```text
-BH at q = 0.05 rejected 3 of 6 tests.
-Open "adjusted.csv" for adjusted p-values and decisions.
-id,metric,sessions,p_value,p_adjusted,rejected
-E101,Search click-through,"12,480",0.02,0.04,true
-E102,Checkout completion,"10,284",0.4,0.48,false
-E103,Signup completion,"14,960",2e-3,0.012,true
-E104,Help link usage,"11,720",0.54,0.54,false
-E105,Item added to cart,"16,510",0.008,0.024,true
-E106,Settings completion,"9,840",0.12,0.18,false
-```
-
-By default, the CSV is one testing family. The output keeps the input columns and row order and adds `p_adjusted` and `rejected`. Use a new path for `--out` on each run.
-
-Use `rejected` near the cutoff. The tool reads p-values and `q` as JavaScript numbers, then uses the shortest decimals that reproduce those numbers. It makes decisions before rounding `p_adjusted` for output. At `--q 0.05`, the first of seven p-values can produce `0.0071428571428571435,0.05,false` when the other six p-values are 1.
-
-Use `--q` to set a target in [0, 1] and `--p-column` to select a header other than `p_value`. Header matching ignores case and surrounding spaces. UTF-8 CSV may have a BOM, CRLF line endings, and blank lines. Quote values with commas, such as `"12,480"` in a session-count column. Every data row needs a p-value in [0, 1] in decimal or scientific notation.
-
-### Apply BH within predefined families
-
-Run this from the cloned repository root. The example uses synthetic experiment data.
-
-```sh
-npx github:ByronLi0207/fdr-cliff --apply examples/experiment-families.csv --out adjusted-families.csv --group-column family
-```
-
-```text
-BH at q = 0.05 rejected 2 of 4 tests across 2 families.
-  "search": rejected 2 of 2 tests.
-  "checkout": rejected 0 of 2 tests.
-Open "adjusted-families.csv" for adjusted p-values and decisions.
-```
-
-Define families before seeing the results. Choosing families afterward can invalidate FDR control. The target `q` applies within each family under the usual BH assumptions.
-
-Every row needs a family label. Labels are case-sensitive, with surrounding spaces ignored for grouping. `--details` also prints the adjusted CSV after the summary.
-
-## In the browser
-
-Get a local copy for the interactive example, JavaScript examples, and tests.
-
-```sh
-git clone https://github.com/ByronLi0207/fdr-cliff.git
-cd fdr-cliff
-```
-
-Open the interactive example in a browser. It uses 24 tests, and the Gaussian view uses fixed effects of 1, 2, and 3. The sliders work without a server. [docs/index.html](docs/index.html)
-
-## From JavaScript
-
-Paste this into Node.js from the repository root.
-
-```js
-const { bhLaw, gaussianCdf, bhOutcome } = require("./docs/core.js");
-
-const m = 24, q = 0.05;
-const law = bhLaw({ m, q, alternatives: [{ count: 3, cdf: gaussianCdf(m, q, 2) }] });
-console.log(law.summary.reportProbability.toFixed(4)); // 0.5148
-
-// Apply BH to observed p-values
-console.log(bhOutcome([0.8, 0.029, 0.005, 0.9, 0.021], 0.05).rejectedIndices); // [1, 2, 4]
-```
-
-`law.joint` lists the occupied (discoveries, false discoveries) pairs and their masses. Custom p-value distributions and the numerical details are described in [docs/api.md](docs/api.md).
-
-## Why "cliff"
-
-The k-th BH cutoff is qk/m. Suppose three real signals have p-values that all fall between the same two neighbouring cutoffs, and call that position the band. With 24 tests at q = 0.05, moving the signals from band 4 to band 5 raises the average false share of the non-empty lists from 27.0% to 78.7%. The FDR is 4.375% in both cases.
-
-![Average false share of non-empty discovery lists by signal band. It steps from 27.0% in band 4 to 78.7% in band 5, while the FDR stays at 4.375%.](docs/figures/first-view.png)
-
-In band 4, one small null p-value is enough to pull all three signals into the list. In band 5 it takes two, so most lists that appear are opened by a null on its own. More cases are in [paper/summary.md](paper/summary.md), and the derivation is in [paper/method.md](paper/method.md).
+- Use `--tests` for the total and `--effects` for a comma-separated list in
+  standard errors. Use `--effects 2` for an effect of two standard errors.
+- Unlisted tests and zero effects are nulls. Use `--effects 0` for all nulls.
+- Use UTF-8 CSV with a `p_value` header by default and p-values in [0, 1].
+- Set `--out` to a new path. Grouped input needs a family label on every row.
 
 ## Limits
 
 - The exact distribution assumes independent p-values with uniform nulls.
-- Design calculations allow up to 256 tests. Many distinct effects can hit the calculation limit sooner. The limit is 262,144 combinations of counts. Multiply (group size + 1) across the distinct effects and the null group to check a design.
+- Design calculations allow up to 256 tests and 262,144 combinations of counts.
+  [Check the count limit](docs/usage.md#change-the-target-or-effects)
 - For the exact distribution, the command line covers one-sided z-tests. Use the JavaScript API for other alternatives.
 - CSV adjustment can handle families larger than 256 tests.
+- Define families before seeing the results. The BH target applies within each
+  family under the usual BH assumptions.
 
 ## Tests
 
-Run from the repository root with Node.js, Python 3, and Make.
+Run `make test` from the repository root with Node.js, Python 3, and Make.
+[Report](validation/results.md) · [Reproduction instructions](validation/README.md)
 
-```sh
-make test
-```
-
-This runs the Node tests and the Python reference checks, which recompute the probabilities in rational arithmetic. The report includes independent comparisons and simulations. The reproduction instructions also cover an optional OrdStat comparison. [Report](validation/results.md) · [Reproduction instructions](validation/README.md)
+[Sample CSV](examples/experiment-results.csv) ·
+[Synthetic experiment data](examples/experiment-families.csv)
 
 MIT license.
 
