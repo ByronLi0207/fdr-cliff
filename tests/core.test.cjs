@@ -427,7 +427,7 @@ test("invalid model geometry and nonmonotone CDFs are rejected", () => {
   assert.throws(() => bhLaw({ m: 257, q: 0.1, alternatives: [] }), /256/);
   assert.throws(() => bhLaw({ m: 24, q: 0.1, alternatives:
     Array.from({ length: 18 }, () => ({ count: 1, cdf: bandCdf(24, 4) })),
-  }), /262144-state/);
+  }), /Too many combinations of counts below a BH cutoff/);
   assert.throws(() => bhLaw({ m: 2, q: 0, alternatives: [] }), RangeError);
   assert.throws(() => bhLaw({ m: 2, q: 0.1, alternatives: [
     { count: 3, cdf: [0, 0.2, 1] },

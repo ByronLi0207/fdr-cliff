@@ -31,7 +31,7 @@ class Element {
   addEventListener(type, handler) { this.listeners[type] = handler; }
 }
 
-function render({signals, band, mode = 'moving', target = 1, canvasWidth = 0, validation}) {
+function render({signals, band, mode = 'moving', target = 1, canvasWidth = 0}) {
   const elements = new Map();
   const add = id => {
     if (!elements.has(id)) elements.set(id, new Element());
@@ -56,34 +56,11 @@ function render({signals, band, mode = 'moving', target = 1, canvasWidth = 0, va
   });
   runInNewContext(app, {
     FalseDiscoveryCliff: core,
-    FalseDiscoveryValidation: validation,
     document: {getElementById: add, createElement: () => new Element()},
     window: {addEventListener() {}},
   });
   return elements;
 }
-
-test('the offline article renders its numeric validation and band comparison from supplied data', () => {
-  const validation = {
-    summary: {
-      jointCells: 3001, caseCount: 80, maxAbsoluteDifference: 4e-15,
-      simulationCases: 9, simulationRepetitions: 150000, maxStandardizedDifference: 2.55,
-      bandGapPoints: 51.68, unitSdGapPoints: 0.37, unitSdTarget: 0.05, unitSdBands: [4, 5],
-      batchOverload: 0.42, batchSlots: 600, batchTarget: 0.05, batchWithinCorrelation: 0.5, batchScreens: 1000,
-    },
-    rows: [{label: 'Probe pFDR', reference: 0.42, browser: 0.43, absoluteDifference: 0.01}],
-  };
-  assert.match(html, /<script src="validation-data\.js" defer><\/script>\s*<script src="app\.js" defer>/);
-  const page = render({signals: 3, band: 4, target: 5, validation});
-  assert.match(page.get('intro-unit-sd').textContent, /band 4 to 5.*51\.68.*0\.37.*unit-SD/i);
-  assert.match(page.get('validation-coverage').textContent, /3,001.*80/);
-  assert.match(page.get('validation-simulation').textContent, /9.*150,000.*2\.55/);
-  assert.match(page.get('validation-batch').textContent, /42%.*600.*5%.*0\.50.*1,000/);
-  const row = page.get('validation-body').firstChild;
-  assert.equal(row.firstChild.textContent, 'Probe pFDR');
-  assert.deepEqual(row.children.slice(1).map(cell => cell.dataset.value), [0.42, 0.43, 0.01]);
-  assert.equal(page.get('validation-table').hidden, false);
-});
 
 test('a pFDR just below one displays as strictly below 100 percent', () => {
   const page = render({signals: 1, band: 9});

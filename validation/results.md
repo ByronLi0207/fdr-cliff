@@ -206,4 +206,6 @@ The band-12 true-discovery simulation observed 0 hits in 100,000 draws. The exac
 A true discovery requires at least 9 null p-values below the target. The binomial mass of this conditioning event is 3.308814e-07. We drew 1,000,000 restricted screens and observed 2,602 true-discovery hits.
 Multiplying the conditional hit rate by the conditioning mass gives 8.609534e-10, with MCSE 1.686e-11. The rational reference is 8.63866e-10, a difference of 0.173 MCSE.
 
-[Sensitivity figure](sensitivity.svg) · [Numerical comparisons](comparison.csv) · [Monte Carlo estimates and errors](simulation.csv) · [Machine-readable results](key-results.json)
+[Sensitivity figure](sensitivity.svg) · [Machine-readable results](key-results.json)
+
+Run `python3 -B validation/run.py` to generate `validation/comparison.csv` and `validation/simulation.csv` locally.

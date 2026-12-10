@@ -1,6 +1,6 @@
 # fdr-cliff
 
-Computes the exact distribution of the number of discoveries, and of false discoveries, when the Benjamini-Hochberg (BH) procedure is applied to independent tests. You give the number of tests and the size of the real effects. It returns the chance of any discovery, the expected numbers of true and false discoveries, and how often a list of discoveries is entirely false. Nothing is simulated.
+If you plan experiments with several metrics, use this tool to see how often Benjamini-Hochberg (BH) will find something and how many of those discoveries could be false. You give the number of independent tests and the sizes of the real effects. The tool computes the probabilities directly. It can also apply BH to a CSV of observed p-values.
 
 BH controls the false discovery rate averaged over all screens, including the screens that find nothing. The lists someone actually reads are the non-empty ones, and their false share can be much higher than the target. This tool shows that number for a given design.
 
@@ -13,23 +13,29 @@ npx github:ByronLi0207/fdr-cliff --tests 24 --effects 1,2,3
 ```
 
 ```text
-24 tests, BH at q = 0.05, 3 with a true effect (z = 1, 2, 3)
+At least one discovery in 67.83% of screens.
+24 tests, 3 with a true effect (z = 1, 2, 3). BH target q = 0.05.
 
-At least one discovery                           67.83%
-At least one true discovery                      66.78%
-Discoveries made, all of them false               1.06%
-Expected true discoveries                         0.888
-Expected false discoveries                        0.095
-FDR (a screen with no discoveries counts as 0)    4.38%
-Average false share when there are discoveries    6.45%
+Across all screens
+  At least one true discovery                            66.78%
+  At least one discovery, all of them false               1.06%
+  Expected true discoveries                               0.888
+  Expected false discoveries                              0.095
+  Average false share (FDR, empty lists count as zero)    4.38%
+
+Among screens with discoveries
+  All discoveries false                                   1.56%
+  Average false share                                     6.45%
+
+Use --table for probabilities by discovery count.
 ```
 
-The tests are one-sided z-tests. Each number in `--effects` is the true effect of one test in standard errors; the remaining tests are true nulls.
+The tests are one-sided z-tests. Divide each assumed true effect by its standard error. For an effect of 0.04 and a standard error of 0.02, use `--effects 2` (0.04 / 0.02). Any unlisted tests are true nulls.
 
 | Option | Meaning | Default |
 | --- | --- | --- |
 | `--tests` | total number of tests, up to 256 | required |
-| `--effects` | comma-separated effect sizes, or `0` for all nulls | required |
+| `--effects` | comma-separated effects in standard errors, or `0` for all nulls | required |
 | `--q` | BH target level in (0, 1] | 0.05 |
 | `--table` | print probabilities by discovery count to six decimal places, omitting values below 0.0000005 | |
 
@@ -46,7 +52,8 @@ cat adjusted.csv
 ```
 
 ```text
-BH at q = 0.05: rejected 3 of 6 tests.
+BH at q = 0.05 rejected 3 of 6 tests.
+Open "adjusted.csv" for adjusted p-values and decisions.
 id,metric,sessions,p_value,p_adjusted,rejected
 E101,Search click-through,"12,480",0.02,0.04,true
 E102,Checkout completion,"10,284",0.4,0.48,false
@@ -56,20 +63,22 @@ E105,Item added to cart,"16,510",0.008,0.024,true
 E106,Settings completion,"9,840",0.12,0.18,false
 ```
 
-All data rows belong to one testing family. The output keeps the input columns and row order and adds `p_adjusted` and `rejected`. Use a new path for `--out` on each run. CSV p-values and the target are read as JavaScript numbers. Decisions use their shortest round-trip decimals and compare before the adjusted values are rounded for output.
+Each CSV is one testing family. Use a separate file for each predefined family. A `family` column is carried through like any other input column. The output keeps the input columns and row order and adds `p_adjusted` and `rejected`. Use a new path for `--out` on each run.
+
+Use `rejected` near the cutoff. The tool reads p-values and `q` as JavaScript numbers, then uses the shortest decimals that reproduce those numbers. It makes decisions before rounding `p_adjusted` for output. At `--q 0.05`, the first of seven p-values can produce `0.0071428571428571435,0.05,false` when the other six p-values are 1.
 
 Use `--q` to set a target in [0, 1] and `--p-column` to select a header other than `p_value`. Header matching ignores case and surrounding spaces. UTF-8 CSV may have a BOM, CRLF line endings, and blank lines. Quote values with commas, such as `"12,480"` in a session-count column. Every data row needs a p-value in [0, 1] in decimal or scientific notation.
 
 ## In the browser
 
-Get a local copy for the browser, JavaScript examples, and tests.
+Get a local copy for the interactive example, JavaScript examples, and tests.
 
 ```sh
 git clone https://github.com/ByronLi0207/fdr-cliff.git
 cd fdr-cliff
 ```
 
-Open [docs/index.html](docs/index.html) from the local copy in a browser. The sliders work without a server.
+Open the interactive example in a browser. It uses 24 tests, and the Gaussian view uses fixed effects of 1, 2, and 3. The sliders work without a server. [docs/index.html](docs/index.html)
 
 ## From JavaScript
 
@@ -99,7 +108,7 @@ In band 4, one small null p-value is enough to pull all three signals into the l
 ## Limits
 
 - The exact distribution assumes independent p-values with uniform nulls.
-- The exact distribution allows up to 256 tests and 262,144 count states. Multiply (group size + 1) over the distinct effects and include the null group.
+- Design calculations allow up to 256 tests. Many distinct effects can hit the calculation limit sooner. The limit is 262,144 combinations of counts. Multiply (group size + 1) across the distinct effects and the null group to check a design.
 - For the exact distribution, the command line covers one-sided z-tests. Use the JavaScript API for other alternatives.
 - CSV adjustment can handle families larger than 256 tests.
 
@@ -111,7 +120,7 @@ Run from the repository root with Node.js, Python 3, and Make.
 make test
 ```
 
-This runs the Node tests and the Python reference checks, which recompute the probabilities in rational arithmetic. [validation/README.md](validation/README.md) also describes a comparison with the R package OrdStat and a simulation.
+This runs the Node tests and the Python reference checks, which recompute the probabilities in rational arithmetic. The report includes independent comparisons and simulations. The reproduction instructions also cover an optional OrdStat comparison. [Report](validation/results.md) · [Reproduction instructions](validation/README.md)
 
 MIT license.
 

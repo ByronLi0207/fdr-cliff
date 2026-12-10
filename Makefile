@@ -4,7 +4,7 @@ UV ?= uv
 PYTHON_EXECUTABLE := $(shell command -v "$(PYTHON)")
 PLOT_PYTHON := "$(UV)" run --no-project --python "$(PYTHON_EXECUTABLE)" --with-requirements scripts/plot-requirements.txt python -B
 
-.DEFAULT_GOAL := all
+.DEFAULT_GOAL := test
 .PHONY: all test reproduce figures
 
 all: test

@@ -10,13 +10,18 @@ const usage = `Usage:
   fdr-cliff --apply <input.csv> --out <output.csv> [--p-column p_value] [--q 0.05]
 
 Exact distribution of Benjamini-Hochberg discoveries for m independent
-one-sided z-tests. Nonzero entries in --effects give the true effects in
-standard errors. Unlisted tests and zero effects are true nulls.
+one-sided z-tests. For a true effect of 0.04 and a standard error of 0.02,
+use --effects 2 (0.04 / 0.02). Unlisted tests and zero effects are true nulls.
+Many distinct effects can hit the calculation limit below ${maxTests} tests.
+
+With --apply, each CSV is one testing family. Use separate files for
+predefined families. Near the cutoff, follow rejected. A displayed
+p_adjusted equal to q can still have rejected=false.
 
 Options:
   --tests <m>      total number of tests (1 to ${maxTests})
-  --effects <...>  comma-separated effect sizes, or 0 for an all-null screen
-  --q <q>          BH target level (default 0.05)
+  --effects <...>  comma-separated effects in standard errors, or 0 for all nulls
+  --q <q>          BH target level (default 0.05, zero allowed with --apply)
   --table          print probabilities to six decimal places, omitting values below 0.0000005
   --apply <path>   read observed p-values from a CSV file
   --out <path>     write adjusted p-values and decisions to a new CSV file
@@ -55,7 +60,8 @@ if (values.apply !== undefined) {
   }
   try {
     const { q, total, rejections } = applyCsv(values.apply, values.out, values["p-column"], values.q);
-    console.log(`BH at q = ${q}: rejected ${rejections} of ${total} tests.`);
+    console.log(`BH at q = ${q} rejected ${rejections} of ${total} tests.`);
+    console.log(`Open ${JSON.stringify(values.out)} for adjusted p-values and decisions.`);
   } catch (error) {
     fail(error.message, false);
   }
@@ -92,24 +98,50 @@ try {
     alternatives: Array.from(counts, ([effect, count]) => ({ count, cdf: gaussianCdf(m, q, effect) })),
   });
 } catch (error) {
-  fail(error.message);
+  fail(error.message, false);
 }
 
-const percent = value => `${(100 * value + 1e-9).toFixed(2)}%`;
+function percent(value, logValue = null) {
+  if (value === null) return "n/a";
+  const percentage = 100 * value;
+  const fixed = (percentage + 1e-9).toFixed(2);
+  if (fixed !== "0.00") return `${fixed}%`;
+  if (percentage > 0) return `${percentage.toExponential(2)}%`;
+  if (logValue === null) return `${fixed}%`;
+
+  // Format a positive mass whose ordinary probability underflowed to zero.
+  const log10Percentage = logValue / Math.LN10 + 2;
+  const exponent = Math.floor(log10Percentage);
+  if (!Number.isSafeInteger(exponent)) return "<1e-323%";
+  const [coefficient, shift] = (10 ** (log10Percentage - exponent)).toExponential(2).split("e");
+  return `${coefficient}e${exponent + Number(shift)}%`;
+}
+
 const s = law.summary;
-const rows = [
-  ["At least one discovery", percent(s.reportProbability)],
-  ["At least one true discovery", percent(s.trueDiscoveryProbability)],
-  ["Discoveries made, all of them false", percent(s.falseOnlyProbability)],
+const logFalseOnlyGivenReport = s.logFalseOnlyProbability === null || s.logReportProbability === null
+  ? null : s.logFalseOnlyProbability - s.logReportProbability;
+const allScreens = [
+  ["At least one true discovery", percent(s.trueDiscoveryProbability, s.logTrueDiscoveryProbability)],
+  ["At least one discovery, all of them false", percent(s.falseOnlyProbability, s.logFalseOnlyProbability)],
   ["Expected true discoveries", s.expectedTrueRejections.toFixed(3)],
   ["Expected false discoveries", s.expectedFalseRejections.toFixed(3)],
-  ["FDR (a screen with no discoveries counts as 0)", percent(s.fdr)],
-  ["Average false share when there are discoveries", s.pfdr === null ? "n/a" : percent(s.pfdr)],
+  ["Average false share (FDR, empty lists count as zero)", percent(s.fdr)],
 ];
-const width = Math.max(...rows.map(([label]) => label.length));
+const reportedScreens = [
+  ["All discoveries false", percent(s.falseOnlyGivenReport, logFalseOnlyGivenReport)],
+  ["Average false share", percent(s.pfdr)],
+];
+const width = Math.max(...[...allScreens, ...reportedScreens].map(([label]) => label.length));
+const printRows = rows => {
+  for (const [label, value] of rows) console.log(`  ${label.padEnd(width)}  ${value.padStart(7)}`);
+};
 const shifts = effects.length ? ` (z = ${effects.join(", ")})` : "";
-console.log(`${m} tests, BH at q = ${q}, ${effects.length} with a true effect${shifts}\n`);
-for (const [label, value] of rows) console.log(`${label.padEnd(width)}  ${value.padStart(7)}`);
+console.log(`At least one discovery in ${percent(s.reportProbability, s.logReportProbability)} of screens.`);
+console.log(`${m} ${m === 1 ? "test" : "tests"}, ${effects.length} with a true effect${shifts}. BH target q = ${q}.`);
+console.log("\nAcross all screens");
+printRows(allScreens);
+console.log("\nAmong screens with discoveries");
+printRows(reportedScreens);
 
 if (values.table) {
   const byCount = new Map();
@@ -118,4 +150,6 @@ if (values.table) {
   for (const [rejections, mass] of Array.from(byCount).sort((a, b) => a[0] - b[0])) {
     if (mass >= 5e-7) console.log(`${String(rejections).padStart(11)}  ${mass.toFixed(6)}`);
   }
+} else {
+  console.log("\nUse --table for probabilities by discovery count.");
 }

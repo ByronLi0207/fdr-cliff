@@ -1,13 +1,12 @@
 #!/usr/bin/env Rscript
 
-# Run from the repository root with OrdStat installed in a local library.
+# Run from the repository root with OrdStat on R's library search path.
 # Reference source: https://github.com/jvschroeder/OrdStat/tree/c1dc42db765b50906ce20e5584542f4efbf20306
 # This optional check uses only the synthetic model settings below.
 
 if (!file.exists("docs/core.js")) stop("Run this check from the repository root.")
-if (dir.exists(".ordstat/library")) .libPaths(c(".ordstat/library", .libPaths()))
 if (!requireNamespace("OrdStat", quietly = TRUE)) {
-  stop("OrdStat is required. Run sh validation/install_ordstat.sh, or see validation/README.md for other platforms.")
+  stop("OrdStat is required. Install it or set R_LIBS_USER to a library that contains it. See validation/README.md.")
 }
 
 engine_code <- r"(

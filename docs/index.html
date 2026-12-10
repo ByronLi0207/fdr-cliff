@@ -10,7 +10,6 @@
   <link rel="stylesheet" href="article.css">
   <link rel="stylesheet" href="styles.css">
   <script src="core.js" defer></script>
-  <script src="validation-data.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body id="top">
@@ -25,13 +24,13 @@
   <main>
     <h1>Reviewing BH discovery lists</h1>
     <p class="byline">ByronLi0207 · version 0.1.0 · <time datetime="2026-12-02">2 Dec 2026</time></p>
-    <p id="intro-unit-sd">The mean false share of a BH discovery list can jump when signals move across cutoffs. The jump is smaller for Gaussian scores spread across cutoffs.</p>
+    <p>The mean false share of a BH discovery list can jump when signals move across cutoffs. In the starting example at a 5% BH target, moving the signal centers from band 4 to band 5 changes that share by only 0.37 percentage points for Gaussian scores with standard deviation 1.</p>
     <p>FDR averages false shares over all screens (<strong id="fdr">4.375%</strong> here). pFDR averages only nonempty lists.</p>
 
     <figure class="wide" id="explorer" aria-labelledby="plot-title">
       <p class="plot-title" id="plot-title"></p>
       <p class="plot-subtitle" id="plot-subtitle"></p>
-      <noscript><p>Enable JavaScript to explore the figure and view the validation table. The method is available below.</p></noscript>
+      <noscript><p>Enable JavaScript to explore the figure. The method is available below.</p></noscript>
       <p id="calculator-error" role="alert" hidden>The calculation could not start. Keep the page and its accompanying files together.</p>
       <div class="control-bar">
         <div id="primary-control" class="primary-control">
@@ -51,7 +50,7 @@
           </select>
         </div>
         <details id="model-settings" class="model-settings">
-          <summary>Target &amp; count</summary>
+          <summary>Model settings</summary>
           <div id="settings-controls" class="controls">
             <div class="control" id="signal-control">
               <label for="signals">True signals</label>
@@ -122,55 +121,26 @@
     </details>
 
     <h2 id="method">Method</h2>
-    <h3>Benjamini–Hochberg rejection counts</h3>
-    <p>Let <var>m</var> be the number of tests, <var>m</var><sub>0</sub> the number of true nulls and <var>s</var> = <var>m</var> − <var>m</var><sub>0</sub> the number of signals. For target <var>q</var>, let <var>t</var><sub><var>j</var></sub> = <var>qj</var>/<var>m</var> for <var>j</var> from 1 to <var>m</var>, with <var>t</var><sub>0</sub> = 0. Let <var>C</var><sub><var>j</var></sub> count the p-values at or below <var>t</var><sub><var>j</var></sub>. The BH rule takes the greatest rank at which that count reaches the rank.</p>
+    <p>For <var>m</var> tests and BH target <var>q</var>, let <var>C</var><sub><var>j</var></sub> count the p-values at or below <var>t</var><sub><var>j</var></sub> = <var>qj</var>/<var>m</var>. The BH rule takes the largest rank whose count reaches the rank.</p>
     <p class="equation"><var>R</var> = max({<var>j</var> ∈ {1, …, <var>m</var>} ∶ <var>C</var><sub><var>j</var></sub> ≥ <var>j</var>} ∪ {0}).</p>
-    <p>If <var>R</var> is positive, <var>C</var><sub><var>R</var></sub> equals <var>R</var>, since any higher count would force a later crossing. The number of false discoveries <var>V</var> is the null count at that threshold. An ascending scan can stop at its first crossing to detect a list. The counts of true and false discoveries depend on the largest crossing rank.</p>
+    <p>With <var>m</var><sub>0</sub> true nulls and independent tests with uniform null p-values, the false discovery rate is</p>
     <p class="equation">FDR = E[<var>V</var>/max(<var>R</var>, 1)] = <var>q</var><var>m</var><sub>0</sub>/<var>m</var> = Pr(<var>R</var> &gt; 0) × pFDR.</p>
-    <p>The middle equality holds when each true-null p-value is uniform and independent of the whole vector of other p-values, including the alternatives. The conditional mean pFDR is E[<var>V</var>/<var>R</var> | <var>R</var> &gt; 0]. The list probability is Pr(<var>R</var> &gt; 0), the chance of any true discovery is Pr(<var>R</var> &gt; <var>V</var>) and the chance of an entirely false list among returned lists is Pr(<var>R</var> = <var>V</var> &gt; 0)/Pr(<var>R</var> &gt; 0).</p>
-
-    <h3>Finite-sample calculation</h3>
-    <p>Group independent p-values by their CDF <var>F</var><sub><var>g</var></sub> and keep the null group separate. Denote the size of group <var>g</var> by <var>n</var><sub><var>g</var></sub> and its count below threshold <var>t</var><sub><var>j</var></sub> by <var>A</var><sub><var>g</var></sub>(<var>j</var>). Start at the highest threshold. These counts are independent with <var>A</var><sub><var>g</var></sub>(<var>m</var>) ∼ Bin(<var>n</var><sub><var>g</var></sub>, <var>F</var><sub><var>g</var></sub>(<var>t</var><sub><var>m</var></sub>)).</p>
-    <p>At rank <var>j</var>, a total active count of at least <var>j</var> contributes to the joint cell (<var>R</var>, <var>V</var>) = (<var>j</var>, <var>A</var><sub>0</sub>(<var>j</var>)). Every higher rank has already been considered on that path. For the paths still active, conditional truncation gives independent group transitions.</p>
-    <p class="equation"><var>A</var><sub><var>g</var></sub>(<var>j</var> − 1) | <var>A</var><sub><var>g</var></sub>(<var>j</var>) ∼ Bin(<var>A</var><sub><var>g</var></sub>(<var>j</var>), <var>F</var><sub><var>g</var></sub>(<var>t</var><sub><var>j</var>−1</sub>)/<var>F</var><sub><var>g</var></sub>(<var>t</var><sub><var>j</var></sub>)).</p>
-    <p>A zero CDF at the current threshold forces the active count to zero. Paths reaching the end without a crossing contribute to (<var>R</var>, <var>V</var>) = (0, 0). Summing the joint masses gives the quantities in the figure and review table.</p>
-
-    <h3>Signal bands and fixed effects</h3>
-    <p>Band <var>b</var> places all signal p-values in (<var>t</var><sub><var>b</var>−1</sub>, <var>t</var><sub><var>b</var></sub>]. The signals guarantee a list when <var>b</var> ≤ <var>s</var>. At <var>b</var> = <var>s</var> + 1, any list includes the entire signal cluster. At <var>b</var> ≥ <var>s</var> + 2, a lone null below <var>t</var><sub>1</sub> can open a false-only list. With <var>m</var> and <var>s</var> fixed, two or more null p-values below <var>q</var> have probability O(<var>q</var><sup>2</sup>). The nonempty probability is 1, (<var>m</var><sub>0</sub>/<var>m</var>)(<var>s</var> + 1)<var>q</var> + O(<var>q</var><sup>2</sup>) or (<var>m</var><sub>0</sub>/<var>m</var>)<var>q</var> + O(<var>q</var><sup>2</sup>) in the three ranges. Dividing FDR by these probabilities gives pFDR limits 0, 1/(<var>s</var> + 1) and 1.</p>
-    <p>In the split model, each signal independently lands in <var>b</var> with probability <var>π</var> and in <var>b</var> + 1 otherwise. A crossing at <var>b</var> when any signal is late forces a crossing at <var>b</var> + 1. With a late signal, putting every signal in the later band therefore preserves the largest crossing and the null count. Write <var>L</var><sub><var>b</var></sub> for the joint law when all signals are in band <var>b</var>.</p>
+    <p>To obtain the joint distribution of <var>R</var> and the false discoveries <var>V</var>, the calculation follows group counts down from the highest threshold. For a group with p-value CDF <var>F</var> and count <var>A</var><sub><var>j</var></sub>, a positive <var>F</var>(<var>t</var><sub><var>j</var></sub>) gives the transition</p>
+    <p class="equation"><var>A</var><sub><var>j</var>−1</sub> | <var>A</var><sub><var>j</var></sub> ∼ Bin(<var>A</var><sub><var>j</var></sub>, <var>F</var>(<var>t</var><sub><var>j</var>−1</sub>)/<var>F</var>(<var>t</var><sub><var>j</var></sub>)).</p>
+    <p>Band <var>b</var> is the interval (<var>t</var><sub><var>b</var>−1</sub>, <var>t</var><sub><var>b</var></sub>] with <var>t</var><sub>0</sub> = 0. Let <var>L</var><sub><var>b</var></sub> be the joint law when all <var>s</var> signals fall in band <var>b</var>. In the two-band example, each signal independently falls in band <var>b</var> with probability <var>π</var> and band <var>b</var> + 1 otherwise.</p>
     <p class="equation"><var>L</var><sub>split</sub> = <var>π</var><sup><var>s</var></sup><var>L</var><sub><var>b</var></sub> + (1 − <var>π</var><sup><var>s</var></sup>)<var>L</var><sub><var>b</var>+1</sub>.</p>
-    <p>Use these weights on joint masses before computing conditional averages. For the boundary pair <var>s</var> + 1 and <var>s</var> + 2, the small-target pFDR limit is 1/(1 + <var>sπ</var><sup><var>s</var></sup>). In both band models, changing <var>q</var> rescales the intervals.</p>
-    <p>The fixed-effects model uses one-sided Gaussian tests with shifts <var>δ</var> of 1, 2 and 3 standard errors for the signals. Their p-value CDF is <var>F</var><sub><var>δ</var></sub>(<var>t</var>) = Φ(Φ<sup>−1</sup>(<var>t</var>) + <var>δ</var>). The effects and their distributions stay fixed when <var>q</var> changes.</p>
+    <p>The fixed-effects example uses one-sided Gaussian tests with shifts <var>δ</var> of 1, 2 and 3 standard errors. Each signal has p-value CDF <var>F</var><sub><var>δ</var></sub>(<var>t</var>) = Φ(Φ<sup>−1</sup>(<var>t</var>) + <var>δ</var>). <a href="https://github.com/ByronLi0207/fdr-cliff/blob/main/paper/method.md">Full derivation</a>.</p>
 
     <h2 id="validation">Validation</h2>
-    <p>The independent terminal-rank reference uses rational arithmetic. For the fixed-effects benchmark, it starts from independently evaluated double-precision Gaussian CDF values and represents them as rationals.</p>
-    <p id="validation-coverage" hidden></p>
-    <p id="validation-simulation" hidden></p>
-    <p id="validation-source">See <code>validation/results.md</code> and <code>validation/comparison.csv</code> in the repository for the validation results.</p>
-    <table id="validation-table" class="data-table" role="table" aria-labelledby="validation-caption" hidden>
-      <caption id="validation-caption">Selected probability comparisons at a <span id="validation-target"></span> BH target. Absolute differences use the unrounded results in <code>validation/comparison.csv</code>.</caption>
-      <thead role="rowgroup">
-        <tr role="row">
-          <th scope="col" role="columnheader">Quantity</th>
-          <th id="validation-reference" scope="col" role="columnheader">Reference</th>
-          <th id="validation-browser" scope="col" role="columnheader">Browser</th>
-          <th id="validation-difference" scope="col" role="columnheader">Abs. difference</th>
-        </tr>
-      </thead>
-      <tbody id="validation-body" role="rowgroup"></tbody>
-    </table>
-
-    <p>A second rational calculation verifies the terminal probabilities by adding nonnegative interval masses. In the Gaussian comparison above, the score means are the one-sided z-scores for each band's p-value midpoint. The repository's <code>validation/results.md</code> reports how the pFDR gap changes with signal spread.</p>
-    <p id="validation-batch" hidden></p>
+    <p>Independent reference algorithms checked the browser's distribution of total and false discoveries. <a href="https://github.com/ByronLi0207/fdr-cliff/blob/main/validation/results.md">Read the validation report</a>.</p>
 
     <h2 id="limitations">Limitations</h2>
     <p>The screen assumes independent tests, calibrated uniform null p-values and known truth labels. The clustered and split-band models deliberately position the signals relative to the rejection cutoffs. The fixed-effects benchmark uses synthetic Gaussian shifts. Test statistics with shared traffic or outcomes can be dependent, and their discovery probabilities require a model for that dependence. The review frequencies describe repeated screens at fixed design inputs.</p>
 
     <h2 id="reproduce">Reproduce</h2>
-    <p>From the project directory, open the explorer and regenerate the exact comparisons, simulation results and figures. The checks need Node.js 20 or newer and Python 3.9 or newer. The figure build uses pinned Matplotlib dependencies through <code>uv</code>.</p>
-    <pre><code>open docs/index.html
-make all</code></pre>
-    <p>The model derivations are in <code>paper/method.md</code>, and the complete comparison and simulation tables are in <code>validation/</code>. The explorer and its calculation source run offline.</p>
+    <p>From a local checkout, run the tests or regenerate the comparison and simulation tables and figures. The checks need Node.js 20 or newer and Python 3.9 or newer. The figure build uses <code>uv</code>.</p>
+    <pre><code>make test
+make reproduce</code></pre>
 
     <h2 id="references">References</h2>
     <ul>

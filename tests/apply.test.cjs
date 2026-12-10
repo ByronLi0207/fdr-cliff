@@ -29,7 +29,7 @@ test('apply matches R adjusted values and retains input order', t => {
   const input = 'id,p_value\n' + p.map((value, index) => `test_${index},${value}`).join('\n');
   const result = apply(t, input);
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /q = 0\.05: rejected 6 of 10 tests\./);
+  assert.equal(result.stdout, 'BH at q = 0.05 rejected 6 of 10 tests.\nOpen "output.csv" for adjusted p-values and decisions.\n');
   const [header, ...rows] = result.csv.trimEnd().split(/\r?\n/);
   assert.equal(header, 'id,p_value,p_adjusted,rejected');
   assert.equal(rows.length, p.length);
@@ -63,13 +63,13 @@ test('apply includes ties at an exact cutoff and excludes a point just above a c
   const boundary = apply(t, 'p_value\n0.0071428571428571435\n' + '1\n'.repeat(6));
   assert.equal(boundary.status, 0, boundary.stderr);
   assert.match(boundary.stdout, /rejected 0 of 7 tests\./);
-  assert.match(boundary.csv, /^0\.0071428571428571435,[^,\r\n]+,false\r?$/m);
+  assert.match(boundary.csv, /^0\.0071428571428571435,0\.05,false\r?$/m);
 });
 
 test('apply corrects all tests in a family larger than the planning limit', t => {
   const result = apply(t, 'p_value\n0.0001\n' + '.9\n'.repeat(256), ['--q', '.02']);
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /q = 0\.02: rejected 0 of 257 tests\./);
+  assert.match(result.stdout, /q = 0\.02 rejected 0 of 257 tests\./);
   assert.equal(result.csv.trimEnd().split(/\r?\n/).length, 258);
   assert.match(result.csv, /^0\.0001,0\.0257,false\r?$/m);
 });
@@ -99,7 +99,7 @@ test('apply locates bad headers, incomplete rows, invalid p-values and broken qu
 test('apply skips empty lines and keeps exact zeros at a zero target', t => {
   const result = apply(t, 'p_value\n\n \t\n0\n5e-324\n1\n', ['--q', '0']);
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /q = 0: rejected 1 of 3 tests\./);
+  assert.match(result.stdout, /q = 0 rejected 1 of 3 tests\./);
   assert.equal(result.csv, 'p_value,p_adjusted,rejected\n0,0,true\n5e-324,1e-323,false\n1,1,false\n');
 });
 

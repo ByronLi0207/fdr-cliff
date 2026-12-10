@@ -541,7 +541,7 @@
       const stride = stateCount;
       stateCount *= count + 1;
       if (stateCount > MAX_STATES) {
-        throw new RangeError(`The design exceeds the ${MAX_STATES}-state limit. Use fewer tests or combine cohorts that share a p-value distribution.`);
+        throw new RangeError("Too many combinations of counts below a BH cutoff for an exact calculation. Try fewer tests or fewer groups with distinct p-value distributions.");
       }
       return stride;
     });

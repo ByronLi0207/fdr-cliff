@@ -3,17 +3,24 @@
 Run from the repository root.
 
 ```sh
-make all
+make test
 ```
 
-The command runs the unit tests, recalculates the reference probabilities, checks the production browser kernel, regenerates the seeded screens, and writes the evidence below. Use `make test` for the tests alone or `make reproduce` for the evidence and figures. The unit tests cover a closed-form null case, a report determined by a later rank, and complete labeled enumerations with moving-band and unequal alternatives.
+The unit tests cover a closed-form null case, a report determined by a later rank, and complete labeled enumerations with moving-band and unequal alternatives.
+
+To rerun the exact comparisons and seeded simulations, including the synthetic dependence and review-capacity study, run the following command.
+
+```sh
+python3 -B validation/run.py
+```
+
+Use `make reproduce` to run the same checks and also rebuild the two PNG figures.
 
 - [Readable results](results.md) shows report composition, spread sensitivity, fixed-effect results, and numerical agreement.
 - [Sensitivity figure](sensitivity.svg) plots the computed scenarios. Points mark calculated settings, and lines connect adjacent points.
-- [Point-by-point comparison](comparison.csv) lists every joint cell with positive mass in either implementation, the requested scalars, and the Gaussian CDF grid checks.
-- [Monte Carlo estimates](simulation.csv) includes seeds, replicate counts, eligible denominators, estimates, Monte Carlo standard errors, and the reference binomial tails for event counts.
 - [Result data](key-results.json) includes the complete moving-band curve, the spread and fixed-effect grids, extreme Gaussian grid checks, and the conditional rare-event simulation.
-- [Article data](../docs/validation-data.js) carries the displayed sensitivity estimates, independent capacity benchmark, and comparison table into the offline article.
+
+The reproduction command also writes two local CSVs. `validation/comparison.csv` contains the joint cells, scalar comparisons, and Gaussian CDF grid checks. `validation/simulation.csv` contains the simulation seeds, denominators, estimates, standard errors, and reference binomial tails.
 
 ## Independent reference law
 
@@ -27,7 +34,7 @@ The comparison sums probabilities of rare true-signal inclusion directly from th
 
 A standardized error requires a positive Monte Carlo standard error. For Bernoulli metrics, verify the count $x$ against $X\sim\operatorname{Bin}(n,p)$ at the reference probability $p$, with $n$ the number of eligible draws. Accept when both $\Pr(X\le x)$ and $\Pr(X\ge x)$ meet the one-sided standard normal five-sigma tail probability. This uses the binomial distribution directly, including at zero hits. A standardized difference is descriptive for these metrics.
 
-When every eligible observation of a bounded statistic $Y\in[0,1]$ is zero, the simulation reports the one-sided 95% upper bound $1-0.05^{1/n}$ for $\Pr(Y>0)$. This also bounds $E[Y]$ because $E[Y]\le\Pr(Y>0)$. For acceptance at zero variance, use $\alpha=\Phi(-5)$ and require that the reference mean lie below $1-\alpha^{1/n}$ in the all-zero case. For a positive constant $y$, fix $y$ from the first observation and use the remaining $n-1$ observations to obtain $u=1-\alpha^{1/(n-1)}$ for $\Pr(Y\ne y)$. Check the reference mean against $[y(1-u),y+(1-y)u]$. With positive variance the non-Bernoulli check uses the five-MCSE rule as an approximation. [Simulation estimates](simulation.csv)
+When every eligible observation of a bounded statistic $Y\in[0,1]$ is zero, the simulation reports the one-sided 95% upper bound $1-0.05^{1/n}$ for $\Pr(Y>0)$. This also bounds $E[Y]$ because $E[Y]\le\Pr(Y>0)$. For acceptance at zero variance, use $\alpha=\Phi(-5)$ and require that the reference mean lie below $1-\alpha^{1/n}$ in the all-zero case. For a positive constant $y$, fix $y$ from the first observation and use the remaining $n-1$ observations to obtain $u=1-\alpha^{1/(n-1)}$ for $\Pr(Y\ne y)$. Check the reference mean against $[y(1-u),y+(1-y)u]$. With positive variance the non-Bernoulli check uses the five-MCSE rule as an approximation.
 
 The ordinary band-12 simulation observes zero hits. A separate conditional run draws screens from the event that enough null p-values fall below the target for a true discovery to be possible. It rescales the conditional hit estimate and the standard error by the exact binomial mass of that event. [Rare-event check](results.md#conditional-simulation-of-the-band-12-tail)
 
@@ -41,26 +48,15 @@ Capacity calibration compares independent screens with screens sharing some or a
 
 For nearly shared factors the two integrations change variables to resolve narrow conditional distributions. The batch routine checks tail refinement and capacity stability, and a zero-risk decision follows the support. A third check draws raw Gaussian scores for whole batches and counts overloads directly. Each estimate uses independent batches. [Raw batch simulation](results.md#raw-batch-simulation)
 
-## JavaScript kernel benchmark
-
-Run the benchmark from the project directory.
-
-```sh
-node validation/benchmark-core.cjs
-```
-
-The benchmark uses a 5% BH target with three cohorts of 63 tests. It reports runtime, hardware, and a SHA-256 of the joint law and summary. It accepts a path to a comparison engine as its first argument. In the historical optimization comparison, three alternating runs per engine gave median times of 11.410 seconds at `e5a43d1` and 2.569 seconds after the change on macOS arm64. All runs in that comparison yielded the same hash. Timing depends on the machine and workload. [Benchmark source](benchmark-core.cjs)
-
 ## Optional package cross-check
 
-The supplemental [OrdStat check](check_ordstat.R) compares the joint law and directly sums reporting and true-discovery probabilities. The [bootstrap](install_ordstat.sh) uses the pinned upstream source, versioned CRAN binaries and a project-local library. On arm64 macOS with R 4.5 and a C++ toolchain, run these commands from the project root.
+The [OrdStat check](check_ordstat.R) compares the joint law and directly sums reporting and true-discovery probabilities. With OrdStat installed, run this command from the repository root.
 
 ```sh
-sh validation/install_ordstat.sh
 Rscript --vanilla validation/check_ordstat.R
 ```
 
-The checker discovers `.ordstat/library` from the project root. On other platforms, build the pinned source against compatible releases of Rcpp, RcppParallel and RcppThread in a local library. For recent TBB headers, set `R_MAKEVARS_USER` to a local Makevars file with `CXX11FLAGS += -include tbb/enumerable_thread_specific.h` before installing. The ordinary build and browser have no R dependency. [Pinned upstream source](https://github.com/jvschroeder/OrdStat/tree/c1dc42db765b50906ce20e5584542f4efbf20306)
+The check uses R's usual library search path. Set `R_LIBS_USER` to your library directory if needed. [OrdStat source revision used for the check](https://github.com/jvschroeder/OrdStat/tree/c1dc42db765b50906ce20e5584542f4efbf20306)
 
 ## Data and permission
 
