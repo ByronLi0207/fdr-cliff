@@ -486,7 +486,7 @@
     return [scaledRatio(next, previous), scaledRatio(removed, previous)];
   }
 
-  function summarize(joint) {
+  function summarize(joint, reportCertain) {
     const tally = massVector(6);
     const report = 0;
     const truth = 1;
@@ -505,16 +505,17 @@
     const { values, blocks } = tally;
     addMass(tally, report, values[truth], blocks[truth]);
     addMass(tally, report, values[falseOnly], blocks[falseOnly]);
+    const trueDiscoveryCertain = reportCertain && values[falseOnly] === 0;
     const probability = index => Math.min(1, roundedMass(values[index], blocks[index]));
     const logProbability = index => values[index] === 0 ? null :
       Math.min(0, Math.log(values[index]) - blocks[index] * LOG_MASS_SCALE);
     const conditional = index => values[report] === 0 ? null :
       roundedMass(values[index] / values[report], blocks[index] - blocks[report]);
     return {
-      reportProbability: probability(report),
-      logReportProbability: logProbability(report),
-      trueDiscoveryProbability: probability(truth),
-      logTrueDiscoveryProbability: logProbability(truth),
+      reportProbability: reportCertain ? 1 : probability(report),
+      logReportProbability: reportCertain ? 0 : logProbability(report),
+      trueDiscoveryProbability: trueDiscoveryCertain ? 1 : probability(truth),
+      logTrueDiscoveryProbability: trueDiscoveryCertain ? 0 : logProbability(truth),
       falseOnlyProbability: probability(falseOnly),
       logFalseOnlyProbability: logProbability(falseOnly),
       falseOnlyGivenReport: conditional(falseOnly),
@@ -540,7 +541,7 @@
       const stride = stateCount;
       stateCount *= count + 1;
       if (stateCount > MAX_STATES) {
-        throw new RangeError(`The cohort counts exceed the ${MAX_STATES}-state budget.`);
+        throw new RangeError(`The design exceeds the ${MAX_STATES}-state limit. Use fewer tests or combine cohorts that share a p-value distribution.`);
       }
       return stride;
     });
@@ -577,7 +578,8 @@
         if (mass > 0) joint.push({ rejections: rank, falseRejections, mass, block: hits.blocks[falseRejections] });
       }
     }
-    const summary = summarize(joint);
+    // Check the unrounded empty-screen mass so summation error cannot hide certainty.
+    const summary = summarize(joint, active.values[0] === 0);
     if (active.values[0] > 0) {
       joint.push({ rejections: 0, falseRejections: 0, mass: active.values[0], block: active.blocks[0] });
     }
@@ -627,6 +629,7 @@
       }
       survivors = next;
     }
+    if (survivors.values.every(mass => mass === 0)) return 1;
     return Math.min(1, roundedMass(crossing.values[0], crossing.blocks[0]));
   }
 

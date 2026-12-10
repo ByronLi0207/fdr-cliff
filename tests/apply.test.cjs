@@ -76,11 +76,14 @@ test('apply corrects all tests in a family larger than the planning limit', t =>
 
 test('apply locates bad headers, incomplete rows, invalid p-values and broken quotes', async t => {
   const cases = [
-    ['missing header', 'id,value\ncheckout,.01', 1, /column[^\r\n]*p_value/i],
-    ['missing field', 'id,p_value\nfirst,.01\n\nsecond', 4, /column[^\r\n]*(?:2|p_value)/i],
+    ['missing header', 'id,value\ncheckout,.01', 1, /column[^\r\n]*p_value.*--p-column/i],
+    ['missing field', 'id,p_value\nfirst,.01\n\nsecond', 4, /column 2 \("p_value"\).*add the missing field/i],
     ['invalid p-value', 'id,p_value,note\r\nfirst,.01,"mobile\r\nvisitors"\r\nsecond,"1,500",desktop', 4,
-      /column[^\r\n]*(?:2|p_value)/i],
-    ['broken quote', 'id,p_value\n"checkout,.01\n', 2, /column[^\r\n]*(?:1|id)/i],
+      /column 2 \("p_value"\).*0\.01 or 1e-2/i],
+    ['missing p-value', '\uFEFFid, P_Value ,note\r\nfirst,.01,"mobile\r\nvisitors"\r\n\r\nsecond,,desktop', 5,
+      /column 2 \(" P_Value "\).*missing p-value.*fill in/i],
+    ['quoted empty p-value', 'p_value\n""\n0.01\n', 2, /column 1 \("p_value"\).*missing p-value/i],
+    ['broken quote', 'id,p_value\n"checkout,.01\n', 2, /column 1.*enclose the whole field in double quotes/i],
   ];
   for (const [name, csv, line, column] of cases) {
     await t.test(name, child => {
@@ -93,9 +96,16 @@ test('apply locates bad headers, incomplete rows, invalid p-values and broken qu
   }
 });
 
+test('apply skips empty lines and keeps exact zeros at a zero target', t => {
+  const result = apply(t, 'p_value\n\n \t\n0\n5e-324\n1\n', ['--q', '0']);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /q = 0: rejected 1 of 3 tests\./);
+  assert.equal(result.csv, 'p_value,p_adjusted,rejected\n0,0,true\n5e-324,1e-323,false\n1,1,false\n');
+});
+
 test('apply preserves an existing output file', t => {
   const result = apply(t, 'p_value\n.002\n', [], 'previous result\n');
   assert.equal(result.status, 2, result.stderr);
-  assert.match(result.stderr, /exists/i);
+  assert.match(result.stderr, /output\.csv.*already exists.*use a new path with --out/i);
   assert.equal(result.csv, 'previous result\n');
 });

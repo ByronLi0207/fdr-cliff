@@ -13,7 +13,9 @@ function* csvRows(text) {
   let lines = [];
   while (field.lastIndex < text.length || cells.length > 0) {
     const match = field.exec(text);
-    if (!match) throw new Error(`line ${line}, column ${cells.length + 1}: invalid CSV quoting`);
+    if (!match) {
+      throw new Error(`line ${line}, column ${cells.length + 1}: invalid CSV quoting. Enclose the whole field in double quotes and double any literal double quotes inside it.`);
+    }
     const [, raw, delimiter] = match;
     lines.push(line);
     cells.push(raw.startsWith('"') ? raw.slice(1, -1).replace(/""/g, '"') : raw);
@@ -27,8 +29,8 @@ function* csvRows(text) {
 }
 
 function probability(text, location) {
-  const match = /^([+-]?)(\d*)(?:\.(\d*))?(?:e([+-]?\d+))?$/i.exec(text.trim());
-  const invalid = `${location}: expected a decimal number in [0, 1]`;
+  const match = /^([+-]?)(\d*)(?:\.(\d*))?(?:e([+-]?\d+))?$/i.exec(text);
+  const invalid = `${location}: enter a value from 0 to 1, such as 0.01 or 1e-2`;
   if (!match) throw new Error(invalid);
   const [, sign, whole, fraction = "", exponent = "0"] = match;
   if (!whole && !fraction) throw new Error(invalid);
@@ -52,7 +54,15 @@ function encodeRow(cells) {
 }
 
 function writeNewFile(output, content) {
-  const fd = openSync(output, "wx");
+  let fd;
+  try {
+    fd = openSync(output, "wx");
+  } catch (error) {
+    if (error.code === "EEXIST") {
+      throw new Error(`output file ${JSON.stringify(output)} already exists. Use a new path with --out.`);
+    }
+    throw error;
+  }
   try {
     try {
       writeFileSync(fd, content);
@@ -66,7 +76,7 @@ function writeNewFile(output, content) {
 }
 
 function applyCsv(input, output, pColumn = "p_value", target = "0.05") {
-  const q = probability(target, "--q");
+  const q = probability(target.trim(), "--q");
   const name = pColumn.trim().toLowerCase();
   if (!name) throw new Error("--p-column requires a nonblank header name");
   const bytes = readFileSync(input);
@@ -82,7 +92,7 @@ function applyCsv(input, output, pColumn = "p_value", target = "0.05") {
   const names = header.cells.map(cell => cell.trim().toLowerCase());
   const pIndex = names.indexOf(name);
   if (pIndex === -1) {
-    throw new Error(`line ${header.lines[0]}, column ${JSON.stringify(pColumn)}: missing required header`);
+    throw new Error(`line ${header.lines[0]}: missing p-value column ${JSON.stringify(pColumn)}. Rename the header or select an existing header with --p-column.`);
   }
   const duplicate = names.indexOf(name, pIndex + 1);
   if (duplicate !== -1) {
@@ -100,13 +110,15 @@ function applyCsv(input, output, pColumn = "p_value", target = "0.05") {
   for (const { cells, lines, endLine } of rows) {
     if (cells.length < names.length) {
       const missing = cells.length;
-      throw new Error(`line ${endLine}, column ${missing + 1} (${JSON.stringify(header.cells[missing])}): missing field`);
+      throw new Error(`line ${endLine}, column ${missing + 1} (${JSON.stringify(header.cells[missing])}): missing field. Add the missing field to match the header.`);
     }
     if (cells.length > names.length) {
       throw new Error(`line ${lines[names.length]}, column ${names.length + 1}: unexpected field. Quote values containing commas.`);
     }
     const location = `line ${lines[pIndex]}, column ${pIndex + 1} (${JSON.stringify(header.cells[pIndex])})`;
-    pvalues.push(probability(cells[pIndex], location));
+    const value = cells[pIndex].trim();
+    if (!value) throw new Error(`${location}: missing p-value. Fill in this cell with a p-value from 0 to 1.`);
+    pvalues.push(probability(value, location));
     records.push(cells);
   }
   if (pvalues.length === 0) {

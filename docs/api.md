@@ -2,6 +2,8 @@
 
 The same module runs in Node.js and exposes `FalseDiscoveryCliff` when loaded as a browser script.
 
+Run this example in Node.js from the `docs/` directory.
+
 ```js
 const { bandCdf, bhLaw, bhOutcome } = require('./core.js');
 

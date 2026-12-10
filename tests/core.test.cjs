@@ -114,6 +114,21 @@ test("null-only and true-signal reports contribute to different event probabilit
   close(summary.expectedFalseRejections, 0.32);
 });
 
+test("the absence of an empty screen gives probability one exactly", () => {
+  const m = 24, q = 0.05;
+  const summaryFor = cdf => bhLaw({ m, q, alternatives: [{ count: 3, cdf }] }).summary;
+  for (const cdf of [bandCdf(m, 1), splitBandCdf(m, 2, 0.5)]) {
+    const summary = summaryFor(cdf);
+    assert.equal(summary.reportProbability, 1);
+    assert.equal(summary.logReportProbability, 0);
+    assert.equal(summary.trueDiscoveryProbability, 1);
+    assert.equal(summary.logTrueDiscoveryProbability, 0);
+    close(summary.pfdr, summary.fdr);
+  }
+  assert.ok(summaryFor(bandCdf(m, 4)).reportProbability < 1);
+  assert.equal(firstCrossingReportProbability({ m, q: 1e-8, bands: [3, 3, 3] }), 1);
+});
+
 test("different independent alternative CDFs keep their own conditional thinning", () => {
   // Both values fall below q with probability .4 * .7. For a single
   // rejection one must fall below q/2 and the other must exceed q.

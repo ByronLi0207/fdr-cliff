@@ -4,19 +4,20 @@ const { parseArgs } = require("node:util");
 const { bhLaw, gaussianCdf } = require("../docs/core.js");
 const { applyCsv } = require("./apply-csv.js");
 
+const maxTests = 256;
 const usage = `Usage:
   fdr-cliff --tests <m> --effects <z1,z2,...> [--q 0.05] [--table]
   fdr-cliff --apply <input.csv> --out <output.csv> [--p-column p_value] [--q 0.05]
 
 Exact distribution of Benjamini-Hochberg discoveries for m independent
-one-sided z-tests. The tests listed in --effects have a true effect of that
-many standard errors; all other tests are true nulls.
+one-sided z-tests. Nonzero entries in --effects give the true effects in
+standard errors. Unlisted tests and zero effects are true nulls.
 
 Options:
-  --tests <m>      total number of tests (1 to 256)
-  --effects <...>  comma-separated effect sizes in standard errors, one per non-null test
+  --tests <m>      total number of tests (1 to ${maxTests})
+  --effects <...>  comma-separated effect sizes, or 0 for an all-null screen
   --q <q>          BH target level (default 0.05)
-  --table          also print the probability of each number of discoveries
+  --table          print probabilities to six decimal places, omitting values below 0.0000005
   --apply <path>   read observed p-values from a CSV file
   --out <path>     write adjusted p-values and decisions to a new CSV file
   --p-column <name>  input p-value header (default p_value, case-insensitive)
@@ -67,9 +68,19 @@ if (values.tests === undefined || values.effects === undefined) fail("--tests an
 
 const m = Number(values.tests);
 const q = Number(values.q);
-const effects = values.effects.split(",").map(text => Number(text.trim()));
-if (effects.some(effect => !Number.isFinite(effect))) fail("--effects must be comma-separated numbers");
-if (effects.length > m) fail("there are more effects than tests");
+if (!Number.isInteger(m) || m < 1 || m > maxTests) fail(`--tests must be an integer from 1 to ${maxTests}`);
+if (!(q > 0 && q <= 1)) fail("--q must be greater than 0 and at most 1");
+
+const suppliedEffects = values.effects.split(",").map((entry, index) => {
+  const text = entry.trim();
+  const effect = Number(text);
+  if (!text || !Number.isFinite(effect)) {
+    fail(`--effects entry ${index + 1} is ${JSON.stringify(text)}. Supply an effect size as a finite number or 0 for a null test.`);
+  }
+  return effect;
+});
+if (suppliedEffects.length > m) fail(`--effects lists ${suppliedEffects.length} tests. Supply at most ${m} entries to match --tests.`);
+const effects = suppliedEffects.filter(effect => effect !== 0);
 
 const counts = new Map();
 for (const effect of effects) counts.set(effect, (counts.get(effect) || 0) + 1);
@@ -96,7 +107,8 @@ const rows = [
   ["Average false share when there are discoveries", s.pfdr === null ? "n/a" : percent(s.pfdr)],
 ];
 const width = Math.max(...rows.map(([label]) => label.length));
-console.log(`${m} tests, BH at q = ${q}, ${effects.length} with a true effect (z = ${effects.join(", ")})\n`);
+const shifts = effects.length ? ` (z = ${effects.join(", ")})` : "";
+console.log(`${m} tests, BH at q = ${q}, ${effects.length} with a true effect${shifts}\n`);
 for (const [label, value] of rows) console.log(`${label.padEnd(width)}  ${value.padStart(7)}`);
 
 if (values.table) {

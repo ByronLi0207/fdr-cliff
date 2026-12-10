@@ -29,15 +29,18 @@ The tests are one-sided z-tests. Each number in `--effects` is the true effect o
 | Option | Meaning | Default |
 | --- | --- | --- |
 | `--tests` | total number of tests, up to 256 | required |
-| `--effects` | effect sizes of the non-null tests, comma separated | required |
-| `--q` | BH target level | 0.05 |
-| `--table` | also print the probability of each number of discoveries | |
+| `--effects` | comma-separated effect sizes, or `0` for all nulls | required |
+| `--q` | BH target level in (0, 1] | 0.05 |
+| `--table` | print probabilities by discovery count to six decimal places, omitting values below 0.0000005 | |
+
+Zero effects count as nulls. If the first effect is negative, use `--effects=-1,2`.
 
 ### Apply BH to a CSV
 
-With [examples/experiment-results.csv](examples/experiment-results.csv) saved as `results.csv`:
+Download the sample CSV and adjust its p-values.
 
 ```sh
+curl -fsSL -o results.csv https://raw.githubusercontent.com/ByronLi0207/fdr-cliff/main/examples/experiment-results.csv
 npx github:ByronLi0207/fdr-cliff --apply results.csv --out adjusted.csv
 cat adjusted.csv
 ```
@@ -53,15 +56,24 @@ E105,Item added to cart,"16,510",0.008,0.024,true
 E106,Settings completion,"9,840",0.12,0.18,false
 ```
 
-All data rows belong to one testing family. The output keeps the input columns and row order and adds `p_adjusted` and `rejected`. Decisions compare the unrounded adjustment with the target.
+All data rows belong to one testing family. The output keeps the input columns and row order and adds `p_adjusted` and `rejected`. Use a new path for `--out` on each run. CSV p-values and the target are read as JavaScript numbers. Decisions use their shortest round-trip decimals and compare before the adjusted values are rounded for output.
 
-Use `--q` to change the target from 0.05 and `--p-column` to select a header other than `p_value`. Headers are matched without regard to case. UTF-8 CSV may have a BOM, CRLF line endings, blank lines, and quoted values such as `"12,480"` in other columns. P-values use decimal or scientific notation.
+Use `--q` to set a target in [0, 1] and `--p-column` to select a header other than `p_value`. Header matching ignores case and surrounding spaces. UTF-8 CSV may have a BOM, CRLF line endings, and blank lines. Quote values with commas, such as `"12,480"` in a session-count column. Every data row needs a p-value in [0, 1] in decimal or scientific notation.
 
 ## In the browser
 
-[docs/index.html](docs/index.html) is a page where the design can be changed with sliders. It runs from a local copy without a server.
+Get a local copy for the browser, JavaScript examples, and tests.
+
+```sh
+git clone https://github.com/ByronLi0207/fdr-cliff.git
+cd fdr-cliff
+```
+
+Open [docs/index.html](docs/index.html) from the local copy in a browser. The sliders work without a server.
 
 ## From JavaScript
+
+Paste this into Node.js from the repository root.
 
 ```js
 const { bhLaw, gaussianCdf, bhOutcome } = require("./docs/core.js");
@@ -74,7 +86,7 @@ console.log(law.summary.reportProbability.toFixed(4)); // 0.5148
 console.log(bhOutcome([0.8, 0.029, 0.005, 0.9, 0.021], 0.05).rejectedIndices); // [1, 2, 4]
 ```
 
-`law.joint` lists the probability of every (discoveries, false discoveries) pair. Custom p-value distributions and the numerical details are described in [docs/api.md](docs/api.md).
+`law.joint` lists the occupied (discoveries, false discoveries) pairs and their masses. Custom p-value distributions and the numerical details are described in [docs/api.md](docs/api.md).
 
 ## Why "cliff"
 
@@ -86,11 +98,14 @@ In band 4, one small null p-value is enough to pull all three signals into the l
 
 ## Limits
 
-- Independent p-values, with uniform nulls.
-- At most 256 tests, and at most 262,144 count states. The number of states is the product of (group size + 1) over groups of tests with the same effect, so designs with a few distinct effect sizes are fine and designs with many are not.
-- The command line covers one-sided z-tests. Other alternatives need the JavaScript API.
+- The exact distribution assumes independent p-values with uniform nulls.
+- The exact distribution allows up to 256 tests and 262,144 count states. Multiply (group size + 1) over the distinct effects and include the null group.
+- For the exact distribution, the command line covers one-sided z-tests. Use the JavaScript API for other alternatives.
+- CSV adjustment can handle families larger than 256 tests.
 
 ## Tests
+
+Run from the repository root with Node.js, Python 3, and Make.
 
 ```sh
 make test

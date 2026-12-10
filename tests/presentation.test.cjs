@@ -94,6 +94,15 @@ test('a pFDR just below one displays as strictly below 100 percent', () => {
   assert.equal(row.children[1].children[1].textContent, '<100%');
 });
 
+test('the readout shows exact certainty when every screen returns a list', () => {
+  const page = render({signals: 3, band: 1, target: 5});
+  assert.equal(page.get('report').textContent, '100%');
+  assert.match(page.get('mechanism-detail').textContent, /Every screen returns a list/);
+  const row = page.get('series-body').firstChild;
+  assert.equal(row.children[3].children[1].textContent, '100%');
+  assert.equal(row.children[4].children[1].textContent, '100%');
+});
+
 test('positive true-discovery mass keeps conditional false shares below a rounded one', () => {
   const page = render({signals: 1, band: 12});
   const row = page.get('series-body').children.at(-1);
