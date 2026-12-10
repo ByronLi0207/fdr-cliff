@@ -122,6 +122,21 @@ test('the introductory FDR follows the BH target and signal count', () => {
   assert.equal(page.get('fdr').textContent, '17.5%');
 });
 
+test('the introduction links the 0.37-point change to a separate model', () => {
+  const page = render({signals: 3, band: 4, target: 5});
+  assert.equal(page.get('pfdr').textContent, '27.01%');
+  page.get('band').value = 5;
+  page.get('band').listeners.input();
+  assert.equal(page.get('pfdr').textContent, '78.69%');
+
+  const intro = html.split('<figure')[0];
+  const report = intro.match(/\bseparate <a href="([^"]+)">[^<]+<\/a>[^<]*0\.37 percentage points/);
+  assert.ok(report, 'The 0.37-point comparison should identify a separate linked calculation');
+  const url = new URL(report[1]);
+  assert.equal(url.pathname, '/ByronLi0207/fdr-cliff/blob/main/validation/results.md');
+  assert.equal(url.hash, '#continuous-alternatives-centered-in-adjacent-bands');
+});
+
 test('the main slider exposes the selected band’s p-value boundaries', () => {
   assert.match(html, /<span id="interval" class="band-interval">/);
   const page = render({signals: 3, band: 4, target: 5});

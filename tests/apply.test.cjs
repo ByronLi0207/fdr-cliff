@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
 const { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
+const { tmpdir } = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
 
@@ -138,6 +139,47 @@ test('grouped apply handles spreadsheet CSV and prints rows with --details', t =
     + '008,"search, mobile",.01,950,returning,0.01,true\n'
     + '009,"Search, mobile",.02,930,desktop,0.03,false\n');
   assert.ok(result.stdout.endsWith(result.csv));
+});
+
+test('the README grouped example runs from an empty directory', { skip: process.platform === 'win32' }, t => {
+  const root = path.join(__dirname, '..');
+  const readme = readFileSync(path.join(root, 'README.md'), 'utf8');
+  const command = readme.match(/^\| Adjust each predefined family on its own \| `([^`]+)` \|/m);
+  assert.ok(command, 'Missing grouped CSV command in the README');
+  const cwd = mkdtempSync(path.join(tmpdir(), 'fdr-cliff-readme-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const sample = path.join(root, 'examples', 'experiment-families.csv');
+  // Use the checked-in sample and CLI so the documented command runs offline.
+  const shell = `
+    node_bin=$1 cli=$2 sample=$3
+    curl() {
+      [ "$1" = -fsSL ] && [ "$2" = -o ] &&
+        [ "$4" = https://raw.githubusercontent.com/ByronLi0207/fdr-cliff/main/examples/experiment-families.csv ] &&
+        cp "$sample" "$3"
+    }
+    npx() {
+      [ "$1" = github:ByronLi0207/fdr-cliff ] || return 1
+      shift
+      "$node_bin" "$cli" "$@"
+    }
+    ${command[1]}
+  `;
+  const result = spawnSync('sh', ['-c', shell, 'readme', process.execPath, cli, sample], {
+    cwd, encoding: 'utf8',
+  });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^BH at q = 0\.05 rejected 2 of 4 tests across 2 families\./);
+});
+
+test('grouped apply rejects using the p-value column as the family column', t => {
+  const result = apply(t, '\nmetric, P_Value \nrevenue,0.03\nactivation,0.04\nretention,0.5\n',
+    ['--group-column', ' P_VALUE ']);
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /^fdr-cliff: "input\.csv": line 2, column 2 \(" P_Value "\)/);
+  assert.match(result.stderr, /p-value.*family.*--group-column.*remove/i);
+  assert.equal(result.stdout, '');
+  assert.equal(result.csv, undefined);
 });
 
 test('grouped apply locates invalid headers and cells in the input file', async t => {

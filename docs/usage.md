@@ -4,7 +4,7 @@
 
 The tool computes the probabilities directly. Use the [main example](../README.md#command-line) to get started.
 
-The tests are one-sided z-tests. Divide each assumed true effect by its standard error. For an effect of 0.04 and a standard error of 0.02, use `--effects 2` (0.04 / 0.02). Any unlisted tests are true nulls.
+The tests are upper-tail z-tests. Divide each assumed true effect by its standard error. For an effect of 0.04 and a standard error of 0.02, use `--effects 2` (0.04 / 0.02). Any unlisted tests have zero effect.
 
 | Option | Meaning | Default |
 | --- | --- | --- |
@@ -13,11 +13,15 @@ The tests are one-sided z-tests. Divide each assumed true effect by its standard
 | `--q` | BH target level in (0, 1] | 0.05 |
 | `--table` | print probabilities by discovery count to six decimal places, omitting values below 0.0000005 | |
 
-Zero effects count as nulls. If the first effect is negative, use `--effects=-1,2`.
+The tool uses a point null at zero to label discoveries true or false. For an
+upper-tail test of H0 (effect ≤ 0), rejections at negative effects are false.
+With that null and negative effects, use the total discovery probability and
+the discovery-count table.
 
 - Design calculations allow up to 256 tests. Many distinct effects can hit the calculation limit sooner. The limit is 262,144 combinations of counts. Multiply (group size + 1) across the distinct effects and the null group to check a design.
 
 This example uses one negative effect and sets the target to 0.1.
+Use the equals sign when the first effect is negative.
 
 ```sh
 npx github:ByronLi0207/fdr-cliff --tests 24 --effects=-1,2 --q 0.1
@@ -26,6 +30,10 @@ npx github:ByronLi0207/fdr-cliff --tests 24 --effects=-1,2 --q 0.1
 ```text
 At least one discovery in 33.69% of screens.
 24 tests, 2 with a true effect (z = -1, 2). BH target q = 0.1.
+
+True and false counts use a point null at zero.
+For an upper-tail test of H0 (effect <= 0), rejections at negative effects are
+false. With that null and negative effects, use only the total discovery results.
 
 Across all screens
   At least one true discovery                            27.86%
@@ -121,10 +129,11 @@ sales,0.10,0.1,false
 
 ## Apply BH within predefined families
 
-Run this from the cloned repository root. The example uses synthetic experiment data.
+Download the synthetic sample and adjust p-values within each family.
 
 ```sh
-npx github:ByronLi0207/fdr-cliff --apply examples/experiment-families.csv --out adjusted-families.csv --group-column family
+curl -fsSL -o experiment-families.csv https://raw.githubusercontent.com/ByronLi0207/fdr-cliff/main/examples/experiment-families.csv
+npx github:ByronLi0207/fdr-cliff --apply experiment-families.csv --out adjusted-families.csv --group-column family
 ```
 
 ```text
@@ -136,15 +145,16 @@ Open "adjusted-families.csv" for adjusted p-values and decisions.
 
 Define families before seeing the results. Choosing families afterward can invalidate FDR control. The target `q` applies within each family under the usual BH assumptions.
 
-Every row needs a family label. Labels are case-sensitive, with surrounding spaces ignored for grouping. `--details` also prints the adjusted CSV after the summary.
+Put the family labels in a separate column. Every row needs a label. Labels
+are case-sensitive, with surrounding spaces ignored for grouping.
 
 ## Print the adjusted rows
 
-Run this from the cloned repository root. Use `--details` to show the rows in
-the terminal and save them to a CSV.
+Use `--details` to show the rows in the terminal and save them to a CSV.
+Use the sample downloaded under [Apply BH within predefined families](#apply-bh-within-predefined-families).
 
 ```sh
-npx github:ByronLi0207/fdr-cliff --apply examples/experiment-families.csv --out detailed-families.csv --group-column family --details
+npx github:ByronLi0207/fdr-cliff --apply experiment-families.csv --out detailed-families.csv --group-column family --details
 ```
 
 ```text
@@ -169,11 +179,18 @@ git clone https://github.com/ByronLi0207/fdr-cliff.git
 cd fdr-cliff
 ```
 
-Open the interactive example in a browser. It uses 24 tests, and the Gaussian view uses fixed effects of 1, 2, and 3. The sliders work without a server. [docs/index.html](index.html)
+On macOS, open the interactive example from the repository root.
+
+```sh
+open docs/index.html
+```
+
+You can also open the file in your browser. The sliders work without a server.
+The example uses 24 tests. The Gaussian view uses fixed effects of 1, 2, and 3.
 
 ## Use the tool from JavaScript
 
-Run this from the repository root.
+Run this from the [cloned repository root](#open-the-interactive-example).
 
 ```sh
 node - <<'JS'
@@ -201,13 +218,14 @@ BH controls the false discovery rate averaged over all screens, including the sc
 
 The k-th BH cutoff is qk/m. Suppose three real signals have p-values that all fall between the same two neighbouring cutoffs, and call that position the band. With 24 tests at q = 0.05, moving the signals from band 4 to band 5 raises the average false share of the non-empty lists from 27.0% to 78.7%. The FDR is 4.375% in both cases.
 
-![Average false share of non-empty discovery lists by signal band. It steps from 27.0% in band 4 to 78.7% in band 5, while the FDR stays at 4.375%.](figures/first-view.png)
+[View the band plot](figures/first-view.png)
 
 In band 4, one small null p-value is enough to pull all three signals into the list. In band 5 it takes two, so most lists that appear are opened by a null on its own. More cases are in [paper/summary.md](../paper/summary.md), and the derivation is in [paper/method.md](../paper/method.md).
 
 ## Run the tests
 
-Run from the repository root with Node.js, Python 3, and Make.
+Run from the [cloned repository root](#open-the-interactive-example) with
+Node.js, Python 3, and Make.
 
 ```sh
 make test

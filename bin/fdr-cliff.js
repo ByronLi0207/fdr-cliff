@@ -5,15 +5,20 @@ const { bhLaw, gaussianCdf } = require("../docs/core.js");
 const { applyCsv } = require("./apply-csv.js");
 
 const maxTests = 256;
+const pointNullNote = `True and false counts use a point null at zero.
+For an upper-tail test of H0 (effect <= 0), rejections at negative effects are
+false. With that null and negative effects, use only the total discovery results.`;
 const usage = `Usage:
   fdr-cliff --tests <m> --effects <z1,z2,...> [--q 0.05] [--table]
   fdr-cliff --apply <input.csv> --out <output.csv> [--p-column p_value] [--q 0.05]
             [--group-column <name> [--details]]
 
 Exact distribution of Benjamini-Hochberg discoveries for m independent
-one-sided z-tests. For a true effect of 0.04 and a standard error of 0.02,
+upper-tail z-tests. For a true effect of 0.04 and a standard error of 0.02,
 use --effects 2 (0.04 / 0.02). Unlisted tests and zero effects are true nulls.
 Many distinct effects can hit the calculation limit below ${maxTests} tests.
+
+${pointNullNote}
 
 With --apply, each CSV is one testing family by default. Use --group-column
 for separate BH adjustments in predefined families. Choosing families after
@@ -154,6 +159,7 @@ const printRows = rows => {
 const shifts = effects.length ? ` (z = ${effects.join(", ")})` : "";
 console.log(`At least one discovery in ${percent(s.reportProbability, s.logReportProbability)} of screens.`);
 console.log(`${m} ${m === 1 ? "test" : "tests"}, ${effects.length} with a true effect${shifts}. BH target q = ${q}.`);
+if (effects.some(effect => effect < 0)) console.log(`\n${pointNullNote}`);
 console.log("\nAcross all screens");
 printRows(allScreens);
 console.log("\nAmong screens with discoveries");

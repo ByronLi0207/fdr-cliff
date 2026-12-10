@@ -110,6 +110,11 @@ function applyCsv(input, output, pColumn = "p_value", target = "0.05", groupColu
     if (groupIndex === -1) {
       throw new Error(`${lineLabel} ${header.lines[0]}, column ${JSON.stringify(groupColumn)}: missing family header. Add a header with this name or select an existing header with --group-column.`);
     }
+    if (groupIndex === pIndex) {
+      const location = `${lineLabel} ${header.lines[pIndex]}, column ${pIndex + 1} (${JSON.stringify(header.cells[pIndex])})`;
+      throw new Error(`${location}: the p-value column cannot also be the family column. `
+        + "Set --group-column to a separate column with predefined family labels, or remove --group-column to adjust all tests together.");
+    }
     const duplicateGroup = names.indexOf(groupName, groupIndex + 1);
     if (duplicateGroup !== -1) {
       throw new Error(`${lineLabel} ${header.lines[duplicateGroup]}, column ${duplicateGroup + 1} (${JSON.stringify(header.cells[duplicateGroup])}): duplicate family header. Rename this column so the headers are distinct.`);

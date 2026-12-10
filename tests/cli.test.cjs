@@ -34,6 +34,19 @@ test('an all-null screen counts every discovery as false', () => {
   assert.match(stdout, /Discoveries  Probability\n\s+0\s+0\.950000\n\s+1\s+0\.050000/);
 });
 
+test('negative effects explain how to read point-null counts', () => {
+  const { status, stdout } = run('--tests', '1', '--effects=-0.1');
+  assert.equal(status, 0);
+  assert.match(stdout, /^At least one discovery in 4\.05% of screens\./);
+  const intro = stdout.split('\nAcross all screens')[0].replace(/\s+/g, ' ');
+  assert.match(intro, /point null at zero/);
+  assert.match(intro, /effect <= 0.*rejections at negative effects are false/);
+  assert.match(intro, /use only the total discovery results/);
+  assert.match(stdout, /At least one true discovery\s+4\.05%/);
+  assert.match(stdout, /All discoveries false\s+0\.00%/);
+  assert.match(run('--help').stdout, /upper-tail z-tests[\s\S]*point null at zero[\s\S]*effect <= 0/);
+});
+
 test('tiny discovery probabilities use scientific notation', () => {
   for (const [effect, percent] of [['-6', '1.05e-12%'], ['-45', '2.99e-473%']]) {
     const { status, stdout } = run('--tests', '1', `--effects=${effect}`);
