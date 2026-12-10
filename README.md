@@ -51,6 +51,7 @@ Run the CSV commands on your own file. Sample files are in [examples/](examples/
 | Adjust the p-values in a CSV | `npx github:ByronLi0207/fdr-cliff --apply results.csv --out adjusted.csv` | [Apply BH to a CSV](docs/usage.md#apply-bh-to-a-csv) |
 | Use a different p-value header and target | `npx github:ByronLi0207/fdr-cliff --apply results.csv --out adjusted.csv --p-column p --q 0.02` | [Choose a p-value column](docs/usage.md#choose-a-p-value-column) |
 | Adjust each predefined family on its own | `npx github:ByronLi0207/fdr-cliff --apply results.csv --out adjusted.csv --group-column family` | [Apply BH within predefined families](docs/usage.md#apply-bh-within-predefined-families) |
+| Write an experiment report with worsening guardrails first | `npx github:ByronLi0207/fdr-cliff --apply experiments.csv --format markdown --out monthly.md` | [Write an experiment report](docs/usage.md#write-an-experiment-report) |
 
 [Open the interactive example](docs/usage.md#open-the-interactive-example) ·
 [Use the tool from JavaScript](docs/usage.md#use-the-tool-from-javascript) ·

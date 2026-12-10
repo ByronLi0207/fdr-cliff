@@ -132,7 +132,8 @@ function applyCsv(input, output, pColumn = "p_value", target = "0.05", groupColu
   const pvalues = [];
   const unavailable = new Set();
   const groups = new Map();
-  for (const { cells, lines, endLine } of rows) {
+  for (const row of rows) {
+    const { cells, lines, endLine } = row;
     if (cells.length < names.length) {
       const missing = cells.length;
       throw new Error(`${lineLabel} ${endLine}, column ${missing + 1} (${JSON.stringify(header.cells[missing])}): missing field. Add the missing field to match the header.`);
@@ -163,7 +164,7 @@ function applyCsv(input, output, pColumn = "p_value", target = "0.05", groupColu
       if (!groups.has(key)) groups.set(key, { family, indices: [] });
       groups.get(key).indices.push(records.length);
     }
-    records.push(cells);
+    records.push(row);
   }
   if (pvalues.length === 0) {
     throw new Error(`${lineLabel} ${header.endLine + 1}, column ${pIndex + 1}: expected at least one data row`);
@@ -183,19 +184,24 @@ function applyCsv(input, output, pColumn = "p_value", target = "0.05", groupColu
     }
     families.push({ family, total: indices.length, rejections, missing });
   }
-  const csv = [encodeRow([...header.cells, ...outputColumns])];
+  const rowsForReport = output === undefined;
+  const adjustedRows = [];
+  const append = rowsForReport ? (row, cells) => adjustedRows.push({ ...row, cells })
+    : (_row, cells) => adjustedRows.push(encodeRow(cells));
+  append(header, [...header.cells, ...outputColumns]);
   let rejections = 0;
   for (const [index, { adjusted, rejected }] of result.entries()) {
-    if (unavailable.has(index)) {
-      csv.push(encodeRow([...records[index], "", ""]));
-      continue;
-    }
-    csv.push(encodeRow([...records[index], adjusted, rejected]));
-    if (rejected) rejections++;
+    const row = records[index];
+    const missing = unavailable.has(index);
+    const cells = [...row.cells, missing ? "" : String(adjusted), missing ? "" : String(rejected)];
+    append(row, cells);
+    if (!missing && rejected) rejections++;
   }
-  const content = csv.join("\n") + "\n";
+  const summary = { q, total: records.length, rejections, missing: unavailable.size, families };
+  if (rowsForReport) return { ...summary, rows: adjustedRows };
+  const content = adjustedRows.join("\n") + "\n";
   writeNewFile(output, content);
-  return { q, total: records.length, rejections, missing: unavailable.size, families, csv: content };
+  return { ...summary, csv: content };
 }
 
-module.exports = { applyCsv, probability };
+module.exports = { applyCsv, csvRows, probability, writeNewFile };

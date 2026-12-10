@@ -177,6 +177,62 @@ search,E203,Search to product view,"12,480",0.03,0.03,true
 checkout,E204,Payment authorization,"10,284",0.20,0.2,false
 ```
 
+## Write an experiment report
+
+Run from the cloned repository root. The [synthetic checkout example](../examples/monthly-experiments.csv) has 96 tests in 12 experiments. Rates are percentages. Changes and marginal confidence limits are in percentage points. The input p-values are two-sided.
+
+```sh
+node bin/fdr-cliff.js --apply examples/monthly-experiments.csv --format markdown --out monthly.md
+```
+
+```text
+7 discoveries in 12 experiments. 3 worsening guardrails.
+Open "monthly.md" for the Markdown report.
+```
+
+CO241 in `monthly.md` has 2 discoveries out of 8 tests.
+
+| Metric | Role | Guardrail status | Control users | Variant users | Change (95% CI) | Unit | Adjusted p-value |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Payment error rate | guardrail | Worsened | 9,920 | 9,971 | +1.01 \[+0.40, +1.62\] | percentage points | 0.00506 |
+| Checkout completion | primary |  | 9,920 | 9,971 | +2.32 \[+1.06, +3.58\] | percentage points | 0.00244 |
+
+Each experiment shows its test and discovery counts. Its table puts significant worsening guardrails first and keeps input order within each part of the table. Each change is variant minus control. The report copies the source intervals. Set `--ci-level` if those intervals use a level other than 95%. The adjusted p-values in the report use three significant digits.
+
+You can also report an existing adjusted CSV. Give the target and family column used for its adjustment. The report uses the stored `rejected` decisions.
+
+```sh
+node bin/fdr-cliff.js --report monthly-bh.csv --group-column experiment_id --q 0.05 --out monthly.md
+```
+
+Both report commands default to `--group-column experiment_id`. Set `metric_role` to `guardrail` for a guardrail. Set `bad_direction` to `higher` or `lower` for the direction that is worse. Give the unit on each discovery row, such as `pp` for percentage points. Quote grouped numbers such as `"9,920"` and use a decimal point. Headers ignore case and surrounding spaces, and blank lines are skipped.
+
+Use `--report-columns columns.json` to map other headers. The default mapping is below. Keep only the entries you need to change. List extra ID or date headers under `keys` to copy their cell text into the table. Dates can use ISO or your export's date format.
+
+```json
+{
+  "metric": "metric", "role": "metric_role", "direction": "bad_direction",
+  "control": "control_users", "variant": "variant_users", "effect": "delta_pp",
+  "unit": "unit", "low": "ci_low_pp", "high": "ci_high_pp", "keys": []
+}
+```
+
+For the full spreadsheet, use the [adjusted CSV command](#apply-bh-within-predefined-families). It keeps the original cell text and order.
+
+### Record a run
+
+From a clean checkout, pass its full Git SHA to `--record-run`. The command prints one `Run record` line with the CSV path, group column, target, and supplied SHA. Keep that line with the input and result.
+
+```sh
+node bin/fdr-cliff.js --apply examples/experiment-families.csv --group-column family --q 0.05 --out adjusted.csv --record-run "$(git rev-parse HEAD)"
+```
+
+To rerun an archived adjustment, put its recorded SHA after `#` in the GitHub package name. This example pins a revision tested with the grouped CSV example.
+
+```sh
+npx 'github:ByronLi0207/fdr-cliff#3b1d2c4ee7e96a61ade734f353cdc00531375ebd' --apply examples/experiment-families.csv --group-column family --q 0.05 --out rerun.csv
+```
+
 ## Open the interactive example
 
 Get a local copy for the interactive example, JavaScript examples, and tests.
@@ -225,7 +281,7 @@ BH controls the false discovery rate averaged over all screens, including the sc
 
 The k-th BH cutoff is qk/m. Suppose three real signals have p-values that all fall between the same two neighbouring cutoffs, and call that position the band. With 24 tests at q = 0.05, moving the signals from band 4 to band 5 raises the average false share of the non-empty lists from 27.0% to 78.7%. The FDR is 4.375% in both cases.
 
-[View the band plot](figures/first-view.png)
+![Average false share of non-empty discovery lists by signal band. It steps from 27.0% in band 4 to 78.7% in band 5, while the FDR stays at 4.375%.](figures/first-view.png)
 
 In band 4, one small null p-value is enough to pull all three signals into the list. In band 5 it takes two, so most lists that appear are opened by a null on its own. More cases are in [paper/summary.md](../paper/summary.md), and the derivation is in [paper/method.md](../paper/method.md).
 

@@ -3,6 +3,7 @@
 const { parseArgs } = require("node:util");
 const { bhLaw, gaussianCdf } = require("../docs/core.js");
 const { applyCsv, probability } = require("./apply-csv.js");
+const { readAdjustedCsv, readReportColumns, writeReport } = require("./report-csv.js");
 
 const maxTests = 256;
 const pointNullNote = `True and false counts use a point null at zero.
@@ -12,6 +13,8 @@ const usage = `Usage:
   fdr-cliff --tests <m> --effects <z1,z2,...> [--q 0.05] [--table]
   fdr-cliff --apply <input.csv> --out <output.csv> [--p-column p_value] [--q 0.05]
             [--group-column <name>] [--keep-missing] [--details]
+  fdr-cliff --apply <input.csv> --format markdown --out <report.md> [--q 0.05]
+  fdr-cliff --report <adjusted.csv> --out <report.md> --q <source target>
 
 Exact distribution of Benjamini-Hochberg discoveries for m independent
 upper-tail z-tests. For a true effect of 0.04 and a standard error of 0.02,
@@ -31,12 +34,20 @@ Options:
   --q <q>          BH target level (default 0.05, zero allowed with --apply)
   --table          print probabilities to six decimal places, omitting values below 0.0000005
   --apply <path>   read observed p-values from a CSV file
-  --out <path>     write adjusted p-values and decisions to a new CSV file
+  --out <path>     write to a new CSV or Markdown file
   --p-column <name>  input p-value header (default p_value, case-insensitive)
   --group-column <name>  input header for predefined family labels (case-insensitive header)
   --keep-missing   count blank p-values in the family size and leave their decisions blank
   --details        print the adjusted CSV after the summary
+  --format <format>  csv (default) or markdown with --apply
+  --report <path>    report the stored decisions in an adjusted CSV
+  --report-columns <path>  read custom report header names from a JSON file
+  --ci-level <percent>  source confidence level for report intervals (default 95)
+  --record-run <sha>   print an archive line with the supplied full Git SHA
   --help           show this message
+
+Markdown reports default to --group-column experiment_id. Use --group-column
+and, with --report, --q as they were used for the adjustment.
 `;
 
 function fail(message, showUsage = true) {
@@ -50,13 +61,16 @@ try {
     tokens: true,
     options: {
       tests: { type: "string" }, effects: { type: "string" },
-      q: { type: "string", default: "0.05" },
+      q: { type: "string" },
       table: { type: "boolean", default: false },
       help: { type: "boolean", default: false },
       apply: { type: "string" }, out: { type: "string" },
       "p-column": { type: "string" }, "group-column": { type: "string" },
       "keep-missing": { type: "boolean", default: false },
       details: { type: "boolean", default: false },
+      format: { type: "string" }, report: { type: "string" },
+      "report-columns": { type: "string" }, "ci-level": { type: "string" },
+      "record-run": { type: "string" },
     },
   }));
 } catch (error) {
@@ -71,7 +85,56 @@ if (values.help) {
   process.exit(0);
 }
 const groupColumn = values["group-column"];
-if (groupColumn !== undefined && values.apply === undefined) fail("--group-column requires --apply");
+const importedReport = values.report !== undefined;
+const markdownReport = importedReport || values.format === "markdown";
+const qOption = values.q ?? "0.05";
+const revision = values["record-run"];
+if (values.format !== undefined && (values.apply === undefined || !["csv", "markdown"].includes(values.format))) {
+  fail("Use --format csv or --format markdown with --apply.", false);
+}
+if (!markdownReport && (values["report-columns"] !== undefined || values["ci-level"] !== undefined)) {
+  fail("--report-columns and --ci-level require a Markdown report.", false);
+}
+if (revision !== undefined && (!/^[0-9a-f]{40}$/i.test(revision) || (values.apply === undefined && !importedReport))) {
+  fail("Use --record-run with --apply or --report and supply the full 40-character Git SHA from that run.", false);
+}
+if (groupColumn !== undefined && values.apply === undefined && !importedReport) fail("--group-column requires --apply");
+if (markdownReport) {
+  if (values.tests !== undefined || values.effects !== undefined || values.table || values.details) {
+    fail("A Markdown report cannot be combined with --tests, --effects, --table, or --details.", false);
+  }
+  if (importedReport && (values.apply !== undefined || values["p-column"] !== undefined || values["keep-missing"])) {
+    fail("--report reads stored decisions. Use --apply for --p-column or --keep-missing.", false);
+  }
+  const input = importedReport ? values.report : values.apply;
+  if (!input || !values.out) fail("A report requires an input CSV path and a new file path with --out.", false);
+  if (importedReport && values.q === undefined) fail("Supply the --q used to adjust the input CSV.", false);
+  const group = groupColumn ?? "experiment_id";
+  const ci = (values["ci-level"] ?? "95").trim();
+  const ciLevel = Number(ci);
+  if (!/^\d+(?:\.\d+)?$/.test(ci) || ciLevel <= 0 || ciLevel >= 100) {
+    fail("--ci-level requires a percentage between 0 and 100, such as 95.", false);
+  }
+  try {
+    const q = probability(qOption.trim(), "--q");
+    const columns = readReportColumns(values["report-columns"]);
+    const rows = importedReport ? readAdjustedCsv(input)
+      : applyCsv(input, undefined, values["p-column"], qOption, group, values["keep-missing"]).rows;
+    const summary = writeReport(rows, { input, output: values.out, columns, group, q, ciLevel });
+    console.log(summary);
+    console.log(`Open ${JSON.stringify(values.out)} for the Markdown report.`);
+    printRunRecord(input, group, q);
+  } catch (error) {
+    fail(error.message, false);
+  }
+  return;
+}
+
+function printRunRecord(input, group, q) {
+  if (revision === undefined) return;
+  console.log(`Run record: input=${JSON.stringify(input)} group_column=${JSON.stringify(group?.trim() ?? null)} q=${q} git_sha=${revision.toLowerCase()}`);
+}
+
 if (values.details && values.apply === undefined) fail("--details requires --apply");
 if (values["keep-missing"] && values.apply === undefined) fail("--keep-missing requires --apply");
 if (values.apply !== undefined) {
@@ -81,7 +144,7 @@ if (values.apply !== undefined) {
   }
   try {
     const { q, total, rejections, missing, families, csv } = applyCsv(
-      values.apply, values.out, values["p-column"], values.q, groupColumn, values["keep-missing"],
+      values.apply, values.out, values["p-column"], qOption, groupColumn, values["keep-missing"],
     );
     const scope = families.length ? ` across ${families.length} ${families.length === 1 ? "family" : "families"}` : "";
     const unit = families.length && total === 1 ? "test" : "tests";
@@ -91,6 +154,7 @@ if (values.apply !== undefined) {
       console.log(`  ${JSON.stringify(family)}: rejected ${rejections} of ${total} ${total === 1 ? "test" : "tests"}${missingNote(missing)}.`);
     }
     console.log(`Open ${JSON.stringify(values.out)} for adjusted p-values and decisions.`);
+    printRunRecord(values.apply, groupColumn, q);
     if (values.details) process.stdout.write(`\n${csv}`);
   } catch (error) {
     fail(error.message, false);
@@ -105,7 +169,7 @@ if (values.tests === undefined || values.effects === undefined) fail("--tests an
 const m = Number(values.tests);
 if (!Number.isInteger(m) || m < 1 || m > maxTests) fail(`--tests must be an integer from 1 to ${maxTests}`);
 const targetError = "--q must be greater than 0 and at most 1. Use a representable decimal such as 0.05.";
-const target = values.q.trim();
+const target = qOption.trim();
 let q;
 try {
   // Keep the previously accepted hexadecimal, octal, and binary forms of 1.

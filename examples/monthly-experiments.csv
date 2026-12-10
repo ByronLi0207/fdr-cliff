@@ -1,0 +1,97 @@
+experiment_id,metric,metric_role,bad_direction,control_users,variant_users,control_rate_pct,variant_rate_pct,delta_pp,unit,ci_low_pp,ci_high_pp,p_value
+CO241,Checkout completion,primary,lower,"9,920","9,971",69.9698,72.2896,2.32,pp,1.06,3.58,0.000304890057498853
+CO241,Payment error rate,guardrail,higher,"9,920","9,971",4.6371,5.6464,1.01,pp,0.40,1.62,0.00126461909670213
+CO241,Checkout timeout rate,guardrail,higher,"9,920","9,971",2.0867,1.9557,-0.13,pp,-0.52,0.26,0.511478269982376
+CO241,Duplicate charge rate,guardrail,higher,"9,920","9,971",0.2319,0.1805,-0.05,pp,-0.18,0.07,0.424945668821033
+CO241,Coupon redemption rate,secondary,lower,"9,920","9,971",10.2823,10.2397,-0.04,pp,-0.89,0.80,0.921209284637383
+CO241,Express payment use,secondary,lower,"9,920","9,971",19.2540,19.6871,0.43,pp,-0.67,1.53,0.440564342401278
+CO241,Address autofill use,secondary,lower,"9,920","9,971",42.1976,42.8944,0.70,pp,-0.68,2.07,0.320279376336985
+CO241,Guest checkout use,secondary,lower,"9,920","9,971",30.8468,32.0128,1.17,pp,-0.12,2.46,0.0764917803042412
+CO242,Checkout completion,primary,lower,"12,836","12,947",70.8087,73.2061,2.40,pp,1.30,3.49,1.7985657003152e-05
+CO242,Payment error rate,guardrail,higher,"12,836","12,947",5.0873,5.2985,0.21,pp,-0.33,0.75,0.444578493776472
+CO242,Checkout timeout rate,guardrail,higher,"12,836","12,947",2.9293,2.8655,-0.06,pp,-0.47,0.35,0.760330265291751
+CO242,Duplicate charge rate,guardrail,higher,"12,836","12,947",0.2337,0.2163,-0.02,pp,-0.13,0.10,0.767469275067358
+CO242,Coupon redemption rate,secondary,lower,"12,836","12,947",9.9018,9.4925,-0.41,pp,-1.13,0.31,0.266820430120432
+CO242,Express payment use,secondary,lower,"12,836","12,947",22.4758,23.2100,0.73,pp,-0.29,1.76,0.160299364898073
+CO242,Address autofill use,secondary,lower,"12,836","12,947",37.0443,37.5145,0.47,pp,-0.71,1.65,0.43494897168009
+CO242,Guest checkout use,secondary,lower,"12,836","12,947",27.0333,27.1260,0.09,pp,-0.99,1.18,0.867088433031966
+CO243,Checkout completion,primary,lower,"12,775","12,782",68.7750,69.3319,0.56,pp,-0.58,1.69,0.335545813502395
+CO243,Payment error rate,guardrail,higher,"12,775","12,782",5.0802,4.9288,-0.15,pp,-0.69,0.38,0.578799203476335
+CO243,Checkout timeout rate,guardrail,higher,"12,775","12,782",2.4266,2.5974,0.17,pp,-0.21,0.55,0.383001994182802
+CO243,Duplicate charge rate,guardrail,higher,"12,775","12,782",0.3131,0.3051,-0.01,pp,-0.14,0.13,0.90834926435135
+CO243,Coupon redemption rate,secondary,lower,"12,775","12,782",11.5773,11.4536,-0.12,pp,-0.91,0.66,0.756759613115743
+CO243,Express payment use,secondary,lower,"12,775","12,782",21.4247,22.2266,0.80,pp,-0.21,1.81,0.120691980317254
+CO243,Address autofill use,secondary,lower,"12,775","12,782",37.4795,37.8188,0.34,pp,-0.85,1.53,0.575570889951742
+CO243,Guest checkout use,secondary,lower,"12,775","12,782",28.7906,29.0643,0.27,pp,-0.84,1.39,0.629448821379098
+CO244,Checkout completion,primary,lower,"11,568","11,553",68.6290,67.9997,-0.63,pp,-1.83,0.57,0.303754654913538
+CO244,Payment error rate,guardrail,higher,"11,568","11,553",4.4260,4.0596,-0.37,pp,-0.89,0.15,0.166879745356998
+CO244,Checkout timeout rate,guardrail,higher,"11,568","11,553",1.9364,2.7872,0.85,pp,0.46,1.24,2.03553513890214e-05
+CO244,Duplicate charge rate,guardrail,higher,"11,568","11,553",0.3544,0.3462,-0.01,pp,-0.16,0.14,0.916012399310653
+CO244,Coupon redemption rate,secondary,lower,"11,568","11,553",12.3098,12.0402,-0.27,pp,-1.11,0.57,0.530678417944659
+CO244,Express payment use,secondary,lower,"11,568","11,553",23.3489,22.9291,-0.42,pp,-1.51,0.67,0.449170616187795
+CO244,Address autofill use,secondary,lower,"11,568","11,553",40.9232,40.5609,-0.36,pp,-1.63,0.90,0.575027418575052
+CO244,Guest checkout use,secondary,lower,"11,568","11,553",33.2728,32.7447,-0.53,pp,-1.74,0.68,0.393215289967643
+CO245,Checkout completion,primary,lower,"9,187","9,290",69.3262,69.9892,0.66,pp,-0.66,1.99,0.327007397777347
+CO245,Payment error rate,guardrail,higher,"9,187","9,290",4.3540,4.1765,-0.18,pp,-0.76,0.41,0.550654138289828
+CO245,Checkout timeout rate,guardrail,higher,"9,187","9,290",2.3403,2.2067,-0.13,pp,-0.56,0.30,0.54247503091483
+CO245,Duplicate charge rate,guardrail,higher,"9,187","9,290",0.3919,0.4413,0.05,pp,-0.14,0.24,0.601559156480191
+CO245,Coupon redemption rate,secondary,lower,"9,187","9,290",10.6346,9.9677,-0.67,pp,-1.54,0.21,0.135954695077381
+CO245,Express payment use,secondary,lower,"9,187","9,290",22.1509,22.4435,0.29,pp,-0.91,1.49,0.632788470619337
+CO245,Address autofill use,secondary,lower,"9,187","9,290",36.0618,37.4812,1.42,pp,0.03,2.81,0.0454113347199573
+CO245,Guest checkout use,secondary,lower,"9,187","9,290",31.7187,31.5716,-0.15,pp,-1.49,1.19,0.829742824959842
+CO246,Checkout completion,primary,lower,"12,228","12,256",68.0160,68.0891,0.07,pp,-1.10,1.24,0.90241897359159
+CO246,Payment error rate,guardrail,higher,"12,228","12,256",4.9640,4.6834,-0.28,pp,-0.82,0.26,0.305567412374256
+CO246,Checkout timeout rate,guardrail,higher,"12,228","12,256",2.8950,2.9292,0.03,pp,-0.39,0.46,0.873630236085443
+CO246,Duplicate charge rate,guardrail,higher,"12,228","12,256",0.2044,0.1958,-0.01,pp,-0.12,0.10,0.879967816957307
+CO246,Coupon redemption rate,secondary,lower,"12,228","12,256",10.7049,10.7866,0.08,pp,-0.69,0.86,0.836651160687833
+CO246,Express payment use,secondary,lower,"12,228","12,256",18.8338,21.6302,2.80,pp,1.79,3.80,5.05283691432804e-08
+CO246,Address autofill use,secondary,lower,"12,228","12,256",36.5718,37.0349,0.46,pp,-0.75,1.67,0.452466638651625
+CO246,Guest checkout use,secondary,lower,"12,228","12,256",31.5669,31.1929,-0.37,pp,-1.54,0.79,0.528309620202139
+CO247,Checkout completion,primary,lower,"12,408","12,421",70.9542,70.6706,-0.28,pp,-1.41,0.85,0.6231068825831
+CO247,Payment error rate,guardrail,higher,"12,408","12,421",4.4004,4.5648,0.16,pp,-0.35,0.68,0.531180888253523
+CO247,Checkout timeout rate,guardrail,higher,"12,408","12,421",2.2163,2.2623,0.05,pp,-0.32,0.41,0.806557371364425
+CO247,Duplicate charge rate,guardrail,higher,"12,408","12,421",0.2498,0.5958,0.35,pp,0.18,0.51,2.64233971880243e-05
+CO247,Coupon redemption rate,secondary,lower,"12,408","12,421",10.2353,10.8767,0.64,pp,-0.12,1.41,0.100032762332652
+CO247,Express payment use,secondary,lower,"12,408","12,421",20.8736,20.8920,0.02,pp,-0.99,1.03,0.971537801552607
+CO247,Address autofill use,secondary,lower,"12,408","12,421",35.3401,35.3434,0.00,pp,-1.19,1.19,0.995703916716302
+CO247,Guest checkout use,secondary,lower,"12,408","12,421",29.1264,29.1200,-0.01,pp,-1.14,1.12,0.991239846024304
+CO248,Checkout completion,primary,lower,"9,822","9,715",65.9133,65.0335,-0.88,pp,-2.21,0.45,0.195927605041488
+CO248,Payment error rate,guardrail,higher,"9,822","9,715",5.2433,4.8379,-0.41,pp,-1.02,0.21,0.195201490127875
+CO248,Checkout timeout rate,guardrail,higher,"9,822","9,715",2.3926,2.6145,0.22,pp,-0.22,0.66,0.320891000625504
+CO248,Duplicate charge rate,guardrail,higher,"9,822","9,715",0.2443,0.1647,-0.08,pp,-0.21,0.05,0.217608557044247
+CO248,Coupon redemption rate,secondary,lower,"9,822","9,715",9.8656,9.5522,-0.31,pp,-1.14,0.52,0.459473653863946
+CO248,Express payment use,secondary,lower,"9,822","9,715",20.0570,19.3824,-0.67,pp,-1.79,0.44,0.236009572151554
+CO248,Address autofill use,secondary,lower,"9,822","9,715",37.1207,38.2398,1.12,pp,-0.24,2.48,0.106523811391245
+CO248,Guest checkout use,secondary,lower,"9,822","9,715",30.5640,30.9213,0.36,pp,-0.94,1.65,0.588488903359678
+CO249,Checkout completion,primary,lower,"9,893","9,862",66.2388,66.3658,0.13,pp,-1.19,1.45,0.850124314362037
+CO249,Payment error rate,guardrail,higher,"9,893","9,862",4.6902,3.5895,-1.10,pp,-1.66,-0.55,0.000102468446371867
+CO249,Checkout timeout rate,guardrail,higher,"9,893","9,862",1.8195,1.7441,-0.08,pp,-0.44,0.29,0.688744155446087
+CO249,Duplicate charge rate,guardrail,higher,"9,893","9,862",0.2426,0.2129,-0.03,pp,-0.16,0.10,0.661942841587263
+CO249,Coupon redemption rate,secondary,lower,"9,893","9,862",10.3811,10.6571,0.28,pp,-0.58,1.13,0.527262540595377
+CO249,Express payment use,secondary,lower,"9,893","9,862",21.0553,21.3344,0.28,pp,-0.86,1.42,0.631249992694852
+CO249,Address autofill use,secondary,lower,"9,893","9,862",36.8038,36.5950,-0.21,pp,-1.55,1.14,0.760801790521249
+CO249,Guest checkout use,secondary,lower,"9,893","9,862",29.8090,29.5376,-0.27,pp,-1.55,1.00,0.676369070407089
+CO250,Checkout completion,primary,lower,"9,987","9,938",70.1712,70.7084,0.54,pp,-0.73,1.80,0.406053876764346
+CO250,Payment error rate,guardrail,higher,"9,987","9,938",4.8463,4.5381,-0.31,pp,-0.90,0.28,0.303692401756166
+CO250,Checkout timeout rate,guardrail,higher,"9,987","9,938",2.5433,2.5760,0.03,pp,-0.41,0.47,0.883939404291432
+CO250,Duplicate charge rate,guardrail,higher,"9,987","9,938",0.3304,0.2717,-0.06,pp,-0.21,0.09,0.449120573837166
+CO250,Coupon redemption rate,secondary,lower,"9,987","9,938",10.4636,10.4649,0.00,pp,-0.85,0.85,0.997645900668547
+CO250,Express payment use,secondary,lower,"9,987","9,938",20.4065,19.9437,-0.46,pp,-1.58,0.65,0.415596956276647
+CO250,Address autofill use,secondary,lower,"9,987","9,938",43.1861,42.9261,-0.26,pp,-1.64,1.12,0.710937695497052
+CO250,Guest checkout use,secondary,lower,"9,987","9,938",32.8427,33.7090,0.87,pp,-0.44,2.17,0.194420462261561
+CO251,Checkout completion,primary,lower,"14,551","14,457",69.0674,70.0768,1.01,pp,-0.05,2.07,0.0617167749988759
+CO251,Payment error rate,guardrail,higher,"14,551","14,457",4.6526,4.5791,-0.07,pp,-0.56,0.41,0.765458599639284
+CO251,Checkout timeout rate,guardrail,higher,"14,551","14,457",2.0067,1.9091,-0.10,pp,-0.42,0.22,0.548457413965739
+CO251,Duplicate charge rate,guardrail,higher,"14,551","14,457",0.2955,0.3251,0.03,pp,-0.10,0.16,0.650536803432428
+CO251,Coupon redemption rate,secondary,lower,"14,551","14,457",9.8344,10.1612,0.33,pp,-0.36,1.02,0.353553895969653
+CO251,Express payment use,secondary,lower,"14,551","14,457",20.3835,20.1148,-0.27,pp,-1.19,0.66,0.569138282618868
+CO251,Address autofill use,secondary,lower,"14,551","14,457",40.3134,41.1012,0.79,pp,-0.34,1.92,0.172061525772016
+CO251,Guest checkout use,secondary,lower,"14,551","14,457",32.2933,32.3373,0.04,pp,-1.03,1.12,0.93619720499683
+CO252,Checkout completion,primary,lower,"14,239","14,206",70.3209,69.7804,-0.54,pp,-1.61,0.52,0.319611358997087
+CO252,Payment error rate,guardrail,higher,"14,239","14,206",4.6773,4.4699,-0.21,pp,-0.69,0.28,0.40258927794871
+CO252,Checkout timeout rate,guardrail,higher,"14,239","14,206",2.8794,2.7876,-0.09,pp,-0.48,0.29,0.64059645376842
+CO252,Duplicate charge rate,guardrail,higher,"14,239","14,206",0.3441,0.3027,-0.04,pp,-0.17,0.09,0.538249817382481
+CO252,Coupon redemption rate,secondary,lower,"14,239","14,206",11.8548,11.7204,-0.13,pp,-0.88,0.62,0.725298695218994
+CO252,Express payment use,secondary,lower,"14,239","14,206",18.4634,18.6330,0.17,pp,-0.73,1.07,0.712910172339301
+CO252,Address autofill use,secondary,lower,"14,239","14,206",40.7262,40.6026,-0.12,pp,-1.27,1.02,0.831941618544353
+CO252,Guest checkout use,secondary,lower,"14,239","14,206",28.0638,28.1712,0.11,pp,-0.94,1.15,0.840303922949952
