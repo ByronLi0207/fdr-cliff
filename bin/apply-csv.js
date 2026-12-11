@@ -75,7 +75,7 @@ function writeNewFile(output, content) {
   }
 }
 
-function applyCsv(input, output, pColumn = "p_value", target = "0.05", groupColumn, keepMissing = false) {
+function applyCsv(input, output, pColumn = "p_value", target = "0.05", groupColumn, keepMissing = false, checkHeader) {
   const q = probability(target.trim(), "--q");
   const name = pColumn.trim().toLowerCase();
   if (!name) throw new Error("--p-column requires a nonblank header name");
@@ -95,6 +95,7 @@ function applyCsv(input, output, pColumn = "p_value", target = "0.05", groupColu
   const header = rows.next().value;
   if (!header) throw new Error(`${lineLabel} 1, column 1: expected a CSV header`);
   const names = header.cells.map(cell => cell.trim().toLowerCase());
+  checkHeader?.(header, names, pColumn);
   const pIndex = names.indexOf(name);
   if (pIndex === -1) {
     const location = grouped ? `, column ${JSON.stringify(pColumn)}` : "";
@@ -197,4 +198,4 @@ function applyCsv(input, output, pColumn = "p_value", target = "0.05", groupColu
   return { ...summary, csv: content };
 }
 
-module.exports = { applyCsv, csvRows, encodeRow, probability, writeNewFile };
+module.exports = { applyCsv, csvRows, encodeRow, outputColumns, probability, writeNewFile };

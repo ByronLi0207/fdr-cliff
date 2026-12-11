@@ -3,7 +3,7 @@
 const { parseArgs } = require("node:util");
 const { bhLaw, gaussianCdf } = require("../docs/core.js");
 const { applyCsv, probability } = require("./apply-csv.js");
-const { readAdjustedCsv, readReportColumns, writeReport } = require("./report-csv.js");
+const { checkMarkdownHeaders, readAdjustedCsv, readReportColumns, writeReport } = require("./report-csv.js");
 
 const maxTests = 256;
 const pointNullNote = `True and false counts use a point null at zero.
@@ -129,11 +129,13 @@ if (reportRequested) {
   try {
     const q = probability(qOption.trim(), "--q");
     const columns = readReportColumns(values["report-columns"]);
+    const options = { input, output: values.out, columns, group, q, ciLevel, includePlanned, plan, markdownReport };
+    const checkHeader = markdownReport
+      ? (header, names, pColumn) => checkMarkdownHeaders(header, names, pColumn, options)
+      : undefined;
     const rows = importedReport ? readAdjustedCsv(input)
-      : applyCsv(input, undefined, values["p-column"], qOption, group, values["keep-missing"]).rows;
-    const summary = writeReport(rows, {
-      input, output: values.out, columns, group, q, ciLevel, includePlanned, plan, markdownReport,
-    });
+      : applyCsv(input, undefined, values["p-column"], qOption, group, values["keep-missing"], checkHeader).rows;
+    const summary = writeReport(rows, options);
     console.log(summary);
     console.log(`Open ${JSON.stringify(values.out)} for the ${markdownReport ? "Markdown report" : "guardrail CSV"}.`);
   } catch (error) {

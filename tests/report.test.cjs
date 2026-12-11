@@ -27,6 +27,26 @@ function workspace(t) {
   };
 }
 
+test('lists all missing input columns for a Markdown report', t => {
+  const { write, exists, run } = workspace(t);
+  write('plain.csv', 'experiment_id,metric,p_value\nA,Checkout,.01\n');
+  const result = run('--apply', 'plain.csv', '--format', 'markdown', '--out', 'report.md');
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /^fdr-cliff: "plain\.csv": line 1: missing required report columns: "metric_role", "bad_direction", "control_users", "variant_users", "delta_pp", "unit", "ci_low_pp", "ci_high_pp"\./);
+  assert.match(result.stderr, /Add these headers or rename existing columns.*--report-columns/);
+  assert.equal(result.stdout, '');
+  assert.equal(exists('report.md'), false);
+
+  write('mapped.csv', '\uFEFF\r\n Metric , Kind , Unit \r\nCheckout,primary,pp\r\n');
+  write('columns.json', JSON.stringify({ role: 'kind', effect: 'Change', keys: ['Readout date'] }));
+  write('plan.csv', 'experiment_key,variant_key,metric_key,limit,unit\nA,B,C,.2,pp\n');
+  const mapped = run('--apply', 'mapped.csv', '--format', 'markdown', '--out', 'report.md',
+    '--p-column', 'P', '--group-column', 'Family', '--report-columns', 'columns.json', '--guardrail-plan', 'plan.csv');
+  assert.equal(mapped.status, 2, mapped.stderr);
+  assert.match(mapped.stderr, /^fdr-cliff: "mapped\.csv": line 2: missing required report columns: "P", "Family", "bad_direction", "Change", "ci_low_pp", "ci_high_pp", "Readout date", "variant_key", "metric_key"\./);
+  assert.equal(exists('report.md'), false);
+});
+
 test('reports the same discoveries from raw or adjusted CSV, with worsening guardrails first', t => {
   const { write, read, run } = workspace(t);
   write('input.csv', sample);

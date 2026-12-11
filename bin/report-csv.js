@@ -2,7 +2,7 @@
 
 const { readFileSync } = require("node:fs");
 const { basename } = require("node:path");
-const { csvRows, encodeRow, probability, writeNewFile } = require("./apply-csv.js");
+const { csvRows, encodeRow, outputColumns, probability, writeNewFile } = require("./apply-csv.js");
 const { version } = require("../package.json");
 
 const defaults = {
@@ -11,6 +11,36 @@ const defaults = {
   unit: "unit", low: "ci_low_pp", high: "ci_high_pp",
 };
 const defaultPlanKeys = { variantKey: "variant_key", metricKey: "metric_key" };
+
+function reportFields(columns, includePlanned, markdownReport) {
+  const { keys, variantKey = defaultPlanKeys.variantKey, metricKey = defaultPlanKeys.metricKey, ...fields } = columns;
+  if (includePlanned) {
+    delete fields.control;
+    delete fields.variant;
+  }
+  if (!markdownReport) {
+    delete fields.metric;
+    delete fields.effect;
+  }
+  return { fields, keys, variantKey, metricKey };
+}
+
+function checkMarkdownHeaders(header, names, pColumn, { input, columns, group, includePlanned, plan }) {
+  const { fields, keys, variantKey, metricKey } = reportFields(columns, includePlanned, true);
+  const reportNames = [...Object.values(fields), ...keys];
+  if (plan !== undefined) reportNames.push(variantKey, metricKey);
+  const inputNames = [pColumn, group, ...reportNames.filter(name => !outputColumns.includes(name.trim().toLowerCase()))];
+  const missing = new Map();
+  for (const name of inputNames) {
+    const key = name.trim().toLowerCase();
+    if (!names.includes(key) && !missing.has(key)) missing.set(key, name);
+  }
+  // The existing column checks provide specific guidance for a single missing header.
+  if (missing.size < 2) return;
+  const list = Array.from(missing.values(), name => JSON.stringify(name)).join(", ");
+  throw new Error(`${JSON.stringify(input)}: line ${header.lines[0]}: missing required report columns: ${list}. `
+    + "Add these headers or rename existing columns. Use --p-column for p-values, --group-column for family labels, or --report-columns for report fields.");
+}
 
 function readReportColumns(path) {
   if (path === undefined) return { ...defaults, keys: [] };
@@ -191,15 +221,7 @@ function writeReport(rows, { input, output, columns, group, q, ciLevel, includeP
   const groupIndex = find(group, "Choose the original family header with --group-column.");
   const adjustedIndex = find("p_adjusted", "Use a CSV written by --apply.");
   const rejectedIndex = find("rejected", "Use a CSV written by --apply.");
-  const { keys, variantKey = defaultPlanKeys.variantKey, metricKey = defaultPlanKeys.metricKey, ...fields } = columns;
-  if (includePlanned) {
-    delete fields.control;
-    delete fields.variant;
-  }
-  if (!markdownReport) {
-    delete fields.metric;
-    delete fields.effect;
-  }
+  const { fields, keys, variantKey, metricKey } = reportFields(columns, includePlanned, markdownReport);
   const mappingAdvice = "Rename the column or select a header with --report-columns.";
   const mapped = Object.fromEntries(Object.entries(fields).map(([field, name]) => [field, find(name, mappingAdvice)]));
   const limits = plan === undefined ? null : readGuardrailPlan(plan);
@@ -411,4 +433,4 @@ function writeReport(rows, { input, output, columns, group, q, ciLevel, includeP
   return reviewSummary ? `${reviewSummary} ${summary}` : summary;
 }
 
-module.exports = { readAdjustedCsv, readReportColumns, writeReport };
+module.exports = { checkMarkdownHeaders, readAdjustedCsv, readReportColumns, writeReport };
