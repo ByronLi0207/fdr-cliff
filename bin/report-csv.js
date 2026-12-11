@@ -11,9 +11,10 @@ const defaults = {
   unit: "unit", low: "ci_low_pp", high: "ci_high_pp",
 };
 const defaultPlanKeys = { variantKey: "variant_key", metricKey: "metric_key" };
+const defaultWeeklyColumns = { owner: "owner_team", date: "readout_date" };
 
 function reportFields(columns, includePlanned, markdownReport) {
-  const { keys, variantKey = defaultPlanKeys.variantKey, metricKey = defaultPlanKeys.metricKey, ...fields } = columns;
+  const { keys, owner, date, variantKey = defaultPlanKeys.variantKey, metricKey = defaultPlanKeys.metricKey, ...fields } = columns;
   if (includePlanned) {
     delete fields.control;
     delete fields.variant;
@@ -43,7 +44,7 @@ function checkMarkdownHeaders(header, names, pColumn, { input, columns, group, i
 }
 
 function readReportColumns(path) {
-  if (path === undefined) return { ...defaults, keys: [] };
+  if (path === undefined) return { ...defaults, ...defaultPlanKeys, ...defaultWeeklyColumns, keys: [] };
   const text = readFileSync(path, "utf8").replace(/^\uFEFF/, "");
   let mapping;
   try {
@@ -55,15 +56,16 @@ function readReportColumns(path) {
   if (!mapping || typeof mapping !== "object" || Array.isArray(mapping)) {
     throw new Error(`${JSON.stringify(path)}: use a JSON object with report column names.`);
   }
+  const fields = { ...defaults, ...defaultPlanKeys, ...defaultWeeklyColumns };
   for (const [key, value] of Object.entries(mapping)) {
     if (key === "keys" && Array.isArray(value) && value.every(nonblank)) continue;
-    if ((Object.hasOwn(defaults, key) || Object.hasOwn(defaultPlanKeys, key)) && nonblank(value)) continue;
-    throw new Error(`${JSON.stringify(path)}: invalid mapping for ${JSON.stringify(key)}. Use a nonblank header for ${[...Object.keys(defaults), ...Object.keys(defaultPlanKeys)].join(", ")}, or an array of headers for keys.`);
+    if (Object.hasOwn(fields, key) && nonblank(value)) continue;
+    throw new Error(`${JSON.stringify(path)}: invalid mapping for ${JSON.stringify(key)}. Use a nonblank header for ${Object.keys(fields).join(", ")}, or an array of headers for keys.`);
   }
-  return { ...defaults, keys: [], ...mapping };
+  return { ...fields, keys: [], ...mapping };
 }
 
-function readAdjustedCsv(input) {
+function readReportCsv(input) {
   const bytes = readFileSync(input);
   let text;
   try {
@@ -146,8 +148,8 @@ function displayUnit(unit) {
   return unit.toLowerCase() === "pp" ? "pp" : unit;
 }
 
-function readGuardrailPlan(path) {
-  const table = reportTable(readAdjustedCsv(path), path, "plan");
+function readGuardrailPlan(path, allowEmpty = false) {
+  const table = reportTable(readReportCsv(path), path, "plan");
   const keys = ["experiment_key", "variant_key", "metric_key"];
   const indices = keys.map(name => table.find(name, `Name the plan column ${name}.`));
   const limitIndex = table.find("limit", "Add the maximum allowed worsening in a column named limit.");
@@ -162,15 +164,45 @@ function readGuardrailPlan(path) {
       throw new Error(`${table.location(row, limitIndex)}: enter a nonnegative limit. The result's bad direction sets the sign.`);
     }
     const unit = displayUnit(table.required(row, unitIndex));
-    plan.set(key, { limit, unit, location, unitLocation: table.location(row, unitIndex), matched: false });
+    plan.set(key, { limit, unit, location, unitLocation: table.location(row, unitIndex), matched: false, cells: row.cells });
   }
-  if (!plan.size) {
+  if (!allowEmpty && !plan.size) {
     throw new Error(`${table.lineLabel} ${table.header.endLine + 1}, column ${indices[0] + 1}: add at least one guardrail plan row.`);
   }
-  return plan;
+  return { limits: plan, header: table.header.cells };
 }
 
-function compareGuardrail(plan, keys, { unit, direction, low, high }, { keyLocation, unitLocation, planPath }) {
+function guardrailIndices({ header, find, location }, groupIndex, variantKey, metricKey) {
+  const advice = "Rename the column or select a header with --report-columns.";
+  const indices = [groupIndex, find(variantKey, advice), find(metricKey, advice)];
+  const duplicate = indices.find((index, i) => indices.indexOf(index) < i);
+  if (duplicate !== undefined) {
+    throw new Error(`${location(header, duplicate)}: use distinct experiment, variant, and metric key columns.`);
+  }
+  return indices;
+}
+
+function requireMatchedPlan(limits) {
+  for (const [key, entry] of limits) {
+    if (!entry.matched) throw new Error(`${entry.location}: no guardrail result matches planned key ${key}. Check the result keys or remove this row from the plan for this batch.`);
+  }
+}
+
+function readDirection(text, location) {
+  const direction = text.trim().toLowerCase();
+  if (direction !== "higher" && direction !== "lower") {
+    throw new Error(`${location}: enter higher or lower for the direction that makes this guardrail worse.`);
+  }
+  return direction;
+}
+
+function checkInterval(low, high, location) {
+  if (low && high && low.value > high.value) {
+    throw new Error(`${location}: set the upper confidence limit at or above the lower limit.`);
+  }
+}
+
+function findPlannedGuardrail(plan, keys, keyLocation, planPath) {
   const key = guardrailKey(keys);
   const entry = plan.get(key);
   if (!entry) {
@@ -179,6 +211,11 @@ function compareGuardrail(plan, keys, { unit, direction, low, high }, { keyLocat
   if (entry.matched) {
     throw new Error(`${keyLocation}: duplicate guardrail key ${key}. Keep one result per experiment, variant, and metric.`);
   }
+  return entry;
+}
+
+function compareGuardrail(plan, keys, { unit, direction, low, high }, { keyLocation, unitLocation, planPath }) {
+  const entry = findPlannedGuardrail(plan, keys, keyLocation, planPath);
   if (entry.unit !== unit) {
     throw new Error(`${unitLocation}: unit ${JSON.stringify(unit)} differs from plan unit ${JSON.stringify(entry.unit)} at ${entry.unitLocation}. Use the same unit for the result and limit.`);
   }
@@ -216,20 +253,17 @@ function limitText({ limit, direction }) {
   return `${direction === "higher" ? "≤" : "≥"} ${signed(limit)}`;
 }
 
-function writeReport(rows, { input, output, columns, group, q, ciLevel, includePlanned, plan, markdownReport = true }) {
-  const { header, lineLabel, location, find, records, required } = reportTable(rows, input);
+function writeReport(rows, { input, output, columns, group, q, ciLevel, includePlanned, plan, markdownReport = true, runRecord = [] }) {
+  const table = reportTable(rows, input);
+  const { header, lineLabel, location, find, records, required } = table;
   const groupIndex = find(group, "Choose the original family header with --group-column.");
   const adjustedIndex = find("p_adjusted", "Use a CSV written by --apply.");
   const rejectedIndex = find("rejected", "Use a CSV written by --apply.");
   const { fields, keys, variantKey, metricKey } = reportFields(columns, includePlanned, markdownReport);
   const mappingAdvice = "Rename the column or select a header with --report-columns.";
   const mapped = Object.fromEntries(Object.entries(fields).map(([field, name]) => [field, find(name, mappingAdvice)]));
-  const limits = plan === undefined ? null : readGuardrailPlan(plan);
-  const matchIndices = limits ? [groupIndex, find(variantKey, mappingAdvice), find(metricKey, mappingAdvice)] : [];
-  if (limits && new Set(matchIndices).size !== matchIndices.length) {
-    const duplicate = matchIndices.find((index, i) => matchIndices.indexOf(index) < i);
-    throw new Error(`${location(header, duplicate)}: use distinct experiment, variant, and metric key columns.`);
-  }
+  const limits = plan === undefined ? null : readGuardrailPlan(plan).limits;
+  const matchIndices = limits ? guardrailIndices(table, groupIndex, variantKey, metricKey) : [];
   let keyIndices = markdownReport ? keys.map(name => find(name, mappingAdvice)) : [];
   if (limits && markdownReport) keyIndices = [...new Set([...keyIndices, ...matchIndices.slice(1)])];
   const keyHeadings = keyIndices.map(index => header.cells[index].trim());
@@ -286,16 +320,11 @@ function writeReport(rows, { input, output, columns, group, q, ciLevel, includeP
     const low = number("low", false, missing || compare);
     const high = number("high", false, missing || compare);
     if (missing && !unit && (effect || low || high)) unit = requireCell(mapped.unit);
-    if (low && high && low.value > high.value) {
-      throw new Error(`${location(row, mapped.high)}: set the upper confidence limit at or above the lower limit.`);
-    }
+    checkInterval(low, high, location(row, mapped.high));
     const isGuardrail = role.toLowerCase() === "guardrail";
     let direction;
     if (compare || (discovery && isGuardrail)) {
-      direction = cells[mapped.direction].trim().toLowerCase();
-      if (direction !== "higher" && direction !== "lower") {
-        throw new Error(`${location(row, mapped.direction)}: enter higher or lower for the direction that makes this guardrail worse.`);
-      }
+      direction = readDirection(cells[mapped.direction], location(row, mapped.direction));
     }
     const unitLabel = displayUnit(unit);
     let comparison;
@@ -344,9 +373,7 @@ function writeReport(rows, { input, output, columns, group, q, ciLevel, includeP
 
   let review, reviewSummary;
   if (limits) {
-    for (const [key, entry] of limits) {
-      if (!entry.matched) throw new Error(`${entry.location}: no guardrail result matches planned key ${key}. Check the result keys or remove this row from the plan for this batch.`);
-    }
+    requireMatchedPlan(limits);
     review = comparisons.filter(row => row.status !== "Within limit");
     const countStatus = status => review.filter(row => row.status === status).length;
     reviewSummary = `${review.length} of ${counted(comparisons.length, "guardrail")} ${review.length === 1 ? "needs" : "need"} review (${countStatus("Crosses limit")} crossing, ${countStatus("Beyond limit")} beyond, ${countStatus("No interval")} without a complete interval).`;
@@ -375,8 +402,9 @@ function writeReport(rows, { input, output, columns, group, q, ciLevel, includeP
   }
   if (sharedUnit) report.push(`Change units are ${markdown(sharedUnit)}.`);
   if (limits) {
-    report.push("Compare each source interval with its planned limit. Use the team's release criteria for decisions.", "",
-      "## Guardrails to review", "");
+    report.push("Compare each source interval with its planned limit. Use the team's release criteria for decisions.", "");
+    if (runRecord.length) report.push(...runRecord, "");
+    report.push("## Guardrails to review", "");
     if (review.length) {
       const headings = ["Experiment key", "Variant key", "Metric key", `Interval (${ciLevel}% CI)`, "Planned limit", "Limit check"];
       report.push(tableRow(headings), tableRow(headings.map(() => "---")));
@@ -433,4 +461,8 @@ function writeReport(rows, { input, output, columns, group, q, ciLevel, includeP
   return reviewSummary ? `${reviewSummary} ${summary}` : summary;
 }
 
-module.exports = { checkMarkdownHeaders, readAdjustedCsv, readReportColumns, writeReport };
+module.exports = {
+  checkMarkdownHeaders, readReportCsv, readReportColumns, writeReport,
+  reportTable, guardrailKey, guardrailIndices, readGuardrailPlan, findPlannedGuardrail, requireMatchedPlan,
+  readNumber, checkInterval, readDirection, displayUnit, compareGuardrail, markdown, signed,
+};

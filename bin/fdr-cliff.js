@@ -3,7 +3,9 @@
 const { parseArgs } = require("node:util");
 const { bhLaw, gaussianCdf } = require("../docs/core.js");
 const { applyCsv, probability } = require("./apply-csv.js");
-const { checkMarkdownHeaders, readAdjustedCsv, readReportColumns, writeReport } = require("./report-csv.js");
+const { checkMarkdownHeaders, readReportCsv, readReportColumns, writeReport } = require("./report-csv.js");
+const { filterPlan, writeWeeklyReport } = require("./weekly-report.js");
+const { recordRun } = require("./record-run.js");
 
 const maxTests = 256;
 const pointNullNote = `True and false counts use a point null at zero.
@@ -15,6 +17,8 @@ const usage = `Usage:
             [--group-column <name>] [--keep-missing] [--details]
   fdr-cliff --apply <input.csv> --format markdown --out <report.md> [--q 0.05]
   fdr-cliff --report <adjusted.csv> --out <report.md> --q <source target>
+  fdr-cliff --apply <readout.csv> --guardrail-plan <plan.csv> --weekly-summary --out <output.csv>
+  fdr-cliff --apply <readout.csv> --guardrail-plan <register.csv> --filter-plan --out <plan.csv>
 
 Exact distribution of Benjamini-Hochberg discoveries for m independent
 upper-tail z-tests. For a true effect of 0.04 and a standard error of 0.02,
@@ -43,6 +47,9 @@ Options:
   --report <path>    report the stored decisions in an adjusted CSV
   --include-planned  show every primary metric and guardrail in a Markdown report
   --guardrail-plan <path>  compare source intervals with limits from a plan CSV
+  --weekly-summary  show primary changes and guardrail counts by experiment and variant
+  --filter-plan     keep register rows that match this readout's guardrail keys
+  --replay         include the Git commit and replay command in a Markdown guardrail report
   --report-columns <path>  read custom report header names from a JSON file
   --ci-level <percent>  source confidence level for report intervals (default 95)
   --help           show this message
@@ -56,6 +63,15 @@ Use CSV format for a single table of all guardrail comparisons.
 function fail(message, showUsage = true) {
   console.error(`fdr-cliff: ${message}${showUsage ? `\n\n${usage}` : ""}`);
   process.exit(2);
+}
+
+function confidenceLevel(option) {
+  const ci = (option ?? "95").trim();
+  const level = Number(ci);
+  if (!/^\d+(?:\.\d+)?$/.test(ci) || level <= 0 || level >= 100) {
+    fail("--ci-level requires a percentage between 0 and 100, such as 95.", false);
+  }
+  return level;
 }
 
 let values, tokens;
@@ -75,6 +91,8 @@ try {
       "include-planned": { type: "boolean" },
       "guardrail-plan": { type: "string" },
       "report-columns": { type: "string" }, "ci-level": { type: "string" },
+      "weekly-summary": { type: "boolean" }, "filter-plan": { type: "boolean" },
+      replay: { type: "boolean" },
     },
   }));
 } catch (error) {
@@ -96,6 +114,45 @@ const markdownReport = values.format === "markdown" || (importedReport && !(hasP
 const reportRequested = markdownReport || hasPlan;
 const includePlanned = values["include-planned"] || hasPlan;
 const qOption = values.q ?? "0.05";
+const mapping = values["report-columns"];
+const replayRequested = values.replay;
+if (values["weekly-summary"] || values["filter-plan"]) {
+  const filtering = values["filter-plan"];
+  const flag = filtering ? "--filter-plan" : "--weekly-summary";
+  if (filtering && values["weekly-summary"]) fail("Choose --filter-plan or --weekly-summary for each output.", false);
+  if (!values.apply?.trim() || !plan?.trim() || !values.out?.trim()) {
+    fail(`Use ${flag} with --apply, --guardrail-plan, and a new file path with --out.`, false);
+  }
+  const unused = ["report", "tests", "effects", "table", "q", "p-column", "keep-missing", "details", "include-planned"];
+  const conflict = unused.find(name => values[name] !== undefined && values[name] !== false);
+  if (conflict) fail(`${flag} reads source intervals. Remove --${conflict}.`, false);
+  if (values.format !== undefined && values.format !== "csv" && (filtering || values.format !== "markdown")) {
+    fail(filtering ? "--filter-plan writes CSV. Use --format csv or omit --format." : "Use --format csv or --format markdown.", false);
+  }
+  if (filtering && values["ci-level"] !== undefined) fail("Use --ci-level with --weekly-summary or a Markdown guardrail report.", false);
+  if (replayRequested && (filtering || !markdownReport)) fail("--replay requires a Markdown guardrail report.", false);
+  try {
+    const options = {
+      input: values.apply, output: values.out, columns: readReportColumns(mapping), group: groupColumn ?? "experiment_id", plan,
+    };
+    if (filtering) {
+      console.log(filterPlan(options));
+      console.log(`Open ${JSON.stringify(values.out)} for the batch plan CSV.`);
+    } else {
+      const { summary, context } = writeWeeklyReport({
+        ...options, mapping, ciLevel: confidenceLevel(values["ci-level"]), markdownReport,
+        runRecord: replayRequested ? recordRun(process.argv.slice(2)) : [],
+      });
+      console.log(summary);
+      console.log(`Open ${JSON.stringify(values.out)} for the weekly ${markdownReport ? "Markdown report" : "CSV"}.`);
+      if (context) console.log(context);
+    }
+  } catch (error) {
+    fail(error.message, false);
+  }
+  return;
+}
+if (replayRequested && (!hasPlan || !markdownReport)) fail("--replay requires a Markdown guardrail report.", false);
 if (hasPlan && (!plan.trim() || (values.apply === undefined && !importedReport))) {
   fail("Use --guardrail-plan with a plan CSV path and --apply or --report.", false);
 }
@@ -121,19 +178,18 @@ if (reportRequested) {
   if (!input || !values.out) fail("A report requires an input CSV path and a new file path with --out.", false);
   if (importedReport && values.q === undefined) fail("Supply the --q used to adjust the input CSV.", false);
   const group = groupColumn ?? "experiment_id";
-  const ci = (values["ci-level"] ?? "95").trim();
-  const ciLevel = Number(ci);
-  if (!/^\d+(?:\.\d+)?$/.test(ci) || ciLevel <= 0 || ciLevel >= 100) {
-    fail("--ci-level requires a percentage between 0 and 100, such as 95.", false);
-  }
+  const ciLevel = confidenceLevel(values["ci-level"]);
   try {
     const q = probability(qOption.trim(), "--q");
-    const columns = readReportColumns(values["report-columns"]);
-    const options = { input, output: values.out, columns, group, q, ciLevel, includePlanned, plan, markdownReport };
+    const columns = readReportColumns(mapping);
+    const options = {
+      input, output: values.out, columns, group, q, ciLevel, includePlanned, plan, markdownReport,
+      runRecord: replayRequested ? recordRun(process.argv.slice(2)) : [],
+    };
     const checkHeader = markdownReport
       ? (header, names, pColumn) => checkMarkdownHeaders(header, names, pColumn, options)
       : undefined;
-    const rows = importedReport ? readAdjustedCsv(input)
+    const rows = importedReport ? readReportCsv(input)
       : applyCsv(input, undefined, values["p-column"], qOption, group, values["keep-missing"], checkHeader).rows;
     const summary = writeReport(rows, options);
     console.log(summary);

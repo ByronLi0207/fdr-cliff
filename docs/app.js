@@ -426,6 +426,64 @@
     update();
   }
 
+  function designPercent(probability, logProbability = null) {
+    if (probability === null) return 'n/a';
+    const value = 100 * probability;
+    const rounded = (value + 1e-9).toFixed(2);
+    if (rounded !== '0.00') return `${rounded}%`;
+    if (value > 0) return `${value.toExponential(2)}%`;
+    if (logProbability === null) return '0.00%';
+
+    const logPercent = logProbability / Math.LN10 + 2;
+    const exponent = Math.floor(logPercent);
+    if (!Number.isSafeInteger(exponent)) return '<1e-323%';
+    const [coefficient, shift] = (10 ** (logPercent - exponent)).toExponential(2).split('e');
+    return `${coefficient}e${exponent + Number(shift)}%`;
+  }
+
+  function showDesign(event) {
+    event.preventDefault();
+    const results = byId('design-results');
+    const tests = Number(byId('design-tests').value);
+    const target = Number(byId('design-target').value);
+    const entries = byId('design-effects').value.split(',').map(text => text.trim());
+    try {
+      if (!Number.isInteger(tests) || tests < 1 || tests > 256) {
+        throw new Error('Enter a whole number of tests from 1 to 256.');
+      }
+      if (entries.length > tests) throw new Error(`Enter at most ${tests} effects to match the test count.`);
+      const effects = entries.map((entry, index) => {
+        const effect = Number(entry);
+        if (!entry || !Number.isFinite(effect)) throw new Error(`Enter a number or 0 for effect ${index + 1}.`);
+        return effect;
+      }).filter(effect => effect !== 0);
+      if (!(target > 0 && target <= 1)) throw new Error('Enter a BH target greater than 0 and at most 1.');
+
+      const counts = new Map();
+      for (const effect of effects) counts.set(effect, (counts.get(effect) || 0) + 1);
+      const alternatives = Array.from(counts, ([effect, count]) => ({count, cdf: core.gaussianCdf(tests, target, effect)}));
+      const s = core.bhLaw({m: tests, q: target, alternatives}).summary;
+      const logConditionalFalse = s.logFalseOnlyProbability === null || s.logReportProbability === null
+        ? null : s.logFalseOnlyProbability - s.logReportProbability;
+
+      const testLabel = tests === 1 ? 'test' : 'tests';
+      setText('design-settings', `${tests} ${testLabel}, ${effects.length} with a true effect. BH target q = ${target}.`);
+      byId('design-warning').hidden = !effects.some(effect => effect < 0);
+      setText('design-true', designPercent(s.trueDiscoveryProbability, s.logTrueDiscoveryProbability));
+      setText('design-false-only', designPercent(s.falseOnlyProbability, s.logFalseOnlyProbability));
+      setText('design-expected', `${s.expectedTrueRejections.toFixed(3)} true, ${s.expectedFalseRejections.toFixed(3)} false`);
+      setText('design-fdr', designPercent(s.fdr));
+      setText('design-conditional-false', designPercent(s.falseOnlyGivenReport, logConditionalFalse));
+      setText('design-pfdr', designPercent(s.pfdr));
+      setText('design-message', `At least one discovery in ${designPercent(s.reportProbability, s.logReportProbability)} of screens.`);
+      results.hidden = false;
+    } catch (error) {
+      results.hidden = true;
+      setText('design-message', error.message);
+    }
+  }
+
+  byId('design-form').addEventListener('submit', showDesign);
   byId('signal-model').addEventListener('change', update);
   for (const id of ['signals', 'band', 'target', 'late-fraction']) byId(id).addEventListener('input', update);
   byId('comparison-body').addEventListener('click', event => {

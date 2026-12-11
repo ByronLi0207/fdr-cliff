@@ -1,0 +1,15 @@
+{
+  "variantKey": "arm_id",
+  "metricKey": "metric_id",
+  "metric": "metric_name",
+  "effect": "delta",
+  "unit": "delta_unit",
+  "low": "ci95_low",
+  "high": "ci95_high",
+  "keys": [
+    "arm_id",
+    "metric_id",
+    "readout_date",
+    "owner_team"
+  ]
+}

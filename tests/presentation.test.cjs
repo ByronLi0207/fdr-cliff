@@ -1,6 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const {execFileSync} = require('node:child_process');
 const {readFileSync} = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
@@ -43,6 +44,7 @@ function render({signals, band, mode = 'moving', target = 1, canvasWidth = 0}) {
   for (const [id, value, settings] of [
     ['signal-model', mode], ['signals', signals], ['band', band, {max: 12}],
     ['target', target, {max: 20}], ['late-fraction', 50, {step: 5}],
+    ['design-tests', '24'], ['design-effects', '1,2,3'], ['design-target', '0.05'],
   ]) {
     Object.assign(add(id), {value}, settings);
   }
@@ -197,4 +199,65 @@ test('the accessible chart describes displayed values as rounded', () => {
   const page = render({signals: 3, band: 4, target: 5});
   assert.match(page.get('chart').attributes['aria-label'], /rounded/);
   assert.doesNotMatch(page.get('chart').attributes['aria-label'], /exact/);
+});
+
+function submitDesign(page, tests, effects, target) {
+  page.get('design-tests').value = tests;
+  page.get('design-effects').value = effects;
+  page.get('design-target').value = target;
+  let prevented = false;
+  page.get('design-form').listeners.submit({preventDefault: () => { prevented = true; }});
+  assert.equal(prevented, true);
+  return page.get('design-message').textContent;
+}
+
+test('the custom design reports the same summary as the CLI for the same inputs', () => {
+  const page = render({signals: 3, band: 4, target: 5});
+  const summary = submitDesign(page, '12', '1.5, 1.5, 0', '0.08');
+  const cli = execFileSync(process.execPath, [path.join(__dirname, '../bin/fdr-cliff.js'),
+    '--tests', '12', '--effects', '1.5,1.5,0', '--q', '0.08'], {encoding: 'utf8'});
+  assert.equal(summary, cli.split('\n')[0]);
+  assert.match(page.get('design-settings').textContent, /12 tests, 2 with a true effect.*q = 0\.08/);
+  const [, reported] = cli.split('Among screens with discoveries');
+  for (const [id, output, pattern] of [
+    ['design-true', cli, /At least one true discovery\s+(\S+)/],
+    ['design-false-only', cli, /At least one discovery, all of them false\s+(\S+)/],
+    ['design-fdr', cli, /Average false share \(FDR, empty lists count as zero\)\s+(\S+)/],
+    ['design-conditional-false', reported, /All discoveries false\s+(\S+)/],
+    ['design-pfdr', reported, /Average false share\s+(\S+)/],
+  ]) {
+    assert.equal(page.get(id).textContent, output.match(pattern)[1]);
+  }
+  const expectedTrue = cli.match(/Expected true discoveries\s+(\S+)/)[1];
+  const expectedFalse = cli.match(/Expected false discoveries\s+(\S+)/)[1];
+  assert.equal(page.get('design-expected').textContent, `${expectedTrue} true, ${expectedFalse} false`);
+  assert.equal(page.get('design-results').hidden, false);
+  assert.equal(page.get('design-warning').hidden, true);
+  assert.equal(page.get('pfdr').textContent, '27.01%');
+});
+
+test('custom design validates inputs and can recover from errors', () => {
+  const page = render({signals: 3, band: 4, target: 5});
+  submitDesign(page, '4', '-1,2', '0.12');
+  assert.equal(page.get('design-warning').hidden, false);
+
+  for (const [tests, effects, target, error] of [
+    ['2.5', '0', '0.12', /whole number of tests/],
+    ['257', '0', '0.12', /1 to 256/],
+    ['1', '0,2', '0.12', /at most 1 effect/],
+    ['2', '1,', '0.12', /number or 0 for effect 2/],
+    ['2', '1,Infinity', '0.12', /number or 0 for effect 2/],
+    ['2', '0', '0', /target greater than 0/],
+  ]) {
+    assert.match(submitDesign(page, tests, effects, target), error);
+    assert.equal(page.get('design-results').hidden, true);
+  }
+
+  // With one true null, the p-value is uniform and BH rejects exactly for p <= q.
+  assert.equal(submitDesign(page, '1', '0', '0.12'), 'At least one discovery in 12.00% of screens.');
+  assert.equal(page.get('design-expected').textContent, '0.000 true, 0.120 false');
+  assert.equal(page.get('design-fdr').textContent, '12.00%');
+  assert.equal(page.get('design-pfdr').textContent, '100.00%');
+  assert.equal(page.get('design-results').hidden, false);
+  assert.equal(page.get('design-warning').hidden, true);
 });

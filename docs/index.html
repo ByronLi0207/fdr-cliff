@@ -86,6 +86,30 @@
       </figcaption>
     </figure>
 
+    <details id="your-design">
+      <summary>Try your own design</summary>
+      <p id="design-help">Enter one effect per test in standard errors, separated by commas. Use 0 or leave tests off the list for zero effects. The calculation assumes independent, upper-tail z-tests.</p>
+      <form id="design-form" class="controls" aria-describedby="design-help" novalidate>
+        <label for="design-tests">Tests <input id="design-tests" type="number" min="1" max="256" value="24" required></label>
+        <label for="design-effects">Effects <input id="design-effects" type="text" size="14" value="1,2,3" required></label>
+        <label for="design-target">BH target (decimal) <input id="design-target" type="number" min="0" max="1" step="any" value="0.05" required></label>
+        <button type="submit">Calculate</button>
+      </form>
+      <p id="design-message" class="readout" role="status"></p>
+      <div id="design-results" hidden>
+        <p id="design-settings" class="readout"></p>
+        <p id="design-warning" class="readout" hidden>True and false counts use a point null at zero. With an upper-tail null of effect ≤ 0 and negative effects, use only the chance of any discovery.</p>
+        <p class="readout"><strong>Across all screens</strong><br>
+          At least one true discovery <span id="design-true"></span>.<br>
+          One or more discoveries, all false <span id="design-false-only"></span>.<br>
+          Expected discoveries <span id="design-expected"></span>.<br>
+          Average false share (FDR) <span id="design-fdr"></span>.</p>
+        <p class="readout"><strong>Among screens with discoveries</strong><br>
+          All discoveries false <span id="design-conditional-false"></span>.<br>
+          Average false share <span id="design-pfdr"></span>.</p>
+      </div>
+    </details>
+
     <h2 id="workload">Review workload</h2>
     <p><span id="mechanism-title"></span> <span id="mechanism-detail"></span></p>
     <table id="comparison-table" class="data-table" role="table" aria-labelledby="comparison-note">

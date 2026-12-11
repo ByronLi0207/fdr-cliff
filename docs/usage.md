@@ -263,7 +263,56 @@ Headers ignore case and surrounding spaces. When matching keys, the tool ignores
 
 For a spreadsheet, omit `--format markdown` and use `--out weekly-review.csv`. The CSV lists every guardrail with its original keys. Excel can open the UTF-8 file. To retain leading zeros in a numeric-looking key, import that column as Text. To use stored BH decisions, give `--report` the adjusted CSV and its original `--q`. With `--report`, add `--format csv` for a spreadsheet.
 
+### Build a weekly review
+
+Run from the cloned repository root. The [synthetic readout](../examples/weekly-readout.csv) has 216 rows for 18 checkout experiments, with two variants and six metrics per variant. The [synthetic register](../examples/guardrail-register.csv) also covers six experiments still in progress. Use the included [column mapping](../examples/weekly-readout-columns.json).
+
+First, keep the approved plans for the guardrails in this week's export. The filter matches the experiment, variant, and metric keys and keeps the register's row order and populated fields. It checks that every guardrail has exactly one planned limit.
+
+```sh
+node bin/fdr-cliff.js --apply examples/weekly-readout.csv --guardrail-plan examples/guardrail-register.csv --report-columns examples/weekly-readout-columns.json --filter-plan --out batch-plan.csv
+```
+
+```text
+Kept 108 of 144 plan rows for this readout.
+Open "batch-plan.csv" for the batch plan CSV.
+```
+
+Then write one row per variant. Keep one source row marked `primary` per variant. The summary uses that row's change, interval, owner, and readout date. For empty owner or date fields, it uses the first populated value for that variant. Dates keep their source format.
+
+```sh
+node bin/fdr-cliff.js --apply examples/weekly-readout.csv --guardrail-plan batch-plan.csv --report-columns examples/weekly-readout-columns.json --weekly-summary --out week.csv
+```
+
+```text
+23 of 36 variants need review.
+Open "week.csv" for the weekly CSV.
+Source intervals: 95% confidence. Primary change unit: pp. Readout: weekly-readout.csv. Plan: batch-plan.csv. Columns: weekly-readout-columns.json. fdr-cliff 0.1.0.
+```
+
+Here are the header and two rows from `week.csv`.
+
+```csv
+Experiment key,Variant key,Review status,Owner,Readout date,Primary metric key,Primary metric,Primary change,Interval low,Interval high,Change unit,Crossing limit,Beyond limit,No interval,Planned guardrails
+PAY-001,B,Review guardrails,Checkout Flow,2026-12-07,checkout_rate,Checkout completion rate,1.280,0.771,1.789,pp,1,0,0,3
+PAY-002,B,All guardrails within limits,Payment Routing,12/08/2026,checkout_rate,Checkout completion rate,-0.268,-0.720,0.184,pp,0,0,0,3
+```
+
+The checkout metric uses percentage points. The plan covers payment failures in percentage points, latency in milliseconds, and revenue in US dollars per user. A variant needs review when a guardrail crosses or exceeds its limit, an interval is incomplete, the primary readout is incomplete, or there are no planned guardrails. Use the team's criteria for release decisions. The summary uses source intervals and limits. P-values are optional in this export.
+
+The owner and date headers default to `owner_team` and `readout_date`. Map other headers with `owner` and `date` in the column mapping. The primary label comes from `metric`, or the header mapped to it when supplied. Headers ignore case and surrounding spaces. Quote grouped numbers such as `"1,250"` and use a decimal point. For Excel, import numeric-looking keys as Text to keep leading zeros.
+
+For a meeting handoff in Markdown, add `--format markdown` and use `--out week.md` in place of the CSV options. The Markdown report shows shared units, the source confidence level, and file names above the table. In CSV, the first row holds the column names, primary units travel with the numbers, and the command prints the source confidence level and file names. Use `--ci-level` to label intervals exported at a level other than 95%.
+
 ### Record a run
+
+Add `--replay` to a Markdown guardrail report or weekly review from a Git checkout. The report records the running source's full commit ID and a command with the exact paths and options. Use the same source checkout and saved input files to repeat the run. Keep a copy of the source when the report says it used local changes.
+
+```sh
+node bin/fdr-cliff.js --apply examples/weekly-readout.csv --p-column p_two_sided --report-columns examples/weekly-readout-columns.json --guardrail-plan batch-plan.csv --q 0.05 --ci-level 95 --format markdown --replay --out weekly-detail.md
+```
+
+The example uses the `batch-plan.csv` created in the [weekly review](#build-a-weekly-review). Use a fresh output path each time you run the saved command.
 
 To repeat a run with the same tool version, put the saved commit ID after `#` in the `npx` address. Run this example from the cloned repository root.
 
@@ -288,6 +337,8 @@ open docs/index.html
 
 You can also open the file in your browser. The sliders work without a server.
 The example uses 24 tests. The Gaussian view uses fixed effects of 1, 2, and 3.
+
+Below the chart, open **Try your own design**. Enter the number of tests, comma-separated effects in standard errors, and a decimal BH target. Choose **Calculate**. With 12 tests, effects `1.5,1.5,0`, and target `0.08`, 36.18% of screens have a discovery. The mean false share among those lists is 18.42%. The CLI gives the same results with `--tests 12 --effects 1.5,1.5,0 --q 0.08`.
 
 ## Use the tool from JavaScript
 

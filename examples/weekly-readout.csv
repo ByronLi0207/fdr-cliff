@@ -1,0 +1,217 @@
+experiment_id,arm_id,metric_id,metric_name,metric_role,bad_direction,owner_team,readout_date,control_users,variant_users,delta,delta_unit,ci95_low,ci95_high,p_two_sided
+PAY-001,B,checkout_rate,Checkout completion rate,primary,lower,Checkout Flow,2026-12-07,"43,115","42,961",1.280,pp,0.771,1.789,8.27022828637e-07
+PAY-001,B,pay_fail,Payment failure rate,guardrail,higher,Checkout Flow,2026-12-07,"43,115","42,961",0.170,pp,-0.046,0.387,0.123566575491
+PAY-001,B,pay_p95,Payment latency p95,guardrail,higher,Checkout Flow,2026-12-07,"43,115","42,961",-4.3,ms,-9.8,1.2,0.127762339537
+PAY-001,B,revenue_user,Net revenue per user,guardrail,lower,Checkout Flow,2026-12-07,"43,115","42,961",-0.081,USD/user,-0.214,0.051,0.22948552515
+PAY-001,B,cart_return,Return to cart rate,secondary,higher,Checkout Flow,2026-12-07,"43,115","42,961",0.094,pp,-0.263,0.451,0.606861216369
+PAY-001,B,items_user,Items per user,exploratory,lower,Checkout Flow,2026-12-07,"43,115","42,961",-0.0116,items/user,-0.0792,0.0559,0.735563506053
+PAY-001,C,checkout_rate,Checkout completion rate,primary,lower,Checkout Flow,2026-12-07,"43,115","43,631",0.420,pp,-0.130,0.970,0.134464236808
+PAY-001,C,pay_fail,Payment failure rate,guardrail,higher,Checkout Flow,2026-12-07,"43,115","43,631",0.530,pp,0.340,0.720,4.56766036787e-08
+PAY-001,C,pay_p95,Payment latency p95,guardrail,higher,Checkout Flow,2026-12-07,"43,115","43,631",0.7,ms,-6.9,8.3,0.85446496654
+PAY-001,C,revenue_user,Net revenue per user,guardrail,lower,Checkout Flow,2026-12-07,"43,115","43,631",-0.044,USD/user,-0.182,0.094,0.53087690769
+PAY-001,C,cart_return,Return to cart rate,secondary,higher,Checkout Flow,2026-12-07,"43,115","43,631",-0.236,pp,-0.614,0.141,0.220211590161
+PAY-001,C,items_user,Items per user,exploratory,lower,Checkout Flow,2026-12-07,"43,115","43,631",-0.0260,items/user,-0.0883,0.0363,0.413226141716
+PAY-002,B,checkout_rate,Checkout completion rate,primary,lower,Payment Routing,12/08/2026,"42,169","41,172",-0.268,pp,-0.720,0.184,0.244862157203
+PAY-002,B,pay_fail,Payment failure rate,guardrail,higher,Payment Routing,12/08/2026,"42,169","41,172",0.110,pp,-0.080,0.300,0.256485595853
+PAY-002,B,pay_p95,Payment latency p95,guardrail,higher,Payment Routing,12/08/2026,"42,169","41,172",-0.5,ms,-8.9,7.9,0.907993630812
+PAY-002,B,revenue_user,Net revenue per user,guardrail,lower,Payment Routing,12/08/2026,"42,169","41,172",0.039,USD/user,-0.135,0.212,0.663495393156
+PAY-002,B,cart_return,Return to cart rate,secondary,higher,Payment Routing,12/08/2026,"42,169","41,172",-0.238,pp,-0.603,0.127,0.201742287122
+PAY-002,B,items_user,Items per user,exploratory,lower,Payment Routing,12/08/2026,"42,169","41,172",0.0744,items/user,0.0039,0.1449,0.0385439219649
+PAY-002,C,checkout_rate,Checkout completion rate,primary,lower,Payment Routing,12/08/2026,"42,169","42,021",0.272,pp,-0.129,0.673,0.183877091696
+PAY-002,C,pay_fail,Payment failure rate,guardrail,higher,Payment Routing,12/08/2026,"42,169","42,021",0.047,pp,-0.104,0.198,0.540864863922
+PAY-002,C,pay_p95,Payment latency p95,guardrail,higher,Payment Routing,12/08/2026,"42,169","42,021",-3.9,ms,-12.2,4.4,0.361190895825
+PAY-002,C,revenue_user,Net revenue per user,guardrail,lower,Payment Routing,12/08/2026,"42,169","42,021",-0.215,USD/user,-0.410,,0.0312425862011
+PAY-002,C,cart_return,Return to cart rate,secondary,higher,Payment Routing,12/08/2026,"42,169","42,021",0.108,pp,-0.187,0.402,0.473183943059
+PAY-002,C,items_user,Items per user,exploratory,lower,Payment Routing,12/08/2026,"42,169","42,021",0.0626,items/user,-0.0098,0.1350,0.0902278224479
+PAY-003,B,checkout_rate,Checkout completion rate,primary,lower,Cart Controls,2026-12-09,"51,955","51,106",-0.018,pp,-0.621,0.585,0.953998307427
+PAY-003,B,pay_fail,Payment failure rate,guardrail,higher,Cart Controls,2026-12-09,"51,955","51,106",-0.053,pp,-0.187,0.082,0.444053535581
+PAY-003,B,pay_p95,Payment latency p95,guardrail,higher,Cart Controls,2026-12-09,"51,955","51,106",18.3,ms,8.3,28.2,0.000337151089436
+PAY-003,B,revenue_user,Net revenue per user,guardrail,lower,Cart Controls,2026-12-09,"51,955","51,106",0.110,USD/user,-0.018,0.239,0.0926653163329
+PAY-003,B,cart_return,Return to cart rate,secondary,higher,Cart Controls,2026-12-09,"51,955","51,106",0.086,pp,-0.269,0.441,0.635584392066
+PAY-003,B,items_user,Items per user,exploratory,lower,Cart Controls,2026-12-09,"51,955","51,106",-0.0280,items/user,-0.1037,0.0477,0.468513609183
+PAY-003,C,checkout_rate,Checkout completion rate,primary,lower,Cart Controls,2026-12-09,"51,955","51,790",-0.178,pp,-0.621,0.265,0.430721765196
+PAY-003,C,pay_fail,Payment failure rate,guardrail,higher,Cart Controls,2026-12-09,"51,955","51,790",0.173,pp,-0.008,0.354,0.0614477370995
+PAY-003,C,pay_p95,Payment latency p95,guardrail,higher,Cart Controls,2026-12-09,"51,955","51,790",-3.3,ms,-9.5,3.0,0.304473781627
+PAY-003,C,revenue_user,Net revenue per user,guardrail,lower,Cart Controls,2026-12-09,"51,955","51,790",-0.108,USD/user,-0.335,0.118,0.34881096773
+PAY-003,C,cart_return,Return to cart rate,secondary,higher,Cart Controls,2026-12-09,"51,955","51,790",-0.080,pp,-0.405,0.245,0.63073795672
+PAY-003,C,items_user,Items per user,exploratory,lower,Cart Controls,2026-12-09,"51,955","51,790",-0.0015,items/user,-0.0677,0.0646,0.963855898465
+PAY-004,B,checkout_rate,Checkout completion rate,primary,lower,Checkout Flow,2026-12-10,"48,928","49,382",-0.115,pp,-0.617,0.387,0.653122687073
+PAY-004,B,pay_fail,Payment failure rate,guardrail,higher,Checkout Flow,2026-12-10,"48,928","49,382",-0.093,pp,-0.235,0.048,0.195712218425
+PAY-004,B,pay_p95,Payment latency p95,guardrail,higher,Checkout Flow,2026-12-10,"48,928","49,382",6.6,ms,1.4,11.9,0.0138449150059
+PAY-004,B,revenue_user,Net revenue per user,guardrail,lower,Checkout Flow,2026-12-10,"48,928","49,382",-0.085,USD/user,-0.254,0.085,0.326773128714
+PAY-004,B,cart_return,Return to cart rate,secondary,higher,Checkout Flow,2026-12-10,"48,928","49,382",-0.024,pp,-0.352,0.303,0.884022943388
+PAY-004,B,items_user,Items per user,exploratory,lower,Checkout Flow,2026-12-10,"48,928","49,382",0.0074,items/user,-0.0772,0.0919,0.864585061396
+PAY-004,C,checkout_rate,Checkout completion rate,primary,lower,Checkout Flow,2026-12-10,"48,928","48,334",0.299,pp,-0.331,0.930,0.351952483029
+PAY-004,C,pay_fail,Payment failure rate,guardrail,higher,Checkout Flow,2026-12-10,"48,928","48,334",0.217,pp,-0.007,0.441,0.0579399250618
+PAY-004,C,pay_p95,Payment latency p95,guardrail,higher,Checkout Flow,2026-12-10,"48,928","48,334",14.6,ms,7.0,22.3,0.000173029561007
+PAY-004,C,revenue_user,Net revenue per user,guardrail,lower,Checkout Flow,2026-12-10,"48,928","48,334",0.105,USD/user,-0.035,0.246,0.141574719185
+PAY-004,C,cart_return,Return to cart rate,secondary,higher,Checkout Flow,2026-12-10,"48,928","48,334",-0.041,pp,-0.411,0.329,0.828055504901
+PAY-004,C,items_user,Items per user,exploratory,lower,Checkout Flow,2026-12-10,"48,928","48,334",0.0650,items/user,-0.0101,0.1402,0.0899186749832
+PAY-005,B,checkout_rate,Checkout completion rate,primary,lower,Payment Routing,12/11/2026,"36,899","36,350",0.098,pp,-0.356,0.553,0.671047251886
+PAY-005,B,pay_fail,Payment failure rate,guardrail,higher,Payment Routing,12/11/2026,"36,899","36,350",0.035,pp,-0.132,0.202,0.683650216865
+PAY-005,B,pay_p95,Payment latency p95,guardrail,higher,Payment Routing,12/11/2026,"36,899","36,350",-1.1,ms,-10.0,7.7,0.80072699188
+PAY-005,B,revenue_user,Net revenue per user,guardrail,lower,Payment Routing,12/11/2026,"36,899","36,350",-0.251,USD/user,-0.448,-0.054,0.0126689669558
+PAY-005,B,cart_return,Return to cart rate,secondary,higher,Payment Routing,12/11/2026,"36,899","36,350",-0.195,pp,-0.568,0.177,0.304280798326
+PAY-005,B,items_user,Items per user,exploratory,lower,Payment Routing,12/11/2026,"36,899","36,350",-0.0188,items/user,-0.0746,0.0370,0.509076665301
+PAY-005,C,checkout_rate,Checkout completion rate,primary,lower,Payment Routing,12/11/2026,"36,899","36,325",0.687,pp,0.280,1.094,0.000940963286852
+PAY-005,C,pay_fail,Payment failure rate,guardrail,higher,Payment Routing,12/11/2026,"36,899","36,325",-0.084,pp,-0.233,0.065,0.267420484362
+PAY-005,C,pay_p95,Payment latency p95,guardrail,higher,Payment Routing,12/11/2026,"36,899","36,325",16.3,ms,9.5,23.2,2.85829171922e-06
+PAY-005,C,revenue_user,Net revenue per user,guardrail,lower,Payment Routing,12/11/2026,"36,899","36,325",0.072,USD/user,-0.080,0.225,0.353154831931
+PAY-005,C,cart_return,Return to cart rate,secondary,higher,Payment Routing,12/11/2026,"36,899","36,325",0.275,pp,-0.035,0.584,0.0817049735471
+PAY-005,C,items_user,Items per user,exploratory,lower,Payment Routing,12/11/2026,"36,899","36,325",0.0172,items/user,-0.0639,0.0983,0.677370739763
+PAY-006,B,checkout_rate,Checkout completion rate,primary,lower,Cart Controls,2026-12-07,"39,083","38,057",-0.272,pp,-0.720,0.175,0.233027259569
+PAY-006,B,pay_fail,Payment failure rate,guardrail,higher,Cart Controls,2026-12-07,"39,083","38,057",-0.024,pp,-0.165,0.116,0.733926736071
+PAY-006,B,pay_p95,Payment latency p95,guardrail,higher,Cart Controls,2026-12-07,"39,083","38,057","1,450.0",ms,"1,250.0","1,650.0",7.94255089004e-46
+PAY-006,B,revenue_user,Net revenue per user,guardrail,lower,Cart Controls,2026-12-07,"39,083","38,057",0.013,USD/user,-0.188,0.213,0.901684279555
+PAY-006,B,cart_return,Return to cart rate,secondary,higher,Cart Controls,2026-12-07,"39,083","38,057",-0.250,pp,-0.533,0.032,0.0825252724543
+PAY-006,B,items_user,Items per user,exploratory,lower,Cart Controls,2026-12-07,"39,083","38,057",0.0835,items/user,0.0309,0.1362,0.00187092787564
+PAY-006,C,checkout_rate,Checkout completion rate,primary,lower,Cart Controls,2026-12-07,"39,083","38,572",0.649,pp,0.182,1.115,0.0064494291907
+PAY-006,C,pay_fail,Payment failure rate,guardrail,higher,Cart Controls,2026-12-07,"39,083","38,572",0.225,pp,0.021,0.428,0.0303735151168
+PAY-006,C,pay_p95,Payment latency p95,guardrail,higher,Cart Controls,2026-12-07,"39,083","38,572",5.2,ms,-3.1,13.5,0.220710282766
+PAY-006,C,revenue_user,Net revenue per user,guardrail,lower,Cart Controls,2026-12-07,"39,083","38,572",-0.040,USD/user,-0.242,0.163,0.702326819673
+PAY-006,C,cart_return,Return to cart rate,secondary,higher,Cart Controls,2026-12-07,"39,083","38,572",-0.136,pp,-0.411,0.140,0.334052653011
+PAY-006,C,items_user,Items per user,exploratory,lower,Cart Controls,2026-12-07,"39,083","38,572",0.0948,items/user,0.0307,0.1588,0.00372378471346
+PAY-007,B,checkout_rate,Checkout completion rate,primary,lower,Checkout Flow,2026-12-08,"46,908","46,866",0.309,pp,-0.103,0.722,0.141441599134
+PAY-007,B,pay_fail,Payment failure rate,guardrail,higher,Checkout Flow,2026-12-08,"46,908","46,866",-0.074,pp,-0.268,0.121,0.457639138881
+PAY-007,B,pay_p95,Payment latency p95,guardrail,higher,Checkout Flow,2026-12-08,"46,908","46,866",15.7,ms,9.5,22.0,8.75535651362e-07
+PAY-007,B,revenue_user,Net revenue per user,guardrail,lower,Checkout Flow,2026-12-08,"46,908","46,866",0.118,USD/user,-0.070,0.306,0.218034527208
+PAY-007,B,cart_return,Return to cart rate,secondary,higher,Checkout Flow,2026-12-08,"46,908","46,866",-0.149,pp,-0.459,0.162,0.348354149284
+PAY-007,B,items_user,Items per user,exploratory,lower,Checkout Flow,2026-12-08,"46,908","46,866",0.0003,items/user,-0.0581,0.0586,0.993221236202
+PAY-007,C,checkout_rate,Checkout completion rate,primary,lower,Checkout Flow,2026-12-08,"46,908","46,983",0.721,pp,0.111,1.331,0.0205789349052
+PAY-007,C,pay_fail,Payment failure rate,guardrail,higher,Checkout Flow,2026-12-08,"46,908","46,983",-0.046,pp,-0.188,0.097,0.532626995638
+PAY-007,C,pay_p95,Payment latency p95,guardrail,higher,Checkout Flow,2026-12-08,"46,908","46,983",6.5,ms,0.6,12.4,0.0318016820837
+PAY-007,C,revenue_user,Net revenue per user,guardrail,lower,Checkout Flow,2026-12-08,"46,908","46,983",-0.550,USD/user,-0.710,-0.390,1.61134941194e-11
+PAY-007,C,cart_return,Return to cart rate,secondary,higher,Checkout Flow,2026-12-08,"46,908","46,983",0.315,pp,0.006,0.624,0.0455731355613
+PAY-007,C,items_user,Items per user,exploratory,lower,Checkout Flow,2026-12-08,"46,908","46,983",0.0453,items/user,-0.0286,0.1191,0.229460116667
+PAY-008,B,checkout_rate,Checkout completion rate,primary,lower,Payment Routing,12/09/2026,"44,623","43,529",-0.015,pp,-0.612,0.582,0.960625124243
+PAY-008,B,pay_fail,Payment failure rate,guardrail,higher,Payment Routing,12/09/2026,"44,623","43,529",0.063,pp,-0.048,0.175,0.266895532678
+PAY-008,B,pay_p95,Payment latency p95,guardrail,higher,Payment Routing,12/09/2026,"44,623","43,529",-0.8,ms,-10.5,9.0,0.877267703424
+PAY-008,B,revenue_user,Net revenue per user,guardrail,lower,Payment Routing,12/09/2026,"44,623","43,529",-0.193,USD/user,-0.419,0.032,0.0925326394398
+PAY-008,B,cart_return,Return to cart rate,secondary,higher,Payment Routing,12/09/2026,"44,623","43,529",0.075,pp,-0.231,0.380,0.631848639377
+PAY-008,B,items_user,Items per user,exploratory,lower,Payment Routing,12/09/2026,"44,623","43,529",0.0493,items/user,-0.0391,0.1378,0.274466368712
+PAY-008,C,checkout_rate,Checkout completion rate,primary,lower,Payment Routing,12/09/2026,"44,623","44,361",0.214,pp,-0.383,0.810,0.482607866882
+PAY-008,C,pay_fail,Payment failure rate,guardrail,higher,Payment Routing,12/09/2026,"44,623","44,361",0.158,pp,-0.071,0.386,0.176141096273
+PAY-008,C,pay_p95,Payment latency p95,guardrail,higher,Payment Routing,12/09/2026,"44,623","44,361",3.2,ms,-2.2,8.6,0.246700586652
+PAY-008,C,revenue_user,Net revenue per user,guardrail,lower,Payment Routing,12/09/2026,"44,623","44,361",-0.027,USD/user,-0.191,0.138,0.751213221072
+PAY-008,C,cart_return,Return to cart rate,secondary,higher,Payment Routing,12/09/2026,"44,623","44,361",-0.159,pp,-0.426,0.108,0.243005958834
+PAY-008,C,items_user,Items per user,exploratory,lower,Payment Routing,12/09/2026,"44,623","44,361",0.1055,items/user,0.0374,0.1735,0.00237219575265
+PAY-009,B,checkout_rate,Checkout completion rate,primary,lower,Cart Controls,2026-12-10,"48,236","49,339",0.457,pp,-0.116,1.030,0.118259762871
+PAY-009,B,pay_fail,Payment failure rate,guardrail,higher,Cart Controls,2026-12-10,"48,236","49,339",-0.043,pp,-0.240,0.155,0.672819991356
+PAY-009,B,pay_p95,Payment latency p95,guardrail,higher,Cart Controls,2026-12-10,"48,236","49,339",-3.4,ms,-8.5,1.6,0.183518681121
+PAY-009,B,revenue_user,Net revenue per user,guardrail,lower,Cart Controls,2026-12-10,"48,236","49,339",0.036,USD/user,-0.150,0.222,0.702581656762
+PAY-009,B,cart_return,Return to cart rate,secondary,higher,Cart Controls,2026-12-10,"48,236","49,339",-0.139,pp,-0.406,0.129,0.309952781051
+PAY-009,B,items_user,Items per user,exploratory,lower,Cart Controls,2026-12-10,"48,236","49,339",-0.0007,items/user,-0.0590,0.0575,0.980621219502
+PAY-009,C,checkout_rate,Checkout completion rate,primary,lower,Cart Controls,2026-12-10,"48,236","48,095",-0.424,pp,-0.909,0.061,0.0864974582364
+PAY-009,C,pay_fail,Payment failure rate,guardrail,higher,Cart Controls,2026-12-10,"48,236","48,095",0.011,pp,-0.186,0.208,0.912963386028
+PAY-009,C,pay_p95,Payment latency p95,guardrail,higher,Cart Controls,2026-12-10,"48,236","48,095",-2.1,ms,-8.3,4.2,0.519595814619
+PAY-009,C,revenue_user,Net revenue per user,guardrail,lower,Cart Controls,2026-12-10,"48,236","48,095",-0.025,USD/user,-0.248,0.198,0.825729274326
+PAY-009,C,cart_return,Return to cart rate,secondary,higher,Cart Controls,2026-12-10,"48,236","48,095",-0.290,pp,-0.598,0.019,0.0654685474518
+PAY-009,C,items_user,Items per user,exploratory,lower,Cart Controls,2026-12-10,"48,236","48,095",0.0174,items/user,-0.0361,0.0709,0.524090055722
+PAY-010,B,checkout_rate,Checkout completion rate,primary,lower,Checkout Flow,2026-12-11,"53,501","52,552",0.848,pp,0.287,1.410,0.00306681784802
+PAY-010,B,pay_fail,Payment failure rate,guardrail,higher,Checkout Flow,2026-12-11,"53,501","52,552",0.147,pp,-0.059,0.354,0.16096815138
+PAY-010,B,pay_p95,Payment latency p95,guardrail,higher,Checkout Flow,2026-12-11,"53,501","52,552",15.8,ms,7.8,23.8,0.00011193364872
+PAY-010,B,revenue_user,Net revenue per user,guardrail,lower,Checkout Flow,2026-12-11,"53,501","52,552",0.004,USD/user,-0.205,0.212,0.97200526655
+PAY-010,B,cart_return,Return to cart rate,secondary,higher,Checkout Flow,2026-12-11,"53,501","52,552",0.296,pp,-0.011,0.602,0.0584508640746
+PAY-010,B,items_user,Items per user,exploratory,lower,Checkout Flow,2026-12-11,"53,501","52,552",0.0886,items/user,0.0373,0.1398,0.000704566903308
+PAY-010,C,checkout_rate,Checkout completion rate,primary,lower,Checkout Flow,2026-12-11,"53,501","53,004",0.693,pp,0.194,1.193,0.00655074522585
+PAY-010,C,pay_fail,Payment failure rate,guardrail,higher,Checkout Flow,2026-12-11,"53,501","53,004",-0.074,pp,-0.203,0.055,0.262036648274
+PAY-010,C,pay_p95,Payment latency p95,guardrail,higher,Checkout Flow,2026-12-11,"53,501","53,004",-4.5,ms,-11.6,2.6,0.210048007894
+PAY-010,C,revenue_user,Net revenue per user,guardrail,lower,Checkout Flow,2026-12-11,"53,501","53,004",0.043,USD/user,-0.107,0.192,0.575803261959
+PAY-010,C,cart_return,Return to cart rate,secondary,higher,Checkout Flow,2026-12-11,"53,501","53,004",0.269,pp,-0.109,0.647,0.163697126267
+PAY-010,C,items_user,Items per user,exploratory,lower,Checkout Flow,2026-12-11,"53,501","53,004",0.0367,items/user,-0.0425,0.1159,0.36343163714
+PAY-011,B,checkout_rate,Checkout completion rate,primary,lower,Payment Routing,12/07/2026,"35,678","36,671",-0.018,pp,-0.455,0.419,0.93563767138
+PAY-011,B,pay_fail,Payment failure rate,guardrail,higher,Payment Routing,12/07/2026,"35,678","36,671",-0.065,pp,-0.206,0.076,0.363459495481
+PAY-011,B,pay_p95,Payment latency p95,guardrail,higher,Payment Routing,12/07/2026,"35,678","36,671",-0.0,ms,-6.3,6.2,0.989457053023
+PAY-011,B,revenue_user,Net revenue per user,guardrail,lower,Payment Routing,12/07/2026,"35,678","36,671",-0.219,USD/user,-0.419,-0.020,0.0313314208699
+PAY-011,B,cart_return,Return to cart rate,secondary,higher,Payment Routing,12/07/2026,"35,678","36,671",-0.248,pp,-0.555,0.059,0.113532728182
+PAY-011,B,items_user,Items per user,exploratory,lower,Payment Routing,12/07/2026,"35,678","36,671",0.0673,items/user,-0.0202,0.1548,0.131608669908
+PAY-011,C,checkout_rate,Checkout completion rate,primary,lower,Payment Routing,12/07/2026,"35,678","36,485",-0.459,pp,-0.934,0.015,0.057827737672
+PAY-011,C,pay_fail,Payment failure rate,guardrail,higher,Payment Routing,12/07/2026,"35,678","36,485",0.187,pp,-0.009,0.382,0.0611702850349
+PAY-011,C,pay_p95,Payment latency p95,guardrail,higher,Payment Routing,12/07/2026,"35,678","36,485",1.5,ms,-5.6,8.6,0.676328652923
+PAY-011,C,revenue_user,Net revenue per user,guardrail,lower,Payment Routing,12/07/2026,"35,678","36,485",-0.101,USD/user,-0.243,0.041,0.161993583965
+PAY-011,C,cart_return,Return to cart rate,secondary,higher,Payment Routing,12/07/2026,"35,678","36,485",0.281,pp,-0.084,0.646,0.13076786272
+PAY-011,C,items_user,Items per user,exploratory,lower,Payment Routing,12/07/2026,"35,678","36,485",0.0283,items/user,-0.0326,0.0891,0.362485673768
+PAY-012,B,checkout_rate,Checkout completion rate,primary,lower,Cart Controls,2026-12-08,"33,339","32,907",-0.016,pp,-0.530,0.497,0.950012269786
+PAY-012,B,pay_fail,Payment failure rate,guardrail,higher,Cart Controls,2026-12-08,"33,339","32,907",-0.157,pp,-0.277,-0.037,0.0101520422677
+PAY-012,B,pay_p95,Payment latency p95,guardrail,higher,Cart Controls,2026-12-08,"33,339","32,907",17.7,ms,8.4,27.1,0.000198845951103
+PAY-012,B,revenue_user,Net revenue per user,guardrail,lower,Cart Controls,2026-12-08,"33,339","32,907",-0.072,USD/user,-0.201,0.058,0.277030588553
+PAY-012,B,cart_return,Return to cart rate,secondary,higher,Cart Controls,2026-12-08,"33,339","32,907",0.221,pp,-0.157,0.600,0.251668344399
+PAY-012,B,items_user,Items per user,exploratory,lower,Cart Controls,2026-12-08,"33,339","32,907",0.0327,items/user,-0.0428,0.1082,0.396398804249
+PAY-012,C,checkout_rate,Checkout completion rate,primary,lower,Cart Controls,2026-12-08,"33,339","34,490",-0.126,pp,-0.705,0.452,0.66910026179
+PAY-012,C,pay_fail,Payment failure rate,guardrail,higher,Cart Controls,2026-12-08,"33,339","34,490",0.029,pp,-0.108,0.166,0.676779034762
+PAY-012,C,pay_p95,Payment latency p95,guardrail,higher,Cart Controls,2026-12-08,"33,339","34,490",-0.8,ms,-9.8,8.2,0.863483437978
+PAY-012,C,revenue_user,Net revenue per user,guardrail,lower,Cart Controls,2026-12-08,"33,339","34,490",0.107,USD/user,-0.033,0.248,0.133725260092
+PAY-012,C,cart_return,Return to cart rate,secondary,higher,Cart Controls,2026-12-08,"33,339","34,490",0.261,pp,-0.013,0.534,0.0617552376369
+PAY-012,C,items_user,Items per user,exploratory,lower,Cart Controls,2026-12-08,"33,339","34,490",-0.0014,items/user,-0.0647,0.0618,0.964620412307
+PAY-013,B,checkout_rate,Checkout completion rate,primary,lower,Checkout Flow,2026-12-09,"45,836","45,849",-0.477,pp,-0.909,-0.046,0.0301154934683
+PAY-013,B,pay_fail,Payment failure rate,guardrail,higher,Checkout Flow,2026-12-09,"45,836","45,849",-0.144,pp,-0.326,0.038,0.120294267039
+PAY-013,B,pay_p95,Payment latency p95,guardrail,higher,Checkout Flow,2026-12-09,"45,836","45,849",-3.1,ms,-12.7,6.4,0.522016491853
+PAY-013,B,revenue_user,Net revenue per user,guardrail,lower,Checkout Flow,2026-12-09,"45,836","45,849",-0.093,USD/user,-0.269,0.083,0.298130282819
+PAY-013,B,cart_return,Return to cart rate,secondary,higher,Checkout Flow,2026-12-09,"45,836","45,849",0.164,pp,-0.189,0.517,0.363315436249
+PAY-013,B,items_user,Items per user,exploratory,lower,Checkout Flow,2026-12-09,"45,836","45,849",0.0019,items/user,-0.0774,0.0811,0.962938360972
+PAY-013,C,checkout_rate,Checkout completion rate,primary,lower,Checkout Flow,2026-12-09,"45,836","44,780",-0.429,pp,-0.917,0.059,0.0851034404772
+PAY-013,C,pay_fail,Payment failure rate,guardrail,higher,Checkout Flow,2026-12-09,"45,836","44,780",0.054,pp,-0.066,0.174,0.380069761723
+PAY-013,C,pay_p95,Payment latency p95,guardrail,higher,Checkout Flow,2026-12-09,"45,836","44,780",13.8,ms,7.6,20.0,1.24445283962e-05
+PAY-013,C,revenue_user,Net revenue per user,guardrail,lower,Checkout Flow,2026-12-09,"45,836","44,780",-0.021,USD/user,-0.185,0.144,0.806520027777
+PAY-013,C,cart_return,Return to cart rate,secondary,higher,Checkout Flow,2026-12-09,"45,836","44,780",0.020,pp,-0.282,0.321,0.898029124716
+PAY-013,C,items_user,Items per user,exploratory,lower,Checkout Flow,2026-12-09,"45,836","44,780",-0.0268,items/user,-0.0863,0.0328,0.37862412518
+PAY-014,B,checkout_rate,Checkout completion rate,primary,lower,Payment Routing,12/10/2026,"51,738","51,884",0.146,pp,-0.346,0.637,0.561619687977
+PAY-014,B,pay_fail,Payment failure rate,guardrail,higher,Payment Routing,12/10/2026,"51,738","51,884",0.058,pp,-0.110,0.227,0.495741022625
+PAY-014,B,pay_p95,Payment latency p95,guardrail,higher,Payment Routing,12/10/2026,"51,738","51,884",-1.9,ms,-10.5,6.7,0.66835034833
+PAY-014,B,revenue_user,Net revenue per user,guardrail,lower,Payment Routing,12/10/2026,"51,738","51,884",-0.051,USD/user,-0.192,0.091,0.483591336102
+PAY-014,B,cart_return,Return to cart rate,secondary,higher,Payment Routing,12/10/2026,"51,738","51,884",-0.064,pp,-0.419,0.291,0.722843420732
+PAY-014,B,items_user,Items per user,exploratory,lower,Payment Routing,12/10/2026,"51,738","51,884",0.0934,items/user,0.0127,0.1741,0.0233189632818
+PAY-014,C,checkout_rate,Checkout completion rate,primary,lower,Payment Routing,12/10/2026,"51,738","51,952",0.337,pp,-0.103,0.777,0.13364933558
+PAY-014,C,pay_fail,Payment failure rate,guardrail,higher,Payment Routing,12/10/2026,"51,738","51,952",-0.069,pp,-0.263,0.125,0.486267697724
+PAY-014,C,pay_p95,Payment latency p95,guardrail,higher,Payment Routing,12/10/2026,"51,738","51,952",4.0,ms,-3.6,11.5,0.304006810089
+PAY-014,C,revenue_user,Net revenue per user,guardrail,lower,Payment Routing,12/10/2026,"51,738","51,952",0.111,USD/user,-0.043,0.265,0.158347695944
+PAY-014,C,cart_return,Return to cart rate,secondary,higher,Payment Routing,12/10/2026,"51,738","51,952",0.258,pp,-0.046,0.562,0.0963741433366
+PAY-014,C,items_user,Items per user,exploratory,lower,Payment Routing,12/10/2026,"51,738","51,952",-0.0110,items/user,-0.0802,0.0583,0.756480260919
+PAY-015,B,checkout_rate,Checkout completion rate,primary,lower,Cart Controls,2026-12-11,"32,171","32,546",-0.303,pp,-0.776,0.170,0.209168661034
+PAY-015,B,pay_fail,Payment failure rate,guardrail,higher,Cart Controls,2026-12-11,"32,171","32,546",0.231,pp,0.025,0.437,0.0283071136609
+PAY-015,B,pay_p95,Payment latency p95,guardrail,higher,Cart Controls,2026-12-11,"32,171","32,546",3.0,ms,-2.4,8.3,0.278256587289
+PAY-015,B,revenue_user,Net revenue per user,guardrail,lower,Cart Controls,2026-12-11,"32,171","32,546",0.113,USD/user,-0.012,0.239,0.0767563432072
+PAY-015,B,cart_return,Return to cart rate,secondary,higher,Cart Controls,2026-12-11,"32,171","32,546",0.132,pp,-0.161,0.425,0.377090329976
+PAY-015,B,items_user,Items per user,exploratory,lower,Cart Controls,2026-12-11,"32,171","32,546",0.0407,items/user,-0.0218,0.1032,0.201771163752
+PAY-015,C,checkout_rate,Checkout completion rate,primary,lower,Cart Controls,2026-12-11,"32,171","33,222",-0.054,pp,-0.688,0.579,0.866087486371
+PAY-015,C,pay_fail,Payment failure rate,guardrail,higher,Cart Controls,2026-12-11,"32,171","33,222",0.016,pp,-0.173,0.204,0.869406191778
+PAY-015,C,pay_p95,Payment latency p95,guardrail,higher,Cart Controls,2026-12-11,"32,171","33,222",2.2,ms,-7.4,11.8,0.64787284788
+PAY-015,C,revenue_user,Net revenue per user,guardrail,lower,Cart Controls,2026-12-11,"32,171","33,222",-0.218,USD/user,-0.441,0.005,0.0555895043696
+PAY-015,C,cart_return,Return to cart rate,secondary,higher,Cart Controls,2026-12-11,"32,171","33,222",0.329,pp,-0.023,0.681,0.0667429599514
+PAY-015,C,items_user,Items per user,exploratory,lower,Cart Controls,2026-12-11,"32,171","33,222",0.0527,items/user,-0.0157,0.1212,0.131234391057
+PAY-016,B,checkout_rate,Checkout completion rate,primary,lower,Checkout Flow,2026-12-07,"35,823","36,206",0.765,pp,0.348,1.182,0.000326770672921
+PAY-016,B,pay_fail,Payment failure rate,guardrail,higher,Checkout Flow,2026-12-07,"35,823","36,206",-0.103,pp,-0.284,0.077,0.262064224943
+PAY-016,B,pay_p95,Payment latency p95,guardrail,higher,Checkout Flow,2026-12-07,"35,823","36,206",-1.9,ms,-7.5,3.7,0.509080512004
+PAY-016,B,revenue_user,Net revenue per user,guardrail,lower,Checkout Flow,2026-12-07,"35,823","36,206",0.042,USD/user,-0.162,0.247,0.684773396873
+PAY-016,B,cart_return,Return to cart rate,secondary,higher,Checkout Flow,2026-12-07,"35,823","36,206",0.128,pp,-0.148,0.405,0.362683116441
+PAY-016,B,items_user,Items per user,exploratory,lower,Checkout Flow,2026-12-07,"35,823","36,206",0.0102,items/user,-0.0740,0.0945,0.811882942294
+PAY-016,C,checkout_rate,Checkout completion rate,primary,lower,Checkout Flow,2026-12-07,"35,823","34,894",-0.048,pp,-0.466,0.369,0.821344731826
+PAY-016,C,pay_fail,Payment failure rate,guardrail,higher,Checkout Flow,2026-12-07,"35,823","34,894",-0.072,pp,-0.268,0.124,0.472933996784
+PAY-016,C,pay_p95,Payment latency p95,guardrail,higher,Checkout Flow,2026-12-07,"35,823","34,894",16.9,ms,9.5,24.4,8.6473795221e-06
+PAY-016,C,revenue_user,Net revenue per user,guardrail,lower,Checkout Flow,2026-12-07,"35,823","34,894",0.059,USD/user,-0.139,0.257,0.556236645094
+PAY-016,C,cart_return,Return to cart rate,secondary,higher,Checkout Flow,2026-12-07,"35,823","34,894",0.293,pp,-0.048,0.633,0.0918488216289
+PAY-016,C,items_user,Items per user,exploratory,lower,Checkout Flow,2026-12-07,"35,823","34,894",0.0458,items/user,-0.0186,0.1101,0.163078134513
+PAY-017,B,checkout_rate,Checkout completion rate,primary,lower,Payment Routing,12/08/2026,"34,200","33,883",0.641,pp,-0.006,1.288,0.0520271236713
+PAY-017,B,pay_fail,Payment failure rate,guardrail,higher,Payment Routing,12/08/2026,"34,200","33,883",-0.066,pp,-0.259,0.128,0.506318498093
+PAY-017,B,pay_p95,Payment latency p95,guardrail,higher,Payment Routing,12/08/2026,"34,200","33,883",-0.5,ms,-10.2,9.2,0.915757645484
+PAY-017,B,revenue_user,Net revenue per user,guardrail,lower,Payment Routing,12/08/2026,"34,200","33,883",0.092,USD/user,-0.099,0.284,0.345701384201
+PAY-017,B,cart_return,Return to cart rate,secondary,higher,Payment Routing,12/08/2026,"34,200","33,883",0.175,pp,-0.131,0.481,0.262555978052
+PAY-017,B,items_user,Items per user,exploratory,lower,Payment Routing,12/08/2026,"34,200","33,883",-0.0378,items/user,-0.1044,0.0288,0.266272259231
+PAY-017,C,checkout_rate,Checkout completion rate,primary,lower,Payment Routing,12/08/2026,"34,200","34,684",0.655,pp,0.124,1.185,0.0156431161496
+PAY-017,C,pay_fail,Payment failure rate,guardrail,higher,Payment Routing,12/08/2026,"34,200","34,684",-0.108,pp,-0.297,0.081,0.263574092739
+PAY-017,C,pay_p95,Payment latency p95,guardrail,higher,Payment Routing,12/08/2026,"34,200","34,684",5.9,ms,-0.2,12.1,0.0596826683287
+PAY-017,C,revenue_user,Net revenue per user,guardrail,lower,Payment Routing,12/08/2026,"34,200","34,684",0.020,USD/user,-0.120,0.160,0.779779048431
+PAY-017,C,cart_return,Return to cart rate,secondary,higher,Payment Routing,12/08/2026,"34,200","34,684",-0.284,pp,-0.595,0.027,0.0732047411074
+PAY-017,C,items_user,Items per user,exploratory,lower,Payment Routing,12/08/2026,"34,200","34,684",0.0635,items/user,0.0026,0.1243,0.0409924136885
+PAY-018,B,checkout_rate,Checkout completion rate,primary,lower,Cart Controls,2026-12-09,"45,839","45,116",0.741,pp,0.100,1.383,0.0233997548025
+PAY-018,B,pay_fail,Payment failure rate,guardrail,higher,Cart Controls,2026-12-09,"45,839","45,116",0.157,pp,-0.025,0.338,0.0905127443973
+PAY-018,B,pay_p95,Payment latency p95,guardrail,higher,Cart Controls,2026-12-09,"45,839","45,116",0.9,ms,-7.7,9.5,0.837058878584
+PAY-018,B,revenue_user,Net revenue per user,guardrail,lower,Cart Controls,2026-12-09,"45,839","45,116",-0.110,USD/user,-0.295,0.076,0.24679186767
+PAY-018,B,cart_return,Return to cart rate,secondary,higher,Cart Controls,2026-12-09,"45,839","45,116",0.225,pp,-0.061,0.510,0.123206387331
+PAY-018,B,items_user,Items per user,exploratory,lower,Cart Controls,2026-12-09,"45,839","45,116",0.0122,items/user,-0.0471,0.0714,0.687485591791
+PAY-018,C,checkout_rate,Checkout completion rate,primary,lower,Cart Controls,2026-12-09,"45,839","47,001",0.685,pp,0.173,1.196,0.00870281100784
+PAY-018,C,pay_fail,Payment failure rate,guardrail,higher,Cart Controls,2026-12-09,"45,839","47,001",-0.004,pp,-0.144,0.136,0.954582813691
+PAY-018,C,pay_p95,Payment latency p95,guardrail,higher,Cart Controls,2026-12-09,"45,839","47,001",4.6,ms,-1.0,10.2,0.108241638321
+PAY-018,C,revenue_user,Net revenue per user,guardrail,lower,Cart Controls,2026-12-09,"45,839","47,001",0.018,USD/user,-0.163,0.199,0.844036802746
+PAY-018,C,cart_return,Return to cart rate,secondary,higher,Cart Controls,2026-12-09,"45,839","47,001",0.190,pp,-0.116,0.496,0.222863982664
+PAY-018,C,items_user,Items per user,exploratory,lower,Cart Controls,2026-12-09,"45,839","47,001",0.0830,items/user,0.0076,0.1583,0.0309348776865
