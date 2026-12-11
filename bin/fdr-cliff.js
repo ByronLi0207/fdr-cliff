@@ -42,12 +42,15 @@ Options:
   --format <format>  csv (default) or markdown with --apply
   --report <path>    report the stored decisions in an adjusted CSV
   --include-planned  show every primary metric and guardrail in a Markdown report
+  --guardrail-plan <path>  compare source intervals with limits from a plan CSV
   --report-columns <path>  read custom report header names from a JSON file
   --ci-level <percent>  source confidence level for report intervals (default 95)
   --help           show this message
 
 Markdown reports default to --group-column experiment_id. Use --group-column
 and, with --report, --q as they were used for the adjustment.
+With --guardrail-plan, Markdown includes planned results and a review table.
+Use CSV format for a single table of all guardrail comparisons.
 `;
 
 function fail(message, showUsage = true) {
@@ -70,6 +73,7 @@ try {
       details: { type: "boolean", default: false },
       format: { type: "string" }, report: { type: "string" },
       "include-planned": { type: "boolean" },
+      "guardrail-plan": { type: "string" },
       "report-columns": { type: "string" }, "ci-level": { type: "string" },
     },
   }));
@@ -86,20 +90,29 @@ if (values.help) {
 }
 const groupColumn = values["group-column"];
 const importedReport = values.report !== undefined;
-const markdownReport = importedReport || values.format === "markdown";
-const includePlanned = values["include-planned"];
+const plan = values["guardrail-plan"];
+const hasPlan = plan !== undefined;
+const markdownReport = values.format === "markdown" || (importedReport && !(hasPlan && values.format === "csv"));
+const reportRequested = markdownReport || hasPlan;
+const includePlanned = values["include-planned"] || hasPlan;
 const qOption = values.q ?? "0.05";
-if (values.format !== undefined && (values.apply === undefined || !["csv", "markdown"].includes(values.format))) {
+if (hasPlan && (!plan.trim() || (values.apply === undefined && !importedReport))) {
+  fail("Use --guardrail-plan with a plan CSV path and --apply or --report.", false);
+}
+if (values.format !== undefined && ((values.apply === undefined && !(hasPlan && importedReport))
+  || !["csv", "markdown"].includes(values.format))) {
   fail("Use --format csv or --format markdown with --apply.", false);
 }
-if (!markdownReport && (values["report-columns"] !== undefined || values["ci-level"] !== undefined)) {
+if (!reportRequested && (values["report-columns"] !== undefined || values["ci-level"] !== undefined)) {
   fail("--report-columns and --ci-level require a Markdown report.", false);
 }
-if (includePlanned && !markdownReport) fail("--include-planned requires a Markdown report.", false);
+if (hasPlan && !markdownReport && values["ci-level"] !== undefined) fail("Use --ci-level with the Markdown guardrail report.", false);
+if (values["include-planned"] && !markdownReport) fail("--include-planned requires a Markdown report.", false);
 if (groupColumn !== undefined && values.apply === undefined && !importedReport) fail("--group-column requires --apply");
-if (markdownReport) {
+if (reportRequested) {
   if (values.tests !== undefined || values.effects !== undefined || values.table || values.details) {
-    fail("A Markdown report cannot be combined with --tests, --effects, --table, or --details.", false);
+    const reportName = markdownReport ? "Markdown report" : "guardrail report";
+    fail(`A ${reportName} cannot be combined with --tests, --effects, --table, or --details.`, false);
   }
   if (importedReport && (values.apply !== undefined || values["p-column"] !== undefined || values["keep-missing"])) {
     fail("--report reads stored decisions. Use --apply for --p-column or --keep-missing.", false);
@@ -118,9 +131,11 @@ if (markdownReport) {
     const columns = readReportColumns(values["report-columns"]);
     const rows = importedReport ? readAdjustedCsv(input)
       : applyCsv(input, undefined, values["p-column"], qOption, group, values["keep-missing"]).rows;
-    const summary = writeReport(rows, { input, output: values.out, columns, group, q, ciLevel, includePlanned });
+    const summary = writeReport(rows, {
+      input, output: values.out, columns, group, q, ciLevel, includePlanned, plan, markdownReport,
+    });
     console.log(summary);
-    console.log(`Open ${JSON.stringify(values.out)} for the Markdown report.`);
+    console.log(`Open ${JSON.stringify(values.out)} for the ${markdownReport ? "Markdown report" : "guardrail CSV"}.`);
   } catch (error) {
     fail(error.message, false);
   }

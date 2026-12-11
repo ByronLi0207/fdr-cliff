@@ -197,4 +197,4 @@ function applyCsv(input, output, pColumn = "p_value", target = "0.05", groupColu
   return { ...summary, csv: content };
 }
 
-module.exports = { applyCsv, csvRows, probability, writeNewFile };
+module.exports = { applyCsv, csvRows, encodeRow, probability, writeNewFile };

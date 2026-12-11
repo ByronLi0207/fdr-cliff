@@ -45,7 +45,7 @@ Use a new path for each output.
 | Write a report | `bin/fdr-cliff.js --apply examples/monthly-experiments.csv --format markdown --out month.md` | [Experiment reports](docs/usage.md#write-an-experiment-report), [planned metrics and guardrails](docs/usage.md#review-planned-metrics-and-guardrails) |
 | Adjust real data | Download the ASOS file and compute p-values in R, then run `bin/fdr-cliff.js --apply` (steps in the case page) | [Case study with real online experiments](docs/case-asos.md#run-from-a-clone) |
 
-The [usage guide](docs/usage.md) gives full commands and their output.
+The [usage guide](docs/usage.md) gives full commands and their output, including how to [compare guardrails with planned limits](docs/usage.md#compare-guardrail-intervals-with-planned-limits).
 
 The guide also shows how to [open the interactive example](docs/usage.md#open-the-interactive-example), [use the tool from JavaScript](docs/usage.md#use-the-tool-from-javascript) and [why the name includes “cliff”](docs/usage.md#why-cliff).
 

@@ -1,0 +1,11 @@
+{
+  "metric": "metric_name",
+  "effect": "delta",
+  "low": "ci95_lcl",
+  "high": "ci95_ucl",
+  "keys": [
+    "variant_key",
+    "metric_key",
+    "readout_date"
+  ]
+}

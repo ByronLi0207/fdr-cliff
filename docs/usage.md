@@ -231,6 +231,37 @@ Compare each guardrail interval with the limit in the experiment plan. Variant B
 
 The source export holds the arm sizes and baseline means. The planned report needs no `control` or `variant` mappings. Use `--keep-missing` with `--apply` to show an unavailable planned test as `No p-value`. Add `--include-planned` to `--report` to use stored BH decisions with the same table layout.
 
+### Compare guardrail intervals with planned limits
+
+Run from the cloned repository root. The [synthetic checkout export](../examples/weekly-checkout.csv) has 144 results from 18 experiments with two variants and four metrics each. It uses percentage points (`pp`) for rate changes, milliseconds (`ms`) for payment latency, and US dollars per user (`USD/user`) for revenue. Use its [column mapping](../examples/weekly-checkout-columns.json) and [synthetic guardrail plan](../examples/weekly-guardrail-plan.csv).
+
+```sh
+node bin/fdr-cliff.js --apply examples/weekly-checkout.csv --p-column p_two_sided --group-column experiment_key --report-columns examples/weekly-checkout-columns.json --guardrail-plan examples/weekly-guardrail-plan.csv --format markdown --out weekly-review.md
+```
+
+```text
+25 of 72 guardrails need review (23 crossing, 2 beyond, 0 without a complete interval). 12 discoveries in 18 experiments. 3 worsening guardrails. 108 planned results shown.
+Open "weekly-review.md" for the Markdown report.
+```
+
+The **Guardrails to review** table opens the report. Here are three rows from that table.
+
+| Experiment key | Variant key | Metric key | Interval (95% CI) | Planned limit | Limit check |
+| --- | --- | --- | --- | --- | --- |
+| CHK-001 | B | payment\_fail | \[-0.026, +0.406\] pp | ≤ +0.30 | Crosses limit |
+| CHK-001 | B | payment\_latency | \[+1.070, +19.730\] ms | ≤ +18 | Crosses limit |
+| CHK-002 | C | revenue\_user | \[-1.061, -0.499\] USD/user | ≥ -0.35 | Beyond limit |
+
+Each experiment shows the limit check for every guardrail. For CHK-001 B, the BH result for `payment_fail` is `No discovery` and the interval still crosses its limit. The checks use the source marginal intervals. Their confidence levels apply to individual intervals. Set `--ci-level` to the source level if it differs from 95%. The team makes the release decision.
+
+Save the plan as a local UTF-8 CSV with the headers `experiment_key,variant_key,metric_key,limit,unit`. Give each guardrail in the readout exactly one plan row. Include only guardrails in that readout. Use `limit` for the maximum worsening as a number at or above zero. The report shows a signed limit on the variant-minus-control scale.
+
+An interval is **Within limit** when its worse end is at or inside the limit. It is **Beyond limit** when both ends are strictly beyond the limit. It **Crosses limit** when only the worse end is beyond the limit. A blank endpoint gives **No interval** and goes to the review list.
+
+Headers ignore case and surrounding spaces. Key matching trims surrounding spaces and uses Unicode NFC with case preserved. Use `--group-column` to select the experiment key in the readout. Set `variantKey` or `metricKey` in `--report-columns` if your export uses headers other than `variant_key` or `metric_key`. Use the same units in the readout and plan. The `pp` unit ignores case. Quote numbers with thousands separators, such as `"1,250"`, and use a decimal point.
+
+For a spreadsheet, omit `--format markdown` and use `--out weekly-review.csv`. The CSV lists every guardrail with its original keys. Excel can open the UTF-8 file. To retain leading zeros in a numeric-looking key, import that column as Text. To use stored BH decisions, give `--report` the adjusted CSV and its original `--q`. With `--report`, add `--format csv` for a spreadsheet.
+
 ### Record a run
 
 From the cloned repository root, rerun the grouped sample with a saved Git SHA.

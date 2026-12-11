@@ -1,0 +1,145 @@
+experiment_key,variant_key,metric_key,readout_date,metric_name,metric_role,bad_direction,control_users,variant_users,control_mean,variant_mean,delta,unit,ci95_lcl,ci95_ucl,p_two_sided
+CHK-001,B,checkout_complete,2026-12-07,Checkout completion rate,primary,lower,"50,900","51,900",71.8330,73.0963,1.263,pp,0.717,1.809,5.79128122718e-06
+CHK-001,B,payment_fail,2026-12-07,Payment failure rate,guardrail,higher,"50,900","51,900",3.1257,3.3160,0.190,pp,-0.026,0.406,0.084038775861
+CHK-001,B,payment_latency,2026-12-07,Payment latency p95,guardrail,higher,"50,900","51,900",563.0090,573.4090,10.400,ms,1.070,19.730,0.0289150053233
+CHK-001,B,revenue_user,2026-12-07,Net revenue per user,exploratory,lower,"50,900","51,900",19.5166,19.4578,-0.059,USD/user,-0.337,0.219,0.6783409519
+CHK-001,C,checkout_complete,2026-12-07,Checkout completion rate,primary,lower,"50,900","51,879",71.8330,72.8946,1.062,pp,0.515,1.608,0.000141699613372
+CHK-001,C,payment_fail,2026-12-07,Payment failure rate,guardrail,higher,"50,900","51,879",3.1257,3.8358,0.710,pp,0.486,0.934,5.16655941956e-10
+CHK-001,C,payment_latency,2026-12-07,Payment latency p95,guardrail,higher,"50,900","51,879",563.0090,568.2073,5.198,ms,-3.854,14.250,0.260343720706
+CHK-001,C,revenue_user,2026-12-07,Net revenue per user,exploratory,lower,"50,900","51,879",19.5166,19.4856,-0.031,USD/user,-0.321,0.259,0.834102213302
+CHK-002,B,checkout_complete,12/08/2026,Checkout completion rate,primary,lower,"45,797","45,291",67.1813,66.8102,-0.371,pp,-0.982,0.240,0.233725504817
+CHK-002,B,payment_fail,12/08/2026,Payment failure rate,guardrail,higher,"45,797","45,291",3.3321,3.5084,0.176,pp,-0.060,0.412,0.143216998046
+CHK-002,B,payment_latency,12/08/2026,Payment latency p95,exploratory,higher,"45,797","45,291",536.1286,539.1102,2.982,ms,-6.490,12.453,0.537231379307
+CHK-002,B,revenue_user,12/08/2026,Net revenue per user,guardrail,lower,"45,797","45,291",19.0320,19.0583,0.026,USD/user,-0.250,0.302,0.852240253118
+CHK-002,C,checkout_complete,12/08/2026,Checkout completion rate,primary,lower,"45,797","46,331",67.1813,67.5876,0.406,pp,-0.199,1.012,0.188399366902
+CHK-002,C,payment_fail,12/08/2026,Payment failure rate,guardrail,higher,"45,797","46,331",3.3321,3.2030,-0.129,pp,-0.359,0.101,0.270639324539
+CHK-002,C,payment_latency,12/08/2026,Payment latency p95,exploratory,higher,"45,797","46,331",536.1286,537.8256,1.697,ms,-7.741,11.135,0.724543614577
+CHK-002,C,revenue_user,12/08/2026,Net revenue per user,guardrail,lower,"45,797","46,331",19.0320,18.2520,-0.780,USD/user,-1.061,-0.499,5.41458220054e-08
+CHK-003,B,checkout_complete,2026-12-09,Checkout completion rate,primary,lower,"46,984","47,161",69.0533,69.2161,0.163,pp,-0.427,0.753,0.588741111022
+CHK-003,B,payment_fail,2026-12-09,Payment failure rate,guardrail,higher,"46,984","47,161",3.1074,3.5177,0.410,pp,0.182,0.639,0.000435425564162
+CHK-003,B,payment_latency,2026-12-09,Payment latency p95,guardrail,higher,"46,984","47,161",628.7157,629.3802,0.665,ms,-8.365,9.694,0.88530268217
+CHK-003,B,revenue_user,2026-12-09,Net revenue per user,exploratory,lower,"46,984","47,161",19.6490,19.7943,0.145,USD/user,-0.143,0.433,0.322810695706
+CHK-003,C,checkout_complete,2026-12-09,Checkout completion rate,primary,lower,"46,984","46,278",69.0533,68.7605,-0.293,pp,-0.887,0.301,0.334177740737
+CHK-003,C,payment_fail,2026-12-09,Payment failure rate,guardrail,higher,"46,984","46,278",3.1074,3.0360,-0.071,pp,-0.293,0.150,0.527250174986
+CHK-003,C,payment_latency,2026-12-09,Payment latency p95,guardrail,higher,"46,984","46,278",628.7157,638.5627,9.847,ms,0.724,18.970,0.034393373846
+CHK-003,C,revenue_user,2026-12-09,Net revenue per user,exploratory,lower,"46,984","46,278",19.6490,19.1290,-0.520,USD/user,-0.795,-0.245,0.00021028470602
+CHK-004,B,checkout_complete,12/10/2026,Checkout completion rate,primary,lower,"53,012","51,948",67.9356,69.1595,1.224,pp,0.662,1.786,1.9508890658e-05
+CHK-004,B,payment_fail,12/10/2026,Payment failure rate,guardrail,higher,"53,012","51,948",3.1182,3.3149,0.197,pp,-0.017,0.410,0.0709989425149
+CHK-004,B,payment_latency,12/10/2026,Payment latency p95,guardrail,higher,"53,012","51,948",592.0410,590.6802,-1.361,ms,-11.104,8.382,0.784268080104
+CHK-004,B,revenue_user,12/10/2026,Net revenue per user,exploratory,lower,"53,012","51,948",20.5832,20.5110,-0.072,USD/user,-0.360,0.215,0.62270613007
+CHK-004,C,checkout_complete,12/10/2026,Checkout completion rate,primary,lower,"53,012","53,298",67.9356,68.3984,0.463,pp,-0.097,1.023,0.105245502871
+CHK-004,C,payment_fail,12/10/2026,Payment failure rate,guardrail,higher,"53,012","53,298",3.1182,3.3341,0.216,pp,0.004,0.428,0.0463356652102
+CHK-004,C,payment_latency,12/10/2026,Payment latency p95,guardrail,higher,"53,012","53,298",592.0410,596.6720,4.631,ms,-4.857,14.119,0.338728982818
+CHK-004,C,revenue_user,12/10/2026,Net revenue per user,exploratory,lower,"53,012","53,298",20.5832,20.7401,0.157,USD/user,-0.130,0.444,0.283051330749
+CHK-005,B,checkout_complete,2026-12-11,Checkout completion rate,primary,lower,"47,848","48,115",70.9162,70.9446,0.028,pp,-0.546,0.603,0.922889211791
+CHK-005,B,payment_fail,2026-12-11,Payment failure rate,guardrail,higher,"47,848","48,115",3.4317,3.4106,-0.021,pp,-0.251,0.209,0.857170262408
+CHK-005,B,payment_latency,2026-12-11,Payment latency p95,guardrail,higher,"47,848","48,115",536.9509,546.7772,9.826,ms,0.123,19.529,0.0471596224673
+CHK-005,B,revenue_user,2026-12-11,Net revenue per user,exploratory,lower,"47,848","48,115",18.8975,18.9134,0.016,USD/user,-0.260,0.292,0.910084396491
+CHK-005,C,checkout_complete,2026-12-11,Checkout completion rate,primary,lower,"47,848","47,880",70.9162,71.3764,0.460,pp,-0.114,1.034,0.116169726359
+CHK-005,C,payment_fail,2026-12-11,Payment failure rate,guardrail,higher,"47,848","47,880",3.4317,3.6529,0.221,pp,-0.013,0.455,0.0641500364255
+CHK-005,C,payment_latency,2026-12-11,Payment latency p95,guardrail,higher,"47,848","47,880",536.9509,542.2269,5.276,ms,-3.960,14.512,0.262878075138
+CHK-005,C,revenue_user,2026-12-11,Net revenue per user,exploratory,lower,"47,848","47,880",18.8975,19.0372,0.140,USD/user,-0.150,0.429,0.34407082696
+CHK-006,B,checkout_complete,2026-12-07,Checkout completion rate,primary,lower,"52,893","52,091",71.7827,72.9243,1.142,pp,0.601,1.683,3.53735781006e-05
+CHK-006,B,payment_fail,2026-12-07,Payment failure rate,guardrail,higher,"52,893","52,091",3.4504,3.3384,-0.112,pp,-0.331,0.107,0.31643985178
+CHK-006,B,payment_latency,2026-12-07,Payment latency p95,exploratory,higher,"52,893","52,091",543.0201,542.1802,-0.840,ms,-9.907,8.227,0.855934708588
+CHK-006,B,revenue_user,2026-12-07,Net revenue per user,guardrail,lower,"52,893","52,091",22.7363,22.8813,0.145,USD/user,-0.132,0.422,0.305239924986
+CHK-006,C,checkout_complete,2026-12-07,Checkout completion rate,primary,lower,"52,893","51,984",71.7827,71.7028,-0.080,pp,-0.625,0.465,0.774067034633
+CHK-006,C,payment_fail,2026-12-07,Payment failure rate,guardrail,higher,"52,893","51,984",3.4504,3.4434,-0.007,pp,-0.228,0.214,0.950495959965
+CHK-006,C,payment_latency,2026-12-07,Payment latency p95,exploratory,higher,"52,893","51,984",543.0201,548.0179,4.998,ms,-4.631,14.626,0.308987795705
+CHK-006,C,revenue_user,2026-12-07,Net revenue per user,guardrail,lower,"52,893","51,984",22.7363,22.4933,-0.243,USD/user,-0.521,0.035,0.0870809113069
+CHK-007,B,checkout_complete,12/08/2026,Checkout completion rate,primary,lower,"48,851","49,022",68.5349,68.7242,0.189,pp,-0.392,0.771,0.523333873084
+CHK-007,B,payment_fail,12/08/2026,Payment failure rate,guardrail,higher,"48,851","49,022",3.0030,3.2067,0.204,pp,-0.014,0.421,0.0661721967831
+CHK-007,B,payment_latency,12/08/2026,Payment latency p95,guardrail,higher,"48,851","49,022",530.8518,531.8920,1.040,ms,-8.075,10.155,0.823015414085
+CHK-007,B,revenue_user,12/08/2026,Net revenue per user,exploratory,lower,"48,851","49,022",23.5630,23.7338,0.171,USD/user,-0.108,0.450,0.230475198962
+CHK-007,C,checkout_complete,12/08/2026,Checkout completion rate,primary,lower,"48,851","48,399",68.5349,68.6874,0.152,pp,-0.431,0.736,0.608529786039
+CHK-007,C,payment_fail,12/08/2026,Payment failure rate,guardrail,higher,"48,851","48,399",3.0030,3.0083,0.005,pp,-0.209,0.220,0.961270678812
+CHK-007,C,payment_latency,12/08/2026,Payment latency p95,guardrail,higher,"48,851","48,399",530.8518,532.6852,1.833,ms,-7.250,10.917,0.692396001289
+CHK-007,C,revenue_user,12/08/2026,Net revenue per user,exploratory,lower,"48,851","48,399",23.5630,23.6392,0.076,USD/user,-0.217,0.370,0.610875847826
+CHK-008,B,checkout_complete,2026-12-09,Checkout completion rate,primary,lower,"45,971","46,475",69.9702,70.1775,0.207,pp,-0.383,0.798,0.491305352818
+CHK-008,B,payment_fail,2026-12-09,Payment failure rate,guardrail,higher,"45,971","46,475",2.8757,2.7628,-0.113,pp,-0.326,0.100,0.299581373381
+CHK-008,B,payment_latency,2026-12-09,Payment latency p95,guardrail,higher,"45,971","46,475",636.5278,647.1167,10.589,ms,1.479,19.699,0.022715479273
+CHK-008,B,revenue_user,2026-12-09,Net revenue per user,exploratory,lower,"45,971","46,475",23.2431,23.3919,0.149,USD/user,-0.144,0.442,0.318949187119
+CHK-008,C,checkout_complete,2026-12-09,Checkout completion rate,primary,lower,"45,971","46,092",69.9702,71.2315,1.261,pp,0.673,1.850,2.66571067739e-05
+CHK-008,C,payment_fail,2026-12-09,Payment failure rate,guardrail,higher,"45,971","46,092",2.8757,3.0569,0.181,pp,-0.038,0.400,0.105145851978
+CHK-008,C,payment_latency,2026-12-09,Payment latency p95,guardrail,higher,"45,971","46,092",636.5278,640.6033,4.075,ms,-5.126,13.277,0.385320250879
+CHK-008,C,revenue_user,2026-12-09,Net revenue per user,exploratory,lower,"45,971","46,092",23.2431,23.3281,0.085,USD/user,-0.203,0.373,0.562613125824
+CHK-009,B,checkout_complete,12/10/2026,Checkout completion rate,primary,lower,"54,996","55,131",68.2122,67.8910,-0.321,pp,-0.872,0.230,0.253017134705
+CHK-009,B,payment_fail,12/10/2026,Payment failure rate,guardrail,higher,"54,996","55,131",2.8529,2.7516,-0.101,pp,-0.296,0.094,0.308431831386
+CHK-009,B,payment_latency,12/10/2026,Payment latency p95,guardrail,higher,"54,996","55,131",531.8281,535.8160,3.988,ms,-5.158,13.133,0.392748716137
+CHK-009,B,revenue_user,12/10/2026,Net revenue per user,exploratory,lower,"54,996","55,131",22.0891,22.0493,-0.040,USD/user,-0.315,0.235,0.77695814011
+CHK-009,C,checkout_complete,12/10/2026,Checkout completion rate,primary,lower,"54,996","55,167",68.2122,67.9265,-0.286,pp,-0.836,0.265,0.309059089341
+CHK-009,C,payment_fail,12/10/2026,Payment failure rate,guardrail,higher,"54,996","55,167",2.8529,2.7643,-0.089,pp,-0.284,0.107,0.373497819717
+CHK-009,C,payment_latency,12/10/2026,Payment latency p95,guardrail,higher,"54,996","55,167",531.8281,541.5764,9.748,ms,0.070,19.427,0.0483702055495
+CHK-009,C,revenue_user,12/10/2026,Net revenue per user,exploratory,lower,"54,996","55,167",22.0891,22.1983,0.109,USD/user,-0.178,0.397,0.456498676439
+CHK-010,B,checkout_complete,2026-12-11,Checkout completion rate,primary,lower,"49,832","49,911",68.4821,68.1233,-0.359,pp,-0.936,0.219,0.22328920482
+CHK-010,B,payment_fail,2026-12-11,Payment failure rate,guardrail,higher,"49,832","49,911",2.8516,3.0635,0.212,pp,0.002,0.422,0.0482750248685
+CHK-010,B,payment_latency,2026-12-11,Payment latency p95,guardrail,higher,"49,832","49,911",630.9974,635.7277,4.730,ms,-4.727,14.188,0.326920206138
+CHK-010,B,revenue_user,2026-12-11,Net revenue per user,exploratory,lower,"49,832","49,911",18.9761,18.8839,-0.092,USD/user,-0.371,0.186,0.516836890518
+CHK-010,C,checkout_complete,2026-12-11,Checkout completion rate,primary,lower,"49,832","48,883",68.4821,69.6807,1.199,pp,0.622,1.775,4.61178607204e-05
+CHK-010,C,payment_fail,2026-12-11,Payment failure rate,guardrail,higher,"49,832","48,883",2.8516,2.8272,-0.024,pp,-0.232,0.183,0.817325596727
+CHK-010,C,payment_latency,2026-12-11,Payment latency p95,guardrail,higher,"49,832","48,883",630.9974,635.0530,4.056,ms,-5.067,13.179,0.383591147864
+CHK-010,C,revenue_user,2026-12-11,Net revenue per user,exploratory,lower,"49,832","48,883",18.9761,18.9619,-0.014,USD/user,-0.302,0.274,0.923323037083
+CHK-011,B,checkout_complete,2026-12-07,Checkout completion rate,primary,lower,"51,480","50,385",68.2110,68.4013,0.190,pp,-0.381,0.762,0.51385912369
+CHK-011,B,payment_fail,2026-12-07,Payment failure rate,guardrail,higher,"51,480","50,385",2.8885,2.7667,-0.122,pp,-0.325,0.082,0.240912584895
+CHK-011,B,payment_latency,2026-12-07,Payment latency p95,exploratory,higher,"51,480","50,385",595.8085,592.7300,-3.078,ms,-12.098,5.941,0.503519611043
+CHK-011,B,revenue_user,2026-12-07,Net revenue per user,guardrail,lower,"51,480","50,385",23.7165,23.5089,-0.208,USD/user,-0.502,0.086,0.166074154122
+CHK-011,C,checkout_complete,2026-12-07,Checkout completion rate,primary,lower,"51,480","50,458",68.2110,68.7423,0.531,pp,-0.039,1.102,0.0678897703618
+CHK-011,C,payment_fail,2026-12-07,Payment failure rate,guardrail,higher,"51,480","50,458",2.8885,2.7587,-0.130,pp,-0.333,0.074,0.211036212084
+CHK-011,C,payment_latency,2026-12-07,Payment latency p95,exploratory,higher,"51,480","50,458",595.8085,595.5123,-0.296,ms,-10.053,9.461,0.952550025621
+CHK-011,C,revenue_user,2026-12-07,Net revenue per user,guardrail,lower,"51,480","50,458",23.7165,23.7004,-0.016,USD/user,-0.299,0.266,0.911033581205
+CHK-012,B,checkout_complete,12/08/2026,Checkout completion rate,primary,lower,"55,608","56,387",66.8213,66.6696,-0.152,pp,-0.704,0.400,0.590043895737
+CHK-012,B,payment_fail,12/08/2026,Payment failure rate,guardrail,higher,"55,608","56,387",3.0481,3.2383,0.190,pp,-0.014,0.395,0.0681071718061
+CHK-012,B,payment_latency,12/08/2026,Payment latency p95,guardrail,higher,"55,608","56,387",596.5744,600.2350,3.661,ms,-6.069,13.390,0.460869343166
+CHK-012,B,revenue_user,12/08/2026,Net revenue per user,exploratory,lower,"55,608","56,387",23.9538,23.8611,-0.093,USD/user,-0.381,0.196,0.528385466759
+CHK-012,C,checkout_complete,12/08/2026,Checkout completion rate,primary,lower,"55,608","54,943",66.8213,66.6582,-0.163,pp,-0.719,0.392,0.564842987267
+CHK-012,C,payment_fail,12/08/2026,Payment failure rate,guardrail,higher,"55,608","54,943",3.0481,3.0250,-0.023,pp,-0.225,0.179,0.822386694918
+CHK-012,C,payment_latency,12/08/2026,Payment latency p95,guardrail,higher,"55,608","54,943",596.5744,606.9522,10.378,ms,1.197,19.558,0.0267227678913
+CHK-012,C,revenue_user,12/08/2026,Net revenue per user,exploratory,lower,"55,608","54,943",23.9538,23.9445,-0.009,USD/user,-0.297,0.278,0.949437806736
+CHK-013,B,checkout_complete,2026-12-09,Checkout completion rate,primary,lower,"51,292","51,124",69.5703,69.5446,-0.026,pp,-0.589,0.538,0.928882519057
+CHK-013,B,payment_fail,2026-12-09,Payment failure rate,guardrail,higher,"51,292","51,124",3.2890,3.2118,-0.077,pp,-0.294,0.140,0.485979850121
+CHK-013,B,payment_latency,2026-12-09,Payment latency p95,guardrail,higher,"51,292","51,124",569.6673,567.7603,-1.907,ms,-10.996,7.182,0.680896560638
+CHK-013,B,revenue_user,2026-12-09,Net revenue per user,exploratory,lower,"51,292","51,124",22.4222,22.3768,-0.045,USD/user,-0.323,0.232,0.748483954804
+CHK-013,C,checkout_complete,2026-12-09,Checkout completion rate,primary,lower,"51,292","50,740",69.5703,70.0434,0.473,pp,-0.090,1.036,0.0998252008848
+CHK-013,C,payment_fail,2026-12-09,Payment failure rate,guardrail,higher,"51,292","50,740",3.2890,3.4667,0.178,pp,-0.044,0.399,0.11625539105
+CHK-013,C,payment_latency,2026-12-09,Payment latency p95,guardrail,higher,"51,292","50,740",569.6673,567.4529,-2.214,ms,-11.292,6.863,0.632576135035
+CHK-013,C,revenue_user,2026-12-09,Net revenue per user,exploratory,lower,"51,292","50,740",22.4222,22.5629,0.141,USD/user,-0.147,0.428,0.337746767828
+CHK-014,B,checkout_complete,12/10/2026,Checkout completion rate,primary,lower,"50,518","50,103",70.4877,71.6025,1.115,pp,0.554,1.675,9.67677086378e-05
+CHK-014,B,payment_fail,12/10/2026,Payment failure rate,guardrail,higher,"50,518","50,103",3.2147,3.1795,-0.035,pp,-0.253,0.182,0.750667798035
+CHK-014,B,payment_latency,12/10/2026,Payment latency p95,guardrail,higher,"50,518","50,103",567.4994,566.2753,-1.224,ms,-11.003,8.555,0.806186566811
+CHK-014,B,revenue_user,12/10/2026,Net revenue per user,exploratory,lower,"50,518","50,103",22.0538,22.1025,0.049,USD/user,-0.239,0.336,0.740083603309
+CHK-014,C,checkout_complete,12/10/2026,Checkout completion rate,primary,lower,"50,518","51,474",70.4877,70.9562,0.468,pp,-0.090,1.027,0.100210217665
+CHK-014,C,payment_fail,12/10/2026,Payment failure rate,guardrail,higher,"50,518","51,474",3.2147,3.1220,-0.093,pp,-0.308,0.122,0.397945443475
+CHK-014,C,payment_latency,12/10/2026,Payment latency p95,guardrail,higher,"50,518","51,474",567.4994,577.8825,10.383,ms,1.027,19.739,0.0296140079235
+CHK-014,C,revenue_user,12/10/2026,Net revenue per user,exploratory,lower,"50,518","51,474",22.0538,22.2171,0.163,USD/user,-0.127,0.453,0.269836394385
+CHK-015,B,checkout_complete,2026-12-11,Checkout completion rate,primary,lower,"52,365","53,157",71.6184,71.2098,-0.409,pp,-0.954,0.137,0.141845007753
+CHK-015,B,payment_fail,2026-12-11,Payment failure rate,guardrail,higher,"52,365","53,157",3.3687,3.5235,0.155,pp,-0.065,0.375,0.167893072281
+CHK-015,B,payment_latency,2026-12-11,Payment latency p95,exploratory,higher,"52,365","53,157",492.7761,493.2606,0.485,ms,-8.771,9.740,0.918277584281
+CHK-015,B,revenue_user,2026-12-11,Net revenue per user,guardrail,lower,"52,365","53,157",18.7182,18.8031,0.085,USD/user,-0.193,0.363,0.54890754418
+CHK-015,C,checkout_complete,2026-12-11,Checkout completion rate,primary,lower,"52,365","51,339",71.6184,71.8265,0.208,pp,-0.340,0.756,0.457004541709
+CHK-015,C,payment_fail,2026-12-11,Payment failure rate,guardrail,higher,"52,365","51,339",3.3687,3.2685,-0.100,pp,-0.318,0.118,0.367764144267
+CHK-015,C,payment_latency,2026-12-11,Payment latency p95,exploratory,higher,"52,365","51,339",492.7761,493.3561,0.580,ms,-8.879,10.039,0.904349519752
+CHK-015,C,revenue_user,2026-12-11,Net revenue per user,guardrail,lower,"52,365","51,339",18.7182,18.7663,0.048,USD/user,-0.241,0.338,0.744600706583
+CHK-016,B,checkout_complete,2026-12-07,Checkout completion rate,primary,lower,"52,871","52,246",70.6285,70.9088,0.280,pp,-0.270,0.830,0.317832853115
+CHK-016,B,payment_fail,2026-12-07,Payment failure rate,guardrail,higher,"52,871","52,246",2.8030,2.6739,-0.129,pp,-0.326,0.068,0.199482980192
+CHK-016,B,payment_latency,2026-12-07,Payment latency p95,guardrail,higher,"52,871","52,246",558.7667,555.5221,-3.245,ms,-12.596,6.106,0.496460223874
+CHK-016,B,revenue_user,2026-12-07,Net revenue per user,exploratory,lower,"52,871","52,246",21.2054,21.2494,0.044,USD/user,-0.243,0.331,0.76421954079
+CHK-016,C,checkout_complete,2026-12-07,Checkout completion rate,primary,lower,"52,871","52,729",70.6285,70.9591,0.331,pp,-0.218,0.879,0.23754933047
+CHK-016,C,payment_fail,2026-12-07,Payment failure rate,guardrail,higher,"52,871","52,729",2.8030,2.6835,-0.120,pp,-0.317,0.078,0.234483101583
+CHK-016,C,payment_latency,2026-12-07,Payment latency p95,guardrail,higher,"52,871","52,729",558.7667,569.3372,10.571,ms,1.153,19.988,0.0278190457798
+CHK-016,C,revenue_user,2026-12-07,Net revenue per user,exploratory,lower,"52,871","52,729",21.2054,21.3603,0.155,USD/user,-0.121,0.431,0.270939452602
+CHK-017,B,checkout_complete,12/08/2026,Checkout completion rate,primary,lower,"45,663","45,866",71.3795,71.8005,0.421,pp,-0.163,1.005,0.157906944299
+CHK-017,B,payment_fail,12/08/2026,Payment failure rate,guardrail,higher,"45,663","45,866",2.9762,2.9434,-0.033,pp,-0.252,0.187,0.769740014587
+CHK-017,B,payment_latency,12/08/2026,Payment latency p95,guardrail,higher,"45,663","45,866",594.5781,594.6009,0.023,ms,-9.120,9.165,0.996093689939
+CHK-017,B,revenue_user,12/08/2026,Net revenue per user,exploratory,lower,"45,663","45,866",23.5143,23.5675,0.053,USD/user,-0.229,0.336,0.712029610579
+CHK-017,C,checkout_complete,12/08/2026,Checkout completion rate,primary,lower,"45,663","44,898",71.3795,71.4531,0.074,pp,-0.515,0.662,0.80633231002
+CHK-017,C,payment_fail,12/08/2026,Payment failure rate,guardrail,higher,"45,663","44,898",2.9762,2.8509,-0.125,pp,-0.344,0.094,0.262472805924
+CHK-017,C,payment_latency,12/08/2026,Payment latency p95,guardrail,higher,"45,663","44,898",594.5781,605.7943,11.216,ms,1.773,20.660,0.0199194723513
+CHK-017,C,revenue_user,12/08/2026,Net revenue per user,exploratory,lower,"45,663","44,898",23.5143,23.6762,0.162,USD/user,-0.128,0.452,0.27416036472
+CHK-018,B,checkout_complete,2026-12-09,Checkout completion rate,primary,lower,"54,441","53,860",70.7794,70.9339,0.155,pp,-0.387,0.696,0.575797441929
+CHK-018,B,payment_fail,2026-12-09,Payment failure rate,guardrail,higher,"54,441","53,860",3.3394,3.3364,-0.003,pp,-0.217,0.211,0.978315801362
+CHK-018,B,payment_latency,2026-12-09,Payment latency p95,guardrail,higher,"54,441","53,860",498.9310,498.6101,-0.321,ms,-9.473,8.831,0.945219044491
+CHK-018,B,revenue_user,2026-12-09,Net revenue per user,exploratory,lower,"54,441","53,860",22.3295,22.4132,0.084,USD/user,-0.196,0.364,0.557338110795
+CHK-018,C,checkout_complete,2026-12-09,Checkout completion rate,primary,lower,"54,441","55,535",70.7794,72.1833,1.404,pp,0.870,1.938,2.52436388032e-07
+CHK-018,C,payment_fail,2026-12-09,Payment failure rate,guardrail,higher,"54,441","55,535",3.3394,3.3096,-0.030,pp,-0.242,0.182,0.78306411312
+CHK-018,C,payment_latency,2026-12-09,Payment latency p95,guardrail,higher,"54,441","55,535",498.9310,500.2954,1.364,ms,-7.822,10.550,0.770962526802
+CHK-018,C,revenue_user,2026-12-09,Net revenue per user,exploratory,lower,"54,441","55,535",22.3295,22.3736,0.044,USD/user,-0.245,0.333,0.764869516596
