@@ -1,0 +1,4 @@
+"experiment_id";"variant_key";"metric_key";"metric";"metric_role";"bad_direction";"delta_pp";"unit";"ci_low_pp";"ci_high_pp";"p_value"
+"TSP-014";"Late-bus priority";"trip_time";"Bus trip time";"primary";"higher";"-0,120";"min";"-0,180";"-0,070";0,001
+"TSP-014";"Late-bus priority";"cross_delay";"Cross-street delay";"guardrail";"higher";"0,120";"s";"0,080";"0,150";0,002
+"TSP-014";"Late-bus priority";"missed_green";"Missed green share";"guardrail";"higher";"0,420";"pp";"0,250";"0,590";0,006

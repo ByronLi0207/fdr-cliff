@@ -129,7 +129,18 @@ Checkout,B,Checkout completion,"2,4%","<0,001",0.005,true,true
 Checkout,B,Orders per visitor,"1,2%","0,018",0.045,true,false
 ```
 
-Use `--keep-missing` if a predefined test has an empty p-value cell.
+Use `--keep-missing` if a predefined test has an empty p-value cell or the literal `NA` written by R's CSV export.
+For example, keep all six planned tests in a [basin trend screen](../examples/basin-trends.csv) while adjusting within each catchment.
+
+```sh
+node bin/fdr-cliff.js --apply examples/basin-trends.csv --group-column Catchment --keep-missing --out basin-adjusted.csv
+```
+
+```text
+BH at q = 0.05 rejected 1 of 6 tests across 2 families (2 without p-values).
+P-value column: "p.value". Group column: "Catchment".
+Open "basin-adjusted.csv" for adjusted p-values and decisions.
+```
 The row counts toward its family size. Its adjusted p-value and decision stay empty.
 Missing p-values cause an error by default. See the [online experiment case](case-asos.md).
 
@@ -290,6 +301,14 @@ An interval is **Within limit** when its worse end is at or inside the limit. It
 Headers ignore case and surrounding spaces. When matching keys, the tool ignores spaces at the start and end. Capitalization and accents must match. The same accented letter matches whether the accent is stored with the letter or separately. Use `--group-column` to select the experiment key in the readout. Set `variantKey` or `metricKey` in `--report-columns` if your export uses headers other than `variant_key` or `metric_key`. Use the same units in the readout and plan. The `pp` unit ignores case. Quote numbers with thousands separators, such as `"1,250"`, and use a decimal point.
 
 For a spreadsheet, omit `--format markdown` and use `--out weekly-review.csv`. The CSV lists every guardrail with its original keys. Excel can open the UTF-8 file. To retain leading zeros in a numeric-looking key, import that column as Text. To use stored BH decisions, give `--report` the adjusted CSV and its original `--q`. With `--report`, add `--format csv` for a spreadsheet.
+
+Generate reports directly from semicolon-delimited readouts with decimal commas. For stored decisions, provide report values with decimal points in the adjusted comma-delimited CSV.
+
+```sh
+node bin/fdr-cliff.js --apply examples/transit-readout.csv --guardrail-plan examples/transit-limits.csv --format markdown --out transit-week.md
+```
+
+The signal priority pilot reports `0.080` to `0.150` seconds of cross-street delay as within the `0.2`-second limit and the missed green interval as crossing its limit.
 
 ### Build a weekly review
 

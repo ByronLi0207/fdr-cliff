@@ -239,7 +239,7 @@ function applyCsv(input, output, pColumn, target = "0.05", groupColumn, keepMiss
     }
     const location = `${lineLabel} ${lines[pIndex]}, column ${pIndex + 1} (${JSON.stringify(header.cells[pIndex])})`;
     const value = cells[pIndex].trim();
-    if (value) {
+    if (value && !(keepMissing && value === "NA")) {
       const bound = /^(<=?|≤)\s*/.exec(value);
       let numeric = bound ? value.slice(bound[0].length) : value;
       if (separator === ";") numeric = numeric.replace(",", ".");
@@ -302,7 +302,7 @@ function applyCsv(input, output, pColumn, target = "0.05", groupColumn, keepMiss
   }
   const sourceColumns = { p: header.cells[pIndex].trim(), group: grouped ? header.cells[groupIndex].trim() : undefined };
   const summary = { q, total: records.length, rejections, missing: unavailable.size, familyCount: groups.size, sourceColumns, hasCensored };
-  if (rowsForReport) return { ...summary, rows: adjustedRows };
+  if (rowsForReport) return { ...summary, rows: adjustedRows, separator };
   const content = adjustedRows.join("\n") + "\n";
   const bom = bytes.subarray(0, utf8Bom.length).equals(utf8Bom) ? "\uFEFF" : "";
   writeNewFile(output, bom + content);

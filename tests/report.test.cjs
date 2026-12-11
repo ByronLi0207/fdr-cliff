@@ -67,6 +67,127 @@ test('writes a weekly discovery readout directly from the five-column platform e
   assert.doesNotMatch(report, /Payment retries|Guardrail status|CI/);
 });
 
+test('uses mapped labels and source keys in a discovery readout', t => {
+  const { read, run, write } = workspace(t);
+  write('library.csv', 'Pilot ID,Contrast ID,term,estimate,p.value\n'
+    + 'LIB-017,0007,Hold pickup completion,0.063,0.002\n'
+    + 'LIB-017,0008,Shelf location success,0.035,0.008\n'
+    + 'LIB-017,0009,Help desk referral,-0.008,0.69\n'
+    + 'LIB-017,0010,Return station use,0.002,0.92\n');
+  write('columns.json', JSON.stringify({ metric: 'term', keys: ['Contrast ID', 'estimate'] }));
+  const result = run('--apply', 'library.csv', '--group-column', 'Pilot ID', '--readout',
+    '--report-columns', 'columns.json', '--out', 'weekly.md');
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^2 discoveries in 1 experiment\./);
+  const report = read('weekly.md');
+  assert.match(report, /\| Metric \| Contrast ID \| estimate \| Adjusted p-value \|/);
+  assert.match(report, /\| Hold pickup completion \| 0007 \| 0\.063 \| 0\.008 \|/);
+  assert.match(report, /\| Shelf location success \| 0008 \| 0\.035 \| 0\.016 \|/);
+  assert.doesNotMatch(report, /0009|0010/);
+});
+
+test('uses source decimal commas in a direct report with planned limits', t => {
+  const { read, run, write } = workspace(t);
+  write('transit.csv', 'experiment_id;variant_key;metric_key;metric;metric_role;bad_direction;delta_pp;unit;ci_low_pp;ci_high_pp;p_value\n'
+    + 'TSP-014;Priority;cross_delay;Cross-street delay;guardrail;higher;0,120;s;0,080;0,150;0,002\n'
+    + 'TSP-014;Priority;missed_green;Missed green share;guardrail;higher;0,420;pp;0,250;0,590;0,006\n');
+  write('plan.csv', 'experiment_key,variant_key,metric_key,limit,unit\n'
+    + 'TSP-014,Priority,cross_delay,0.2,s\nTSP-014,Priority,missed_green,0.3,pp\n');
+  const result = run('--apply', 'transit.csv', '--guardrail-plan', 'plan.csv', '--format', 'markdown', '--out', 'report.md');
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /1 of 2 guardrails needs review \(1 crossing, 0 beyond/);
+  const report = read('report.md');
+  assert.ok(report.includes('| Cross-street delay | guardrail | +0.120 \\[+0.080, +0.150\\] s |'));
+  assert.match(report, /\| 0\.004 \| Discovery \(worsened\) \| ≤ \+0\.2 \| Within limit \|/);
+  assert.match(report, /\| ≤ \+0\.3 \| Crosses limit \|/);
+});
+
+test('preserves mixed decimal points and commas in a one-row guardrail report', t => {
+  const { read, run, write } = workspace(t);
+  write('one.csv', '\uFEFFsep=;\r\nexperiment_id;variant_key;metric_key;metric;metric_role;bad_direction;delta_pp;unit;ci_low_pp;ci_high_pp;p_value\r\n'
+    + 'Café Route;B;delay;Delay;guardrail;lower;;s;-0,125;-0.075;0,002');
+  write('plan.csv', 'experiment_key,variant_key,metric_key,limit,unit\nCafé Route,B,delay,0.125,s\n');
+  const args = ['--apply', 'one.csv', '--guardrail-plan', 'plan.csv'];
+  const csv = run(...args, '--out', 'report.csv');
+  assert.equal(csv.status, 0, csv.stderr);
+  assert.match(csv.stdout, /^0 of 1 guardrail /);
+  assert.match(read('report.csv'), /^Café Route,B,delay,-0\.125,-0\.075,-0\.125,Lower,s,Within limit\r?$/m);
+  const md = run(...args, '--format', 'markdown', '--out', 'report.md');
+  assert.equal(md.status, 0, md.stderr);
+  assert.match(read('report.md'), /All guardrail intervals are within their limits\./);
+});
+
+test('reports malformed localized intervals without creating a report', t => {
+  const { exists, run, write } = workspace(t);
+  const headers = '\uFEFFsep=;\r\nexperiment_id;variant_key;metric_key;metric;metric_role;bad_direction;delta_pp;unit;ci_low_pp;ci_high_pp;p_value\r\n';
+  write('plan.csv', 'experiment_key,variant_key,metric_key,limit,unit\nCafé Route,B,delay,0.125,s\n');
+  for (const invalid of ['0,1,50', '1.234,56', '0,1e-999']) {
+    write('one.csv', headers + `Café Route;B;delay;Delay;guardrail;higher;0,12;s;${invalid};0,15;0,002`);
+    const result = run('--apply', 'one.csv', '--guardrail-plan', 'plan.csv', '--format', 'markdown', '--out', 'report.md');
+    assert.equal(result.status, 2, `${invalid}: ${result.stdout}`);
+    assert.match(result.stderr, /line 3, column 9 \("ci_low_pp"\).*(finite number|too small to represent)/);
+    assert.equal(exists('report.md'), false);
+  }
+});
+
+test('selects exact readout columns despite competing headers in a one-row export', t => {
+  const { read, run, write } = workspace(t);
+  write('library.csv', '\uFEFFsep=;\r\nPilot ID;Metric;term;Variant;Contrast ID;estimate;P-Value;p_value\r\n'
+    + 'Café Branch;Legacy label;"Café | pickup";B;0007;;0,99;≤0,004');
+  write('columns.json', '\uFEFF' + JSON.stringify({ metric: ' TERM ', keys: ['Variant', 'Contrast ID', 'contrast id', 'estimate'] }));
+  const args = ['--apply', 'library.csv', '--group-column', 'Pilot ID', '--readout'];
+  const mapped = run(...args, '--report-columns', 'columns.json', '--out', 'mapped.md');
+  assert.equal(mapped.status, 0, mapped.stderr);
+  assert.match(mapped.stdout, /P-value column: "p_value"/);
+  assert.match(read('mapped.md'), /\| Metric \| Variant \| Contrast ID \| estimate \| Adjusted p-value \| P-value censored \|/);
+  assert.ok(read('mapped.md').includes('| Café \\| pickup | B | 0007 |  | 0.004 | true |'));
+  const defaultMetric = run(...args, '--out', 'default.md');
+  assert.equal(defaultMetric.status, 0, defaultMetric.stderr);
+  assert.match(read('default.md'), /\| Legacy label \| B \| 0\.004 \| true \|/);
+});
+
+test('rejects ambiguous or unavailable mapped readout headers without writing a report', t => {
+  const { exists, run, write } = workspace(t);
+  const cases = [
+    ['Pilot ID,Metric,term, TERM ,p.value\nLIB-017,Old,First,Second,.002\n',
+      { metric: 'term' }, /line 1, column 4 \(" TERM "\).*duplicate header/],
+    ['Pilot ID,Metric,p.value\nLIB-017,Old,.002\n',
+      { metric: 'term' }, /line 1, column "term": missing readout header/],
+    ['Pilot ID,Metric,p.value\nLIB-017,Old,.002\n',
+      { keys: ['Contrast ID'] }, /line 1, column "Contrast ID": missing readout header/],
+    ['Pilot ID,Metric,term,p.value\nLIB-017,Old,,.002\n',
+      { metric: 'term' }, /line 2, column 3 \("term"\).*fill in this cell/],
+  ];
+  for (const [input, columns, diagnostic] of cases) {
+    write('library.csv', input);
+    write('columns.json', JSON.stringify(columns));
+    const result = run('--apply', 'library.csv', '--group-column', 'Pilot ID', '--readout',
+      '--report-columns', 'columns.json', '--out', 'weekly.md');
+    assert.equal(result.status, 2, result.stdout);
+    assert.match(result.stderr, diagnostic);
+    assert.equal(exists('weekly.md'), false);
+  }
+});
+
+test('rejects generated columns and conflicting headings in mapped readouts', t => {
+  const { exists, run, write } = workspace(t);
+  write('library.csv', 'Pilot ID,Metric,term,Adjusted p-value,p.value\nLIB-017,Old,New,0.8,.002\n');
+  const cases = [
+    [{ metric: 'p_adjusted' }, /"p_adjusted".*generated BH column/],
+    [{ keys: ['rejected'] }, /"rejected".*generated BH column/],
+    [{ keys: ['Adjusted p-value'] }, /"Adjusted p-value".*already used in the readout/],
+    [{ metric: 'term', keys: ['Metric'] }, /"Metric".*already used in the readout/],
+  ];
+  for (const [columns, diagnostic] of cases) {
+    write('columns.json', JSON.stringify(columns));
+    const result = run('--apply', 'library.csv', '--group-column', 'Pilot ID', '--readout',
+      '--report-columns', 'columns.json', '--out', 'weekly.md');
+    assert.equal(result.status, 2, result.stdout);
+    assert.match(result.stderr, diagnostic);
+    assert.equal(exists('weekly.md'), false);
+  }
+});
+
 test('preserves the censored flag in Markdown reports from raw and adjusted input', t => {
   const { read, run, write } = workspace(t);
   write('input.csv', sample.replace(',pp,1.06,3.58,.001\n', ',pp,1.06,3.58,<.001\n'));

@@ -1,0 +1,5 @@
+"Pilot ID","Contrast ID","term","estimate","std.error","statistic","p.value"
+"LIB-017","0007","Hold pickup completion",0.063,0.02,3.15,0.002
+"LIB-017","0008","Shelf location success",0.035,0.013,2.69,0.008
+"LIB-017","0009","Help desk referral",-0.008,0.02,-0.4,0.69
+"LIB-017","0010","Return station use",0.002,0.02,0.1,0.92

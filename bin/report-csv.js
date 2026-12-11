@@ -44,8 +44,9 @@ function checkMarkdownHeaders(header, names, pColumn, { input, columns, group, i
     + "Add these headers or rename existing columns. Use --p-column for p-values, --group-column for family labels, or --report-columns for report fields.");
 }
 
-function readReportColumns(path) {
-  if (path === undefined) return { ...defaults, ...defaultPlanKeys, ...defaultWeeklyColumns, keys: [] };
+function readReportColumns(path, { readout = false } = {}) {
+  const fields = readout ? { metric: defaults.metric } : { ...defaults, ...defaultPlanKeys, ...defaultWeeklyColumns };
+  if (path === undefined) return { ...fields, keys: [] };
   const text = readFileSync(path, "utf8").replace(/^\uFEFF/, "");
   let mapping;
   try {
@@ -57,7 +58,6 @@ function readReportColumns(path) {
   if (!mapping || typeof mapping !== "object" || Array.isArray(mapping)) {
     throw new Error(`${JSON.stringify(path)}: use a JSON object with report column names.`);
   }
-  const fields = { ...defaults, ...defaultPlanKeys, ...defaultWeeklyColumns };
   for (const [key, value] of Object.entries(mapping)) {
     if (key === "keys" && Array.isArray(value) && value.every(nonblank)) continue;
     if (Object.hasOwn(fields, key) && nonblank(value)) continue;
@@ -102,6 +102,9 @@ function readNumber(text, location, { count = false, separator = "," } = {}) {
       : count ? 'Enter a positive whole number, such as 1250 or "1,250".'
         : 'Use a finite number with a decimal point and quote grouped thousands, such as "1,250.25".';
     throw new Error(`${location}: ${advice}`);
+  }
+  if (value === 0 && /[1-9]/.test(plain.split(/e/i, 1)[0])) {
+    throw new Error(`${location}: nonzero value is too small to represent. Use a unit that gives a representable value.`);
   }
   return { value, plain };
 }
@@ -279,18 +282,36 @@ function limitText({ limit, direction }) {
   return `${direction === "higher" ? "≤" : "≥"} ${signed(limit)}`;
 }
 
-function writeDiscoveryReadout({ rows, q, sourceColumns, hasCensored }, { input, output, group }) {
+function writeDiscoveryReadout({ rows, q, sourceColumns, hasCensored }, { input, output, group, columns, mapping }) {
   const table = reportTable(rows, input, "readout");
-  const { header, find, records, required } = table;
+  const { header, find, location, records, required } = table;
   const groupIndex = find(group, "Choose the experiment header with --group-column.");
-  const metricIndex = find("metric", "Name the metric header Metric.");
+  const mappingAdvice = "Choose a source header with --report-columns.";
   const adjustedIndex = find("p_adjusted");
   const rejectedIndex = find("rejected");
   const censoredIndex = hasCensored ? find(censoredColumn) : undefined;
+  const findSource = (name, advice = mappingAdvice) => {
+    const index = find(name, advice);
+    if (index >= adjustedIndex) {
+      throw new Error(`${location(header, index)}: generated BH column. ${mappingAdvice}`);
+    }
+    return index;
+  };
+  const metricIndex = findSource(columns.metric, mapping === undefined ? "Name the metric header Metric." : mappingAdvice);
   const names = header.cells.map(cell => cell.trim().toLowerCase());
-  const optional = ["variant", "lift %"].filter(name => names.includes(name)).map(name => find(name));
-  const headings = ["Metric", ...optional.map(index => header.cells[index].trim()), "Adjusted p-value"];
-  if (hasCensored) headings.push("P-value censored");
+  const optional = ["variant", "lift %"].filter(name => names.includes(name));
+  const detailsIndices = [...new Set([...optional, ...columns.keys].map(name => findSource(name)))]
+    .filter(index => index !== metricIndex);
+  const resultHeadings = ["Adjusted p-value"];
+  if (hasCensored) resultHeadings.push("P-value censored");
+  const reservedHeadings = ["Metric", ...resultHeadings].map(name => name.toLowerCase());
+  const detailHeadings = detailsIndices.map(index => {
+    if (reservedHeadings.includes(names[index])) {
+      throw new Error(`${location(header, index)}: this heading is already used in the readout. Rename the source header or remove it from keys.`);
+    }
+    return header.cells[index].trim();
+  });
+  const headings = ["Metric", ...detailHeadings, ...resultHeadings];
 
   let discoveries = 0;
   const experiments = new Map();
@@ -304,7 +325,7 @@ function writeDiscoveryReadout({ rows, q, sourceColumns, hasCensored }, { input,
     const decision = cells[rejectedIndex];
     if (!decision) experiment.missing++;
     if (decision !== "true") continue;
-    const details = [required(row, metricIndex), ...optional.map(index => cells[index]), cells[adjustedIndex]];
+    const details = [required(row, metricIndex), ...detailsIndices.map(index => cells[index]), cells[adjustedIndex]];
     if (hasCensored) details.push(cells[censoredIndex]);
     experiment.discoveries.push(tableRow(details));
     discoveries++;
@@ -326,7 +347,7 @@ function writeDiscoveryReadout({ rows, q, sourceColumns, hasCensored }, { input,
   return summary;
 }
 
-function writeReport(rows, { input, output, columns, group, q, ciLevel, includePlanned, plan, markdownReport = true, runRecord = [] }) {
+function writeReport(rows, { input, output, columns, group, q, ciLevel, includePlanned, plan, markdownReport = true, runRecord = [], separator = "," }) {
   const table = reportTable(rows, input);
   const { header, lineLabel, location, find, records, required } = table;
   const groupIndex = find(group, "Choose the original family header with --group-column.");
@@ -396,7 +417,7 @@ function writeReport(rows, { input, output, columns, group, q, ciLevel, includeP
 
     const number = (field, count = false, allowBlank = missing) => {
       const text = cells[mapped[field]];
-      return allowBlank && !text.trim() ? null : readNumber(text, location(row, mapped[field]), { count });
+      return allowBlank && !text.trim() ? null : readNumber(text, location(row, mapped[field]), { count, separator });
     };
     const metric = markdownReport ? requireCell(mapped.metric) : "";
     role ??= requireCell(mapped.role);

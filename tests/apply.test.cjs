@@ -71,6 +71,44 @@ test('apply recognizes the R p.value header when no p-value column is selected',
   assert.equal(explicit.csv, undefined);
 });
 
+test('apply keeps R NA p-values in predefined families with --keep-missing', t => {
+  const input = '"Catchment","Station","p.value"\n"North Fork","0012",0.03\n"North Fork","0038",NA\n';
+  const result = apply(t, input, ['--group-column', 'Catchment', '--keep-missing']);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /rejected 0 of 2 tests across 1 family \(1 without a p-value\)/);
+  assert.equal(result.csv, 'Catchment,Station,p.value,p_adjusted,rejected\n'
+    + 'North Fork,0012,0.03,0.06,false\nNorth Fork,0038,NA,,\n');
+});
+
+test('R NA uses the exact p-value header in a BOM and CRLF decimal-comma export', t => {
+  const input = '\uFEFFsep=;\r\nCatchment;P Value;p_value;Station\r\n'
+    + 'Café Creek;0,8;0,031;0012\r\nCafé Creek;0,001;" NA ";0038\r\n';
+  const result = apply(t, input, ['--group-column', 'Catchment', '--keep-missing']);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /rejected 0 of 2 tests across 1 family \(1 without a p-value\)/);
+  assert.equal(result.csv, '\uFEFFCatchment,P Value,p_value,Station,p_adjusted,rejected\n'
+    + 'Café Creek,"0,8","0,031",0012,0.062,false\nCafé Creek,"0,001", NA ,0038,,\n');
+});
+
+test('R NA requires --keep-missing and never masks malformed values', t => {
+  const oneRow = '\uFEFFp.value\r\nNA';
+  const strict = apply(t, oneRow);
+  assert.equal(strict.status, 2, strict.stdout);
+  assert.match(strict.stderr, /line 2, column 1 .*0 to 1/);
+  assert.equal(strict.csv, undefined);
+  const allowed = apply(t, oneRow, ['--keep-missing', '--q', '1']);
+  assert.equal(allowed.status, 0, allowed.stderr);
+  assert.match(allowed.stdout, /rejected 0 of 1 tests \(1 without a p-value\)/);
+  assert.equal(allowed.csv, '\uFEFFp.value,p_adjusted,rejected\nNA,,\n');
+  for (const value of ['N/A', 'na', '<NA', '0,0,1']) {
+    const malformed = apply(t, `sep=;\r\nCatchment;p_value\r\nCafé Creek;${value}\r\n`,
+      ['--group-column', 'Catchment', '--keep-missing']);
+    assert.equal(malformed.status, 2, malformed.stdout);
+    assert.match(malformed.stderr, /line 3, column 2 .*0 to 1/);
+    assert.equal(malformed.csv, undefined);
+  }
+});
+
 test('apply recognizes common spreadsheet p-value headers', async t => {
   for (const header of [' P-Value ', 'P Value']) {
     await t.test(header.trim(), child => {

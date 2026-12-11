@@ -43,10 +43,10 @@ Options:
   --out <path>     write to a new CSV or Markdown file
   --p-column <name>  input p-value header (looks for ${defaultPColumns.join(", ")} in order, ignoring case)
   --group-column <name>  input header for predefined family labels (case-insensitive header)
-  --keep-missing   count blank p-values in the family size and leave their decisions blank
+  --keep-missing   count blank or NA p-values in the family size and leave their decisions blank
   --details        print the adjusted CSV after the summary
   --format <format>  csv (default) or markdown with --apply
-  --readout        write a Markdown discovery summary from an export with a Metric column
+  --readout        write a Markdown discovery summary using Metric or a mapped label
   --report <path>    report the stored decisions in an adjusted CSV
   --include-planned  show every primary metric and guardrail in a Markdown report
   --guardrail-plan <path>  compare source intervals with limits from a plan CSV
@@ -132,7 +132,7 @@ const weeklySummary = values["weekly-summary"];
 const reviewDetails = values["review-details"];
 if (discoveryReadout) {
   if (!values.apply?.trim() || !values.out?.trim()) fail("Use --readout with --apply, and a new file path with --out.", false);
-  const unused = ["report", "guardrail-plan", "include-planned", "report-columns", "ci-level",
+  const unused = ["report", "guardrail-plan", "include-planned", "ci-level",
     "weekly-summary", "review-details", "filter-plan", "replay"];
   const conflict = unused.find(name => values[name] !== undefined);
   if (conflict) fail(`--readout cannot be combined with --${conflict}.`, false);
@@ -210,9 +210,9 @@ if (reportRequested) {
   const ciLevel = confidenceLevel(values["ci-level"]);
   try {
     const q = csvTarget(qOption);
-    const columns = readReportColumns(mapping);
+    const columns = readReportColumns(mapping, { readout: discoveryReadout });
     const options = {
-      input, output: values.out, columns, group, q, ciLevel, includePlanned, plan, markdownReport,
+      input, output: values.out, columns, group, q, ciLevel, includePlanned, plan, markdownReport, mapping,
       runRecord: replayRequested ? recordRun(process.argv.slice(2), tokens) : [],
     };
     const checkHeader = markdownReport && !discoveryReadout
@@ -221,7 +221,7 @@ if (reportRequested) {
     const adjustment = importedReport ? undefined
       : applyCsv(input, undefined, values["p-column"], qOption, group, values["keep-missing"], checkHeader);
     const summary = discoveryReadout ? writeDiscoveryReadout(adjustment, options)
-      : writeReport(adjustment?.rows ?? readReportCsv(input), options);
+      : writeReport(adjustment?.rows ?? readReportCsv(input), { ...options, separator: adjustment?.separator });
     console.log(summary);
     if (adjustment) printSourceColumns(adjustment.sourceColumns);
     console.log(`Open ${JSON.stringify(values.out)} for the ${markdownReport ? "Markdown report" : "guardrail CSV"}.`);

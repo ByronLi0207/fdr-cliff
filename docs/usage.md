@@ -18,6 +18,20 @@ Use your own CSV path, its experiment header, and a new output path each week. I
 
 The readout flags discoveries where BH used a p-value bound. For Checkout completion, it shows the original lift `2,4%`, an adjusted p-value of `0.005`, and `P-value censored` as `true`.
 
+For the [library pilot results](../examples/library-pilot.csv), use a [column mapping](../examples/library-pilot-columns.json) with `metric` set to `term` and `keys` listing the contrast ID and estimate. The readout uses the named metric header and prints the extra cells as text, preserving leading zeros.
+
+```sh
+node bin/fdr-cliff.js --apply examples/library-pilot.csv --group-column 'Pilot ID' --readout \
+  --report-columns examples/library-pilot-columns.json --out library-week.md
+```
+
+```markdown
+| Metric | Contrast ID | estimate | Adjusted p-value |
+| --- | --- | --- | --- |
+| Hold pickup completion | 0007 | 0.063 | 0.008 |
+| Shelf location success | 0008 | 0.035 | 0.016 |
+```
+
 ### Add a guardrail plan
 
 When the export includes guardrail roles, directions, and confidence intervals, compare those intervals with a [plan CSV](../examples/weekly-guardrail-plan.csv). Give each experiment, variant, and guardrail metric one row with a nonnegative maximum worsening and the same unit as the export.

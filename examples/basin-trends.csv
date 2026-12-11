@@ -1,0 +1,7 @@
+"Catchment","Station","Analyte","Trend","p.value"
+"North Fork","0012","Nitrate","Increasing",0.008
+"North Fork","0012","Turbidity","Increasing",0.036
+"North Fork","0038","Conductivity","Insufficient samples",NA
+"South Fork","0040","Nitrate","Decreasing",0.027
+"South Fork","0040","Turbidity","Stable",0.4
+"South Fork","0042","Conductivity","Insufficient samples",NA
