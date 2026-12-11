@@ -293,16 +293,57 @@ Source intervals: 95% confidence. Primary change unit: pp. Readout: weekly-reado
 Here are the header and two rows from `week.csv`.
 
 ```csv
-Experiment key,Variant key,Review status,Owner,Readout date,Primary metric key,Primary metric,Primary change,Interval low,Interval high,Change unit,Crossing limit,Beyond limit,No interval,Planned guardrails
-PAY-001,B,Review guardrails,Checkout Flow,2026-12-07,checkout_rate,Checkout completion rate,1.280,0.771,1.789,pp,1,0,0,3
-PAY-002,B,All guardrails within limits,Payment Routing,12/08/2026,checkout_rate,Checkout completion rate,-0.268,-0.720,0.184,pp,0,0,0,3
+Experiment key,Variant key,Review status,Owner,Readout date,Primary metric key,Primary metric,Primary change,Interval low,Interval high,Change unit,Crossing limit,Beyond limit,No interval,Planned guardrails,Source CI level
+PAY-001,B,Review guardrails,Checkout Flow,2026-12-07,checkout_rate,Checkout completion rate,1.280,0.771,1.789,pp,1,0,0,3,95%
+PAY-002,B,All guardrails within limits,Payment Routing,12/08/2026,checkout_rate,Checkout completion rate,-0.268,-0.720,0.184,pp,0,0,0,3,95%
 ```
 
 The checkout metric uses percentage points. The plan covers payment failures in percentage points, latency in milliseconds, and revenue in US dollars per user. A variant needs review when a guardrail crosses or exceeds its limit, an interval is incomplete, the primary readout is incomplete, or there are no planned guardrails. Use the team's criteria for release decisions. The summary uses source intervals and limits. P-values are optional in this export.
 
 The owner and date headers default to `owner_team` and `readout_date`. Map other headers with `owner` and `date` in the column mapping. The primary label comes from `metric`, or the header mapped to it when supplied. Headers ignore case and surrounding spaces. Quote grouped numbers such as `"1,250"` and use a decimal point. For Excel, import numeric-looking keys as Text to keep leading zeros.
 
-For a meeting handoff in Markdown, add `--format markdown` and use `--out week.md` in place of the CSV options. The Markdown report shows shared units, the source confidence level, and file names above the table. In CSV, the first row holds the column names, primary units travel with the numbers, and the command prints the source confidence level and file names. Use `--ci-level` to label intervals exported at a level other than 95%.
+For a meeting handoff in Markdown, add `--format markdown` and use `--out week.md` in place of the CSV options. The Markdown report shows shared units, the source confidence level, and file names above the table. The CSV includes a `Source CI level` column. Use `--ci-level` to label the intervals supplied in the readout. For example, use `--ci-level 90` for a readout with 90% intervals. The command compares the supplied endpoints as written.
+
+### Share the guardrails that need review
+
+Run from the cloned repository root. The [synthetic readout](../examples/seller-onboarding.csv) has 240 results for 20 seller onboarding experiments, with two variants and six metrics per variant. It uses percentage points (`pp`), milliseconds (`ms`) and support tickets per 1,000 applicants (`tickets/1k`). Use its [column mapping](../examples/seller-onboarding-columns.json) and [synthetic plan](../examples/seller-onboarding-plan.csv). The plan also covers four experiments still in progress.
+
+Write one Markdown file with the weekly variant table and a list of guardrails to follow up on.
+
+```sh
+node bin/fdr-cliff.js --apply examples/seller-onboarding.csv --group-column experiment_code --report-columns examples/seller-onboarding-columns.json --guardrail-plan examples/seller-onboarding-plan.csv --weekly-summary --review-details --format markdown --out seller-week.md
+```
+
+```text
+25 of 40 variants need review. 30 of 120 guardrails need review.
+Open "seller-week.md" for the weekly Markdown report.
+```
+
+The report labels the source intervals as 95% confidence. Two rows in its **Guardrails to review** table show where the full interval is beyond the limit.
+
+| Experiment key | Variant key | Guardrail | Owner | Interval | Planned limit | Limit check |
+| --- | --- | --- | --- | --- | --- | --- |
+| SELL-007 | C | Verification API p95 latency (verify\_p95) | Marketplace Support | \[+39.988, +68.212\] ms | ≤ +30 | Beyond limit |
+| SELL-012 | B | Support tickets per 1,000 applicants (support\_tickets) | Marketplace Support | \[+2.732, +5.894\] tickets/1k | ≤ +2.5 | Beyond limit |
+
+For an Excel handoff, run this command to write one row per guardrail that needs review.
+
+```sh
+node bin/fdr-cliff.js --apply examples/seller-onboarding.csv --group-column experiment_code --report-columns examples/seller-onboarding-columns.json --guardrail-plan examples/seller-onboarding-plan.csv --review-details --out seller-issues.csv
+```
+
+```text
+30 of 120 guardrails need review.
+Open "seller-issues.csv" for the guardrail review CSV.
+Source intervals: 95% confidence. Readout: seller-onboarding.csv. Plan: seller-onboarding-plan.csv. Columns: seller-onboarding-columns.json. fdr-cliff 0.1.0.
+```
+
+```csv
+Experiment key,Variant key,Metric key,Metric,Owner,Interval low,Interval high,Planned limit,Worse when,Unit,Limit check,Source CI level
+SELL-007,C,verify_p95,Verification API p95 latency,Marketplace Support,39.988,68.212,30,Higher,ms,Beyond limit,95%
+```
+
+The issue list includes intervals that cross a limit, intervals fully beyond a limit, and rows with an incomplete interval. It uses the owner from each guardrail row and falls back to the variant owner when that cell is blank. The plan may contain variants absent from the readout. For variants in the readout, each planned guardrail must have a matching result row. To get the issue list alone in Markdown, use `--format markdown` and `--out seller-issues.md` in the last command.
 
 ### Record a run
 

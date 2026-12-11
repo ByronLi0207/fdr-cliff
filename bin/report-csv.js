@@ -186,8 +186,9 @@ function guardrailIndices({ header, find, location }, groupIndex, variantKey, me
   return indices;
 }
 
-function requireMatchedPlan(limits, input) {
+function requireMatchedPlan(limits, input, variants) {
   for (const [key, entry] of limits) {
+    if (variants && !variants.has(entry.armKey)) continue;
     if (!entry.matched) {
       throw new Error(`${entry.location}: no guardrail result matches planned key ${key} in ${JSON.stringify(input)}. `
         + "Add the missing guardrail result or correct the result keys. Remove this row from the plan only if the guardrail is outside this batch.");
@@ -471,5 +472,5 @@ function writeReport(rows, { input, output, columns, group, q, ciLevel, includeP
 module.exports = {
   checkMarkdownHeaders, readReportCsv, readReportColumns, writeReport,
   reportTable, guardrailKey, guardrailIndices, readGuardrailPlan, findPlannedGuardrail, requireMatchedPlan,
-  readNumber, checkInterval, readDirection, displayUnit, compareGuardrail, markdown, signed,
+  readNumber, checkInterval, readDirection, displayUnit, compareGuardrail, limitText, markdown, signed,
 };

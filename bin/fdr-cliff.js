@@ -18,6 +18,7 @@ const usage = `Usage:
   fdr-cliff --apply <input.csv> --format markdown --out <report.md> [--q 0.05]
   fdr-cliff --report <adjusted.csv> --out <report.md> --q <source target>
   fdr-cliff --apply <readout.csv> --guardrail-plan <plan.csv> --weekly-summary --out <output.csv>
+  fdr-cliff --apply <readout.csv> --guardrail-plan <plan.csv> --review-details --out <output.csv>
   fdr-cliff --apply <readout.csv> --guardrail-plan <register.csv> --filter-plan --out <plan.csv>
 
 Exact distribution of Benjamini-Hochberg discoveries for m independent
@@ -48,6 +49,7 @@ Options:
   --include-planned  show every primary metric and guardrail in a Markdown report
   --guardrail-plan <path>  compare source intervals with limits from a plan CSV
   --weekly-summary  show primary changes and guardrail counts by experiment and variant
+  --review-details  list guardrails that need review, with owners and planned limits
   --filter-plan     keep all plan rows for experiments and variants in the readout
   --replay         include the Git commit and replay command in a Markdown guardrail report
   --report-columns <path>  read custom report header names from a JSON file
@@ -58,6 +60,7 @@ Markdown reports default to --group-column experiment_id. Use --group-column
 and, with --report, --q as they were used for the adjustment.
 With --guardrail-plan, Markdown includes planned results and a review table.
 Use CSV format for a single table of all guardrail comparisons.
+Combine --weekly-summary and --review-details in one Markdown report.
 `;
 
 function fail(message, showUsage = true) {
@@ -91,7 +94,8 @@ try {
       "include-planned": { type: "boolean" },
       "guardrail-plan": { type: "string" },
       "report-columns": { type: "string" }, "ci-level": { type: "string" },
-      "weekly-summary": { type: "boolean" }, "filter-plan": { type: "boolean" },
+      "weekly-summary": { type: "boolean" }, "review-details": { type: "boolean" },
+      "filter-plan": { type: "boolean" },
       replay: { type: "boolean" },
     },
   }));
@@ -116,10 +120,14 @@ const includePlanned = values["include-planned"] || hasPlan;
 const qOption = values.q ?? "0.05";
 const mapping = values["report-columns"];
 const replayRequested = values.replay;
-if (values["weekly-summary"] || values["filter-plan"]) {
+const weeklySummary = values["weekly-summary"];
+const reviewDetails = values["review-details"];
+if (weeklySummary || reviewDetails || values["filter-plan"]) {
   const filtering = values["filter-plan"];
-  const flag = filtering ? "--filter-plan" : "--weekly-summary";
-  if (filtering && values["weekly-summary"]) fail("Choose --filter-plan or --weekly-summary for each output.", false);
+  const flag = filtering ? "--filter-plan" : reviewDetails ? "--review-details" : "--weekly-summary";
+  if (filtering && (weeklySummary || reviewDetails)) {
+    fail("Choose --filter-plan separately from --weekly-summary or --review-details.", false);
+  }
   if (!values.apply?.trim() || !plan?.trim() || !values.out?.trim()) {
     fail(`Use ${flag} with --apply, --guardrail-plan, and a new file path with --out.`, false);
   }
@@ -129,7 +137,10 @@ if (values["weekly-summary"] || values["filter-plan"]) {
   if (values.format !== undefined && values.format !== "csv" && (filtering || values.format !== "markdown")) {
     fail(filtering ? "--filter-plan writes CSV. Use --format csv or omit --format." : "Use --format csv or --format markdown.", false);
   }
-  if (filtering && values["ci-level"] !== undefined) fail("Use --ci-level with --weekly-summary or a Markdown guardrail report.", false);
+  if (weeklySummary && reviewDetails && !markdownReport) {
+    fail("Combine --weekly-summary and --review-details with --format markdown, or choose one for CSV.", false);
+  }
+  if (filtering && values["ci-level"] !== undefined) fail("Use --ci-level with --weekly-summary, --review-details, or a Markdown guardrail report.", false);
   if (replayRequested && (filtering || !markdownReport)) fail("--replay requires a Markdown guardrail report.", false);
   try {
     const options = {
@@ -140,11 +151,13 @@ if (values["weekly-summary"] || values["filter-plan"]) {
       console.log(`Open ${JSON.stringify(values.out)} for the batch plan CSV.`);
     } else {
       const { summary, context } = writeWeeklyReport({
-        ...options, mapping, ciLevel: confidenceLevel(values["ci-level"]), markdownReport,
+        ...options, mapping, ciLevel: confidenceLevel(values["ci-level"]), markdownReport, weeklySummary, reviewDetails,
         runRecord: replayRequested ? recordRun(process.argv.slice(2), tokens) : [],
       });
       console.log(summary);
-      console.log(`Open ${JSON.stringify(values.out)} for the weekly ${markdownReport ? "Markdown report" : "CSV"}.`);
+      const format = markdownReport ? "Markdown report" : "CSV";
+      const contents = weeklySummary ? "weekly" : "guardrail review";
+      console.log(`Open ${JSON.stringify(values.out)} for the ${contents} ${format}.`);
       if (context) console.log(context);
     }
   } catch (error) {

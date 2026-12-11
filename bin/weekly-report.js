@@ -4,7 +4,7 @@ const { basename } = require("node:path");
 const { encodeRow, writeNewFile } = require("./apply-csv.js");
 const {
   readReportCsv, reportTable, guardrailKey, guardrailIndices, readGuardrailPlan, findPlannedGuardrail, requireMatchedPlan,
-  readNumber, checkInterval, readDirection, displayUnit, compareGuardrail, markdown, signed,
+  readNumber, checkInterval, readDirection, displayUnit, compareGuardrail, limitText, markdown, signed,
 } = require("./report-csv.js");
 const { version } = require("../package.json");
 
@@ -33,6 +33,26 @@ function writeCsv(output, headings, rows) {
   writeNewFile(output, `\uFEFF${csv}\r\n`);
 }
 
+const tableRow = cells => `| ${cells.map(markdown).join(" | ")} |`;
+
+function issueTable(issues) {
+  if (!issues.length) return ["No guardrail issues found.", ""];
+  const units = new Set(issues.map(issue => issue.unit));
+  const [sharedUnit] = units.size === 1 ? units : [];
+  const headings = ["Experiment key", "Variant key", "Guardrail", "Owner", "Interval", "Planned limit", "Limit check"];
+  const rows = issues.map(({ keys, label, owner, unit, low, high, limit, direction, status }) => [
+    ...keys.slice(0, 2), label && label !== keys[2] ? `${label} (${keys[2]})` : keys[2], owner,
+    `${low || high ? `[${signed(low)}, ${signed(high)}]` : "—"}${sharedUnit ? "" : ` ${unit}`}`,
+    limitText({ limit, direction }), status,
+  ]);
+  const visible = visibleColumns(headings, rows);
+  return [
+    ...(sharedUnit ? [`Guardrail unit: ${markdown(sharedUnit)}.`, ""] : []),
+    tableRow(visible.map(i => headings[i])), tableRow(visible.map(() => "---")),
+    ...rows.map(row => tableRow(visible.map(i => row[i]))), "",
+  ];
+}
+
 function filterPlan({ input, output, columns, group, plan }) {
   const { table, keys, role } = readReadout(input, columns, group);
   const { header, limits } = readGuardrailPlan(plan, true);
@@ -52,7 +72,7 @@ function filterPlan({ input, output, columns, group, plan }) {
   return `Kept ${rows.length} of ${limits.size} plan rows for this readout.`;
 }
 
-function writeWeeklyReport({ input, output, columns, group, plan, ciLevel, markdownReport, runRecord, mapping }) {
+function writeWeeklyReport({ input, output, columns, group, plan, ciLevel, markdownReport, weeklySummary, reviewDetails, runRecord, mapping }) {
   const { table, keys, role } = readReadout(input, columns, group);
   const { limits } = readGuardrailPlan(plan, true);
   const armKeyIndices = keys.slice(0, 2);
@@ -63,6 +83,7 @@ function writeWeeklyReport({ input, output, columns, group, plan, ciLevel, markd
   }
 
   const variants = new Map();
+  const issues = [];
   for (const row of table.records()) {
     const { cells } = row;
     const kind = table.required(row, role).toLowerCase();
@@ -106,8 +127,11 @@ function writeWeeklyReport({ input, output, columns, group, plan, ciLevel, markd
     if (comparison.status === "Crosses limit") variant.crossing++;
     if (comparison.status === "Beyond limit") variant.beyond++;
     if (comparison.status === "No interval") variant.missing++;
+    if (reviewDetails && comparison.status !== "Within limit") {
+      issues.push({ ...comparison, label: cells[mapped.metric]?.trim() ?? "", owner, variant });
+    }
   }
-  requireMatchedPlan(limits, input);
+  requireMatchedPlan(limits, input, reviewDetails ? variants : undefined);
   if (!variants.size) {
     throw new Error(`${table.lineLabel} ${table.header.endLine + 1}, column ${keys[0] + 1}: add at least one readout row.`);
   }
@@ -123,33 +147,61 @@ function writeWeeklyReport({ input, output, columns, group, plan, ciLevel, markd
     if (status !== "All guardrails within limits") review++;
     return { ...variant, status };
   });
-  const summary = `${review} of ${arms.length} ${arms.length === 1 ? "variant needs" : "variants need"} review.`;
+  const summaries = [];
+  if (weeklySummary) {
+    summaries.push(`${review} of ${arms.length} ${arms.length === 1 ? "variant needs" : "variants need"} review.`);
+  }
+  if (reviewDetails) {
+    const total = arms.reduce((count, arm) => count + arm.total, 0);
+    summaries.push(`${issues.length} of ${total} ${total === 1 ? "guardrail" : "guardrails"} ${issues.length === 1 ? "needs" : "need"} review.`);
+    for (const issue of issues) if (!issue.owner.trim()) issue.owner = issue.variant.owner;
+  }
+  const summary = summaries.join(" ");
   const units = new Set(arms.map(arm => arm.primary?.unit).filter(Boolean));
   const [sharedUnit] = units.size === 1 ? units : [];
-  const unitNote = sharedUnit ? ` Primary change unit: ${sharedUnit}.` : "";
+  const unitNote = weeklySummary && sharedUnit ? ` Primary change unit: ${sharedUnit}.` : "";
   const settings = `Source intervals: ${ciLevel}% confidence.${unitNote}`;
   const source = `Readout: ${basename(input)}. Plan: ${basename(plan)}.${mapping ? ` Columns: ${basename(mapping)}.` : ""} fdr-cliff ${version}.`;
+  const ciHeading = "Source CI level";
+  const ciValue = `${ciLevel}%`;
+  if (!weeklySummary) {
+    if (markdownReport) {
+      writeNewFile(output, ["# Guardrails to review", "", `**${summary}**`, "",
+        `Changes are variant minus control. ${markdown(settings)}`, markdown(source), "",
+        ...runRecord, ...(runRecord.length ? [""] : []), ...issueTable(issues)].join("\n"));
+      return { summary };
+    }
+    const headings = ["Experiment key", "Variant key", "Metric key", "Metric", "Owner", "Interval low", "Interval high",
+      "Planned limit", "Worse when", "Unit", "Limit check", ciHeading];
+    const rows = issues.map(({ keys, label, owner, low, high, limit, direction, unit, status }) => [
+      ...keys, label, owner, low?.plain ?? "", high?.plain ?? "", limit.plain,
+      direction === "higher" ? "Higher" : "Lower", unit, status, ciValue,
+    ]);
+    writeCsv(output, headings, rows);
+    return { summary, context: `${settings} ${source}` };
+  }
   const keyHeadings = ["Experiment key", "Variant key", "Review status", "Owner", "Readout date"];
   const countHeadings = ["Crossing limit", "Beyond limit", "No interval", "Planned guardrails"];
   if (!markdownReport) {
     const headings = [...keyHeadings, "Primary metric key", "Primary metric",
-      "Primary change", "Interval low", "Interval high", "Change unit", ...countHeadings];
+      "Primary change", "Interval low", "Interval high", "Change unit", ...countHeadings, ciHeading];
     const rows = arms.map(({ keys, status, owner, date, primary = {}, crossing, beyond, missing, total }) => [
       ...keys, status, owner, date, primary.key ?? "", primary.label ?? "",
       primary.effect?.plain ?? "", primary.low?.plain ?? "", primary.high?.plain ?? "", primary.unit ?? "",
-      crossing, beyond, missing, total,
+      crossing, beyond, missing, total, ciValue,
     ]);
     writeCsv(output, headings, rows);
     return { summary, context: `${settings} ${source}` };
   }
 
-  const tableRow = cells => `| ${cells.map(markdown).join(" | ")} |`;
-  const mdHeadings = [...keyHeadings, "Primary metric", "Change and interval", ...countHeadings];
+  const mdHeadings = [...keyHeadings, "Primary metric", "Change and interval", ...(reviewDetails ? ["Guardrails"] : countHeadings)];
   const mdRows = arms.map(({ keys, status, owner, date, primary = {}, crossing, beyond, missing, total }) => {
     const label = primary.label && primary.label !== primary.key ? `${primary.label} (${primary.key})` : primary.key ?? "";
     const change = primary.effect || primary.low || primary.high
       ? `${signed(primary.effect)} [${signed(primary.low)}, ${signed(primary.high)}]${!sharedUnit && primary.unit ? ` ${primary.unit}` : ""}` : "";
-    return [...keys, status, owner, date, label, change, crossing, beyond, missing, total];
+    if (!reviewDetails) return [...keys, status, owner, date, label, change, crossing, beyond, missing, total];
+    const counts = [crossing && `${crossing} crossing`, beyond && `${beyond} beyond`, missing && `${missing} without interval`];
+    return [...keys, status, owner, date, label, change, `${counts.filter(Boolean).join(", ") || 0} / ${total}`];
   });
   const visible = visibleColumns(mdHeadings, mdRows);
   const report = ["# Weekly experiment review", "", `**${summary}**`, "",
@@ -158,6 +210,7 @@ function writeWeeklyReport({ input, output, columns, group, plan, ciLevel, markd
     tableRow(visible.map(i => mdHeadings[i])), tableRow(visible.map(() => "---")),
     ...mdRows.map(row => tableRow(visible.map(i => row[i]))), "",
   ];
+  if (reviewDetails) report.push("## Guardrails to review", "", ...issueTable(issues));
   writeNewFile(output, report.join("\n"));
   return { summary };
 }

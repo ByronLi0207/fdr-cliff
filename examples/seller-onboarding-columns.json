@@ -1,0 +1,16 @@
+{
+  "variantKey": "treatment",
+  "metricKey": "kpi_id",
+  "metric": "kpi_name",
+  "owner": "squad",
+  "control": "n_control",
+  "variant": "n_treatment",
+  "effect": "delta",
+  "unit": "delta_unit",
+  "low": "lcl_95",
+  "high": "ucl_95",
+  "keys": [
+    "treatment",
+    "kpi_id"
+  ]
+}

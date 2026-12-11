@@ -76,18 +76,21 @@ test('filters by experiment and variant and summarizes complete variants from th
   checkOutput(summary, '1 of 3 variants need review.', csv);
   assert.match(summary.stdout, /Source intervals: 90% confidence\. Readout: readout\.csv\. Plan: batch\.csv\. Columns: columns\.json\. fdr-cliff [\d.]+\./);
   const [heading, ...records] = read(csv).trimEnd().split(/\r?\n/);
-  assert.equal(heading, '\uFEFFExperiment key,Variant key,Review status,Owner,Readout date,Primary metric key,Primary metric,Primary change,Interval low,Interval high,Change unit,Crossing limit,Beyond limit,No interval,Planned guardrails');
+  assert.equal(heading, '\uFEFFExperiment key,Variant key,Review status,Owner,Readout date,Primary metric key,Primary metric,Primary change,Interval low,Interval high,Change unit,Crossing limit,Beyond limit,No interval,Planned guardrails,Source CI level');
   const rows = records.map(record => {
     const cells = record.split(',');
-    return [...cells.slice(0, 7), ...cells.slice(7, 10).map(Number), cells[10], ...cells.slice(11).map(Number)];
+    return [...cells.slice(0, 7), ...cells.slice(7, 10).map(Number), cells[10], ...cells.slice(11, 15).map(Number), cells[15]];
   });
   // B straddles +.30 on payment, lies wholly below -.35 on revenue and has
   // an incomplete retry interval. Both other arms end at a safe boundary.
   assert.deepEqual(rows, [
-    ['0007', '00B', 'Review guardrails', 'Checkout Flow', '2026-12-07', 'checkout', 'Checkout completion', .61, .3, .92, 'pp', 1, 1, 1, 3],
-    ['0007', '00C', 'All guardrails within limits', 'Payments', '12/07/2026', 'checkout', 'Checkout duration', 1250.25, 1200, 1300, 'ms', 0, 0, 0, 1],
-    ['Cafe\u0301', '00B', 'All guardrails within limits', 'Café Flow', '2026-12-08', 'checkout', 'Checkout completion', .2, -.1, .5, 'pp', 0, 0, 0, 1],
+    ['0007', '00B', 'Review guardrails', 'Checkout Flow', '2026-12-07', 'checkout', 'Checkout completion', .61, .3, .92, 'pp', 1, 1, 1, 3, '90%'],
+    ['0007', '00C', 'All guardrails within limits', 'Payments', '12/07/2026', 'checkout', 'Checkout duration', 1250.25, 1200, 1300, 'ms', 0, 0, 0, 1, '90%'],
+    ['Cafe\u0301', '00B', 'All guardrails within limits', 'Café Flow', '2026-12-08', 'checkout', 'Checkout completion', .2, -.1, .5, 'pp', 0, 0, 0, 1, '90%'],
   ]);
+  const defaultLevel = path.join('out', 'week-default.csv');
+  checkOutput(run(...input.slice(0, -2), '--out', defaultLevel), '1 of 3 variants need review.', defaultLevel);
+  assert.equal(read(defaultLevel), read(csv).replaceAll(',90%\r\n', ',95%\r\n'));
 
   const markdown = path.join('out', 'week.md');
   checkOutput(run(...input, '--format', 'markdown', '--out', markdown), '1 of 3 variants need review.', markdown);
@@ -101,10 +104,10 @@ test('retains missing planned guardrails for variants present in the weekly read
   const first = 'E1,B,g1,.30,pp';
   const second = 'E1,B,g2,.30,pp';
   const cases = [
-    ['partial guardrail export', ['E1,B,g1,guardrail,higher,,,,pp,-.1,.2'], 3, 'g2'],
-    ['primary-only export', [], 2, 'g1'],
+    ['partial guardrail export', ['E1,B,g1,guardrail,higher,,,,pp,-.1,.2'], 3, 5, 'g2'],
+    ['primary-only export', [], 2, 2, 'g1'],
   ];
-  for (const [name, guardrails, line, missing] of cases) {
+  for (const [name, guardrails, batchLine, registerLine, missing] of cases) {
     await t.test(name, child => {
       const { write, read, exists, run } = workspace(child);
       write('readout.csv', [readoutHeader, 'E1,B,checkout,primary,,,2026-12-07,.7,pp,.4,.9', ...guardrails]);
@@ -114,15 +117,118 @@ test('retains missing planned guardrails for variants present in the weekly read
 
       const summary = run('--guardrail-plan', 'batch.csv', '--weekly-summary', '--out', 'week.csv');
       assert.equal(summary.status, 2, summary.stdout);
-      assert.ok(summary.stderr.includes(`"batch.csv": line ${line}, column 3 ("metric_key")`), summary.stderr);
+      assert.ok(summary.stderr.includes(`"batch.csv": line ${batchLine}, column 3 ("metric_key")`), summary.stderr);
       assert.ok(summary.stderr.includes(`no guardrail result matches planned key ["E1","B","${missing}"] in "readout.csv"`), summary.stderr);
       assert.match(summary.stderr, /add the missing guardrail result or correct the result keys/i);
       assert.equal(summary.stdout, '');
       assert.equal(exists('week.csv'), false);
 
+      const details = run('--guardrail-plan', 'register.csv', '--review-details', '--out', 'issues.csv');
+      assert.equal(details.status, 2, details.stdout);
+      assert.ok(details.stderr.includes(`"register.csv": line ${registerLine}, column 3 ("metric_key")`), details.stderr);
+      assert.ok(details.stderr.includes(`no guardrail result matches planned key ["E1","B","${missing}"] in "readout.csv"`), details.stderr);
+      assert.match(details.stderr, /add the missing guardrail result or correct the result keys/i);
+      assert.equal(exists('issues.csv'), false);
+
       checkOutput(filtered, 'Kept 2 of 4 plan rows for this readout.', 'batch.csv');
       assert.deepEqual(read('batch.csv').trimEnd().split(/\r?\n/), [`\uFEFF${planHeader}`, first, second]);
     });
+  }
+});
+
+test('hands off guardrail issues with source keys, owners, and interval limits', t => {
+  const { write, read, run } = workspace(t);
+  write('readout.csv', [
+    '\uFEFF Experiment_ID , Variant_Key , Metric_key , METRIC_ROLE , Bad_direction , Owner_team , Readout_date , Delta_pp , Unit , Ci_low_pp , CI_HIGH_PP , Metric ',
+    '0007,00B,completion,primary,,Seller Operations,2026-12-07,1.2,pp,.4,2.0,Completion rate',
+    ',,,,,,,,,,,',
+    '0007,00B,verify_p95,guardrail, Higher ,Vérification Desk,12/07/2026,1200,ms,1150,"1,280",Verification p95',
+    '0007,00B,pass_rate,guardrail,lower,,,-.75,pp,-.9,-.6,Verification pass rate',
+    '0007,00B,retry_rate,guardrail,higher,,,,pp,,.18,Document retries',
+    '0007,00C,completion,primary,,Onboarding Support,12/08/2026,.6,pp,.2,1.0,Completion rate',
+    '0007,00C,retry_rate,guardrail,higher,,,.17,pp,.1,.2,Document retries',
+  ]);
+  write('register.csv', [
+    '\uFEFF Experiment_KEY , Variant_Key , Metric_key , Limit , UNIT ',
+    '0007,00B,verify_p95,"1,250",ms',
+    '0007,00B,pass_rate,.5,PP',
+    '0007,00B,retry_rate,.2,pp',
+    '0007,00C,retry_rate,.2,pp',
+    '0008,00B,retry_rate,.2,pp',
+  ]);
+  const options = ['--guardrail-plan', 'register.csv', '--review-details', '--ci-level', '90'];
+  const csv = path.join('out', 'issues.csv');
+  checkOutput(run(...options, '--out', csv), '3 of 4 guardrails need review.', csv);
+  // 1150 <= 1250 < 1280 crosses. Even the best pass-rate change is below -.5.
+  // One interval is incomplete. The other retry interval ends exactly at .2 and is within its limit.
+  assert.equal(read(csv), [
+    '\uFEFFExperiment key,Variant key,Metric key,Metric,Owner,Interval low,Interval high,Planned limit,Worse when,Unit,Limit check,Source CI level',
+    '0007,00B,verify_p95,Verification p95,Vérification Desk,1150,1280,1250,Higher,ms,Crosses limit,90%',
+    '0007,00B,pass_rate,Verification pass rate,Seller Operations,-.9,-.6,-.5,Lower,pp,Beyond limit,90%',
+    '0007,00B,retry_rate,Document retries,Seller Operations,,.18,.2,Higher,pp,No interval,90%',
+    '',
+  ].join('\r\n'));
+
+  const standalone = path.join('out', 'issues.md');
+  checkOutput(run(...options, '--format', 'markdown', '--out', standalone), '3 of 4 guardrails need review.', standalone);
+  const weekly = path.join('out', 'week.md');
+  const combined = run(...options, '--weekly-summary', '--format', 'markdown', '--out', weekly);
+  checkOutput(combined, '1 of 2 variants need review. 3 of 4 guardrails need review.', weekly);
+  const issueTable = markdown => markdown.split('\n').filter(line => line.startsWith('|')).slice(-5);
+  const details = read(standalone);
+  const report = read(weekly);
+  assert.equal((report.match(/Source intervals: 90% confidence\./g) ?? []).length, 1);
+  assert.match(report, /\| Change and interval \| Guardrails \|/);
+  assert.match(report, /\| 0007 \| 00C \| All guardrails within limits \| Onboarding Support \| 12\/08\/2026 \|/);
+  assert.match(details, /Changes are variant minus control\. Source intervals: 90% confidence\./);
+  assert.match(details, /Readout: readout\.csv\. Plan: register\.csv\. fdr-cliff [\d.]+\./);
+  assert.deepEqual(issueTable(report), issueTable(details));
+  assert.equal(issueTable(details)[0], '| Experiment key | Variant key | Guardrail | Owner | Interval | Planned limit | Limit check |');
+  assert.match(details, /Verification p95 \(verify\\_p95\).*\+1150.*\+1280.*ms.*≤ \+1250.*Crosses limit/);
+  assert.match(details, /Verification pass rate \(pass\\_rate\).*≥ -\.5.*Beyond limit/);
+  assert.match(details, /Document retries \(retry\\_rate\).*—.*\+\.18.*No interval/);
+});
+
+test('omits empty issue columns and keeps headers when there are no issues', t => {
+  const { write, read, run } = workspace(t);
+  const args = ['--guardrail-plan', 'plan.csv', '--review-details'];
+  write('plan.csv', [planHeader, '009,B,delay,30,ms', '009,B,retry,.2,pp']);
+  write('readout.csv', [readoutHeader,
+    '009,B,delay,guardrail,higher,,,,ms,,',
+    '009,B,retry,guardrail,higher,,,,pp,.1,.2',
+  ]);
+  checkOutput(run(...args, '--out', 'missing.csv'), '1 of 2 guardrails needs review.', 'missing.csv');
+  assert.equal(read('missing.csv'), [
+    '\uFEFFExperiment key,Variant key,Metric key,Planned limit,Worse when,Unit,Limit check,Source CI level',
+    '009,B,delay,30,Higher,ms,No interval,95%',
+    '',
+  ].join('\r\n'));
+  checkOutput(run(...args, '--format', 'markdown', '--out', 'missing.md'), '1 of 2 guardrails needs review.', 'missing.md');
+  assert.match(read('missing.md'), /Guardrail unit: ms\.\n\n\| Experiment key/);
+  assert.match(read('missing.md'), /\| 009 \| B \| delay \| — \| ≤ \+30 \| No interval \|/);
+
+  write('readout.csv', [readoutHeader,
+    '009,B,delay,guardrail,higher,,,,ms,15,30',
+    '009,B,retry,guardrail,higher,,,,pp,.1,.2',
+  ]);
+  checkOutput(run(...args, '--out', 'clear.csv'), '0 of 2 guardrails need review.', 'clear.csv');
+  assert.equal(read('clear.csv').trimEnd().split(/\r?\n/).length, 1);
+  assert.match(read('clear.csv'), /^\uFEFFExperiment key,Variant key,Metric key,.*Source CI level\r\n$/);
+  checkOutput(run(...args, '--format', 'markdown', '--out', 'clear.md'), '0 of 2 guardrails need review.', 'clear.md');
+  assert.doesNotMatch(read('clear.md'), /^\|/m);
+});
+
+test('rejects incompatible combinations with issue details before writing', t => {
+  const { exists, run } = workspace(t);
+  for (const [conflict, fix] of [
+    ['--weekly-summary', /--format markdown/],
+    ['--filter-plan', /--filter-plan/],
+  ]) {
+    const result = run('--guardrail-plan', 'plan.csv', '--review-details', conflict, '--out', 'issues.csv');
+    assert.equal(result.status, 2, result.stdout);
+    assert.match(result.stderr, /--review-details/);
+    assert.match(result.stderr, fix);
+    assert.equal(exists('issues.csv'), false);
   }
 });
 
