@@ -72,3 +72,5 @@ Open "bh.csv" for adjusted p-values and decisions.
 ```
 
 The rows in `bh.csv` match the adjusted CSV above.
+
+Another worked case: [screen 2000 genes in colon tumor and normal tissue](case-colon.md).
