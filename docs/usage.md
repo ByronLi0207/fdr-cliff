@@ -413,6 +413,8 @@ The [main example](../README.md#command-line) uses Gaussian effects. If you only
 
 The k-th BH cutoff is qk/m. Suppose three real signals have p-values that all fall between the same two neighbouring cutoffs, and call that position the band. With 24 tests at q = 0.05, moving the signals from band 4 to band 5 raises the average false share of the non-empty lists from 27.0% to 78.7%. The FDR is 4.375% in both cases.
 
+When independent Gaussian signal z-scores have a standard deviation of 1, moving their centers from band 4 to band 5 raises that average by 0.37 percentage points in this example ([sensitivity analysis](../validation/results.md#continuous-alternatives-centered-in-adjacent-bands)).
+
 ![Average false share of non-empty discovery lists by signal band. It steps from 27.0% in band 4 to 78.7% in band 5, while the FDR stays at 4.375%.](figures/first-view.png)
 
 In band 4, one small null p-value is enough to pull all three signals into the list. In band 5 it takes two, so most lists that appear are opened by a null on its own. See the [validation results](../validation/results.md#moving-bands) for the review counts and other scenarios, and the [technical note](../paper/method.md) for the derivation.

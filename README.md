@@ -8,6 +8,8 @@ The tool uses the Benjamini–Hochberg (BH) procedure to decide which results co
 
 ![Average false share of non-empty discovery lists by signal band. It steps from 27.0% in band 4 to 78.7% in band 5, while the FDR stays at 4.375%.](docs/figures/first-view.png)
 
+The jump shown here assumes all three signal p-values move together from one interval between BH cutoffs to the next.
+
 ## Command line
 
 Needs Node.js 20 or newer. There are no npm dependencies.
