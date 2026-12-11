@@ -48,7 +48,7 @@ test('apply reads spreadsheet CSV and preserves quoted metadata and a custom p-v
   ['--p-column', 'p.value']);
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /rejected 1 of 2 tests\./);
-  assert.match(result.csv, /^ID, P\.Value ,exposures,note,p_adjusted,rejected\r?\n/);
+  assert.match(result.csv, /^\uFEFFID, P\.Value ,exposures,note,p_adjusted,rejected\r?\n/);
   assert.match(result.csv, /007,2e-3,"1,250","mobile, ""new""\r\nvisitors",0\.004,true\r?\n/);
   assert.match(result.csv, /008,\.5,950,desktop,0\.5,false\r?\n$/);
 });
@@ -67,6 +67,16 @@ test('apply recognizes the R p.value header when no p-value column is selected',
   assert.equal(explicit.status, 2, explicit.stderr);
   assert.match(explicit.stderr, /missing p-value column "p_value"/);
   assert.equal(explicit.csv, undefined);
+});
+
+test('apply recognizes common spreadsheet p-value headers', async t => {
+  for (const header of [' P-Value ', 'P Value']) {
+    await t.test(header.trim(), child => {
+      const result = apply(child, `${header},metric\n.01,Checkout\n`);
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(result.csv, `${header},metric,p_adjusted,rejected\n.01,Checkout,0.01,true\n`);
+    });
+  }
 });
 
 test('apply includes ties at an exact cutoff and excludes a point just above a cutoff', t => {
@@ -92,7 +102,7 @@ test('apply corrects all tests in a family larger than the planning limit', t =>
 
 test('apply locates bad headers, incomplete rows, invalid p-values and broken quotes', async t => {
   const cases = [
-    ['missing header', 'id,value\ncheckout,.01', 1, /column[^\r\n]*p_value.*--p-column/i],
+    ['missing header', 'id,value\ncheckout,.01', 1, /"p_value", "p\.value", "p-value", "p value".*--p-column/i],
     ['missing field', 'id,p_value\nfirst,.01\n\nsecond', 4, /column 2 \("p_value"\).*add the missing field/i],
     ['invalid p-value', 'id,p_value,note\r\nfirst,.01,"mobile\r\nvisitors"\r\nsecond,"1,500",desktop', 4,
       /column 2 \("p_value"\).*0\.01 or 1e-2/i],
@@ -164,18 +174,19 @@ test('grouped apply combines canonically equivalent labels and preserves their s
 });
 
 test('grouped apply handles spreadsheet CSV and prints rows with --details', t => {
-  const result = apply(t, '\uFEFF\r\nID, Segment , P.Value ,sessions,note\r\n'
-    + '007," Search, mobile ",.03,"1,250","new\r\nvisitors"\r\n'
-    + '\r\n008,"search, mobile",.01,950,returning\r\n'
-    + '009,"Search, mobile",.02,930,desktop\r\n',
+  const result = apply(t, '\uFEFF\r\nID, Segment , P.Value ,sessions,note,\r\n'
+    + '007," Search, mobile ",.03,"1,250","new\r\nvisitors",\r\n'
+    + '\r\n008,"search, mobile",.01,950,returning,\r\n'
+    + '009,"Search, mobile",.02,930,caf\u00e9,\r\n',
   ['--group-column', ' SEGMENT ', '--p-column', 'p.value', '--q', '.02', '--details']);
   assert.equal(result.status, 0, result.stderr);
+  const rows = 'ID, Segment , P.Value ,sessions,note,,p_adjusted,rejected\n'
+    + '007," Search, mobile ",.03,"1,250","new\r\nvisitors",,0.03,false\n'
+    + '008,"search, mobile",.01,950,returning,,0.01,true\n'
+    + '009,"Search, mobile",.02,930,caf\u00e9,,0.03,false\n';
+  assert.equal(result.csv, '\uFEFF' + rows);
   assert.equal(result.stdout, 'BH at q = 0.02 rejected 1 of 3 tests across 2 families.\n'
-    + 'Open "output.csv" for adjusted p-values and decisions.\n\n' + result.csv);
-  assert.equal(result.csv, 'ID, Segment , P.Value ,sessions,note,p_adjusted,rejected\n'
-    + '007," Search, mobile ",.03,"1,250","new\r\nvisitors",0.03,false\n'
-    + '008,"search, mobile",.01,950,returning,0.01,true\n'
-    + '009,"Search, mobile",.02,930,desktop,0.03,false\n');
+    + 'Open "output.csv" for adjusted p-values and decisions.\n\n' + rows);
 });
 
 test('grouped apply rejects using the p-value column as the family column', t => {

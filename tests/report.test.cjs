@@ -52,7 +52,7 @@ test('reports the same discoveries from raw or adjusted CSV, with worsening guar
   write('input.csv', sample);
   const direct = run('--apply', 'input.csv', '--format', 'markdown', '--keep-missing', '--out', 'direct.md');
   assert.equal(direct.status, 0, direct.stderr);
-  assert.equal(direct.stdout, '4 discoveries in 3 experiments. 2 worsening guardrails.\nOpen "direct.md" for the Markdown report.\n');
+  assert.equal(direct.stdout, '4 discoveries in 3 experiments. 2 guardrails with BH-significant worsening.\nOpen "direct.md" for the Markdown report.\n');
   const adjustment = run('--apply', 'input.csv', '--group-column', 'experiment_id', '--keep-missing', '--out', 'adjusted.csv');
   assert.equal(adjustment.status, 0, adjustment.stderr);
   const imported = run('--report', 'adjusted.csv', '--out', 'imported.md', '--q', '0.05');
@@ -132,7 +132,7 @@ test('uses the stored decision near the BH cutoff and requires the source q', t 
   assert.match(missingQ.stderr, /--q.*used to adjust/i);
   const result = run('--report', 'adjusted.csv', '--out', 'report.md', '--q', '.05');
   assert.equal(result.status, 0, result.stderr);
-  assert.match(read('report.md'), /0 discoveries in 1 experiment\. 0 worsening guardrails\./);
+  assert.match(read('report.md'), /0 discoveries in 1 experiment\. 0 guardrails with BH-significant worsening\./);
   assert.doesNotMatch(read('report.md'), /\| Checkout \|/);
 });
 
@@ -150,7 +150,7 @@ test('includes all planned rows and only discovered exploratory rows without cha
   const options = ['--include-planned', '--report-columns', 'columns.json'];
   const direct = run('--apply', 'input.csv', '--format', 'markdown', ...options, '--out', 'direct.md');
   assert.equal(direct.status, 0, direct.stderr);
-  assert.equal(direct.stdout, '3 discoveries in 2 experiments. 1 worsening guardrail. 4 planned results shown.\nOpen "direct.md" for the Markdown report.\n');
+  assert.equal(direct.stdout, '3 discoveries in 2 experiments. 1 guardrail with BH-significant worsening. 4 planned results shown.\nOpen "direct.md" for the Markdown report.\n');
   const report = read('direct.md');
   assert.match(report, /Source file input\.csv\. fdr-cliff \d+\.\d+\.\d+\./);
   assert.match(report, /BH target q = 0\.05 within each experiment/);
@@ -203,6 +203,7 @@ test('shows unavailable planned tests separately from stored non-discoveries', t
   const imported = run('--report', 'adjusted.csv', '--q', '.05', '--include-planned', '--out', 'imported.md');
   assert.equal(imported.status, 0, imported.stderr);
   const report = read('imported.md');
+  assert.match(report, /0 guardrails with BH-significant worsening\./);
   assert.match(report, /0 discoveries out of 4 tests \(3 without p-values\)/);
   assert.equal(report.match(/Change units are pp\./g)?.length, 1);
   assert.doesNotMatch(report, /Coupon/);

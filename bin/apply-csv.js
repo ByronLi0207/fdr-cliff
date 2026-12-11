@@ -3,7 +3,9 @@
 const { closeSync, openSync, readFileSync, unlinkSync, writeFileSync } = require("node:fs");
 const { bhAdjust } = require("../docs/core.js");
 
+const defaultPColumns = ["p_value", "p.value", "p-value", "p value"];
 const outputColumns = ["p_adjusted", "rejected"];
+const utf8Bom = Buffer.from("\uFEFF");
 
 function* csvRows(text, lineLabel) {
   // A field is quoted with escaped double quotes, or ends at the next delimiter.
@@ -97,14 +99,16 @@ function applyCsv(input, output, pColumn, target = "0.05", groupColumn, keepMiss
   const header = rows.next().value;
   if (!header) throw new Error(`${lineLabel} 1, column 1: expected a CSV header`);
   const names = header.cells.map(cell => cell.trim().toLowerCase());
-  const selectedColumn = pColumn
-    ?? (!names.includes("p_value") && names.includes("p.value") ? "p.value" : "p_value");
+  const selectedColumn = pColumn ?? defaultPColumns.find(column => names.includes(column)) ?? defaultPColumns[0];
   const name = selectedColumn.trim().toLowerCase();
   checkHeader?.(header, names, selectedColumn);
   const pIndex = names.indexOf(name);
   if (pIndex === -1) {
     const location = grouped ? `, column ${JSON.stringify(selectedColumn)}` : "";
-    throw new Error(`${lineLabel} ${header.lines[0]}${location}: missing p-value column ${JSON.stringify(selectedColumn)}. Rename the header or select an existing header with --p-column.`);
+    const expected = (pColumn === undefined ? defaultPColumns : [selectedColumn])
+      .map(column => JSON.stringify(column)).join(", ");
+    throw new Error(`${lineLabel} ${header.lines[0]}${location}: missing p-value column ${JSON.stringify(selectedColumn)}. `
+      + `Expected header names: ${expected}. Rename the header or select an existing header with --p-column.`);
   }
   const duplicate = names.indexOf(name, pIndex + 1);
   if (duplicate !== -1) {
@@ -199,8 +203,9 @@ function applyCsv(input, output, pColumn, target = "0.05", groupColumn, keepMiss
   const summary = { q, total: records.length, rejections, missing: unavailable.size, familyCount: groups.size };
   if (rowsForReport) return { ...summary, rows: adjustedRows };
   const content = adjustedRows.join("\n") + "\n";
-  writeNewFile(output, content);
+  const bom = bytes.subarray(0, utf8Bom.length).equals(utf8Bom) ? "\uFEFF" : "";
+  writeNewFile(output, bom + content);
   return { ...summary, csv: content };
 }
 
-module.exports = { applyCsv, csvRows, encodeRow, outputColumns, probability, writeNewFile };
+module.exports = { applyCsv, csvRows, defaultPColumns, encodeRow, outputColumns, probability, writeNewFile };

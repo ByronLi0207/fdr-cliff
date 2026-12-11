@@ -106,7 +106,7 @@ By default, the CSV is one testing family. A CSV family can contain more than 25
 
 Use the `rejected` column near the cutoff. The tool decides which tests to reject before rounding `p_adjusted` for the CSV. With seven tests at `--q 0.05`, a p-value of `0.0071428571428571435` shows `p_adjusted` of `0.05` and `rejected` of `false` when the other six p-values are `1`.
 
-Use `--q` to set a target in [0, 1]. By default the tool looks for `p_value`, then `p.value` from R. Use `--p-column` to select a header explicitly. Header matching ignores case and surrounding spaces. UTF-8 CSV may have a BOM, CRLF line endings, and blank lines. Quote values with commas, such as `"12,480"` in a session-count column. Give p-values in [0, 1] in decimal or scientific notation.
+Use `--q` to set a target in [0, 1]. The tool looks for `p_value`, `p.value`, `p-value`, then `p value`. Use `--p-column` to select a header explicitly. Header matching ignores case and surrounding spaces. UTF-8 CSV may have CRLF line endings and blank lines. The adjusted CSV keeps the input's UTF-8 BOM for Excel. Quote values with commas, such as `"12,480"` in a session-count column. Give p-values in [0, 1] in decimal or scientific notation.
 
 Use `--keep-missing` if a predefined test has an empty p-value cell.
 The row counts toward its family size. Its adjusted p-value and decision stay empty.
@@ -133,7 +133,7 @@ sales,0.10,0.1,false
 
 ## Apply BH within predefined families
 
-Run from the cloned repository root with the included `examples/experiment-families.csv`.
+Run this example from the clone. With your own files, replace `node bin/fdr-cliff.js` or `bin/fdr-cliff.js` with the GitHub `npx` command above in the examples below. Quote headers that contain spaces, as in `--group-column "Experiment ID"`.
 
 ```sh
 node bin/fdr-cliff.js --apply examples/experiment-families.csv --out adjusted-families.csv --group-column family
@@ -151,7 +151,7 @@ ignores spaces at the start and end of each label. Capitalization and accents
 must match. The same accented letter matches whether the accent is stored with
 the letter or separately. The output CSV keeps the original cell text.
 
-Add `--details` to print the saved CSV after the summary. This also works without `--group-column`.
+Add `--details` to print the adjusted rows after the summary. This also works without `--group-column`.
 
 ## Write an experiment report
 
@@ -162,7 +162,7 @@ bin/fdr-cliff.js --apply examples/monthly-experiments.csv --format markdown --ou
 ```
 
 ```text
-7 discoveries in 12 experiments. 3 worsening guardrails.
+7 discoveries in 12 experiments. 3 guardrails with BH-significant worsening.
 Open "month.md" for the Markdown report.
 ```
 
@@ -178,6 +178,8 @@ Control users per row: 9,920. Variant users per row: 9,971.
 | Checkout completion | primary |  | +2.32 \[+1.06, +3.58\] | 0.00244 |
 
 Each experiment shows its test and discovery counts. Its table puts significant worsening guardrails first and keeps input order within each part of the table. Each change is variant minus control. The report copies the source intervals. Set `--ci-level` if those intervals use a level other than 95%. The adjusted p-values in the report use three significant digits.
+
+Add `--include-planned` to show primary metrics and guardrails with no discovery or no p-value. Compare their intervals with planned limits separately.
 
 An arm's user count appears above the table when it is the same for every displayed row.
 When the counts differ, that arm keeps its own column.
@@ -215,7 +217,7 @@ node bin/fdr-cliff.js --apply examples/checkout-review.csv --p-column p_two_side
 ```
 
 ```text
-3 discoveries in 1 experiment. 1 worsening guardrail. 6 planned results shown.
+3 discoveries in 1 experiment. 1 guardrail with BH-significant worsening. 6 planned results shown.
 Open "checkout-review.md" for the Markdown report.
 ```
 
@@ -241,7 +243,7 @@ node bin/fdr-cliff.js --apply examples/weekly-checkout.csv --p-column p_two_side
 ```
 
 ```text
-25 of 72 guardrails need review (23 crossing, 2 beyond, 0 without a complete interval). 12 discoveries in 18 experiments. 3 worsening guardrails. 108 planned results shown.
+25 of 72 guardrails need review (23 crossing, 2 beyond, 0 without a complete interval). 12 discoveries in 18 experiments. 3 guardrails with BH-significant worsening. 108 planned results shown.
 Open "weekly-review.md" for the Markdown report.
 ```
 

@@ -392,7 +392,7 @@ function writeReport(rows, { input, output, columns, group, q, ciLevel, includeP
   }
 
   const plannedNote = includePlanned ? ` ${counted(plannedCount, "planned result")} shown.` : "";
-  const summary = `${counted(discoveries, "discovery", "discoveries")} in ${counted(experiments.size, "experiment")}. ${counted(worsening, "worsening guardrail")}.${plannedNote}`;
+  const summary = `${counted(discoveries, "discovery", "discoveries")} in ${counted(experiments.size, "experiment")}. ${counted(worsening, "guardrail")} with BH-significant worsening.${plannedNote}`;
   const countColumns = includePlanned ? [] : [
     { field: "control", heading: "Control users" },
     { field: "variant", heading: "Variant users" },

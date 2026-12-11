@@ -39,7 +39,7 @@ Use --table for probabilities by discovery count.
 
 ## More commands
 
-Run `npx` from an empty folder. Run `bin/` commands from the [cloned repository root](docs/usage.md#open-the-interactive-example).
+Outside a clone, replace `bin/fdr-cliff.js` with `npx github:ByronLi0207/fdr-cliff` and use your own CSV paths.
 Use a new path for each output.
 
 | Task | Command | Guide |

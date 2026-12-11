@@ -2,7 +2,7 @@
 "use strict";
 const { parseArgs } = require("node:util");
 const { bhLaw, gaussianCdf } = require("../docs/core.js");
-const { applyCsv, probability } = require("./apply-csv.js");
+const { applyCsv, defaultPColumns, probability } = require("./apply-csv.js");
 const { checkMarkdownHeaders, readReportCsv, readReportColumns, writeReport } = require("./report-csv.js");
 const { filterPlan, writeWeeklyReport } = require("./weekly-report.js");
 const { recordRun } = require("./record-run.js");
@@ -40,7 +40,7 @@ Options:
   --table          print probabilities to six decimal places, omitting values below 0.0000005
   --apply <path>   read observed p-values from a CSV file
   --out <path>     write to a new CSV or Markdown file
-  --p-column <name>  input p-value header (default p_value, then p.value; case-insensitive)
+  --p-column <name>  input p-value header (looks for ${defaultPColumns.join(", ")} in order, ignoring case)
   --group-column <name>  input header for predefined family labels (case-insensitive header)
   --keep-missing   count blank p-values in the family size and leave their decisions blank
   --details        print the adjusted CSV after the summary
