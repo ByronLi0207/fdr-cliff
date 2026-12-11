@@ -34,23 +34,20 @@ Use --table for probabilities by discovery count.
 ## More commands
 
 Run `npx` from an empty folder. Run `bin/` commands from the [cloned repository root](docs/usage.md#open-the-interactive-example).
-Follow the linked examples to prepare any input CSV. Use a new path for each output.
+Use a new path for each output.
 
 | Task | Command | Guide |
 | --- | --- | --- |
-| Adjust p-values | `npx github:ByronLi0207/fdr-cliff --apply results.csv --out adjusted.csv` | [CSV adjustment](docs/usage.md#apply-bh-to-a-csv) |
+| Adjust p-values | `bin/fdr-cliff.js --apply examples/experiment-results.csv --out adjusted.csv` | [CSV adjustment](docs/usage.md#apply-bh-to-a-csv) |
 | Show discovery counts | `npx github:ByronLi0207/fdr-cliff --tests 3 --effects 0 --table` | [Count probabilities](docs/usage.md#show-probabilities-by-discovery-count) |
 | Write a report | `bin/fdr-cliff.js --apply examples/monthly-experiments.csv --format markdown --out month.md` | [Experiment reports](docs/usage.md#write-an-experiment-report) |
-| Adjust real data | `bin/fdr-cliff.js --apply data.csv --out bh.csv --group-column experiment_id --keep-missing` | [Case study with real online experiments](docs/case-asos.md#run-from-a-clone) |
+| Adjust real data | Download the ASOS file and compute p-values in R, then run `bin/fdr-cliff.js --apply` (steps in the case page) | [Case study with real online experiments](docs/case-asos.md#run-from-a-clone) |
 
 The [usage guide](docs/usage.md) gives full commands and their output.
 
-[Open the interactive example](docs/usage.md#open-the-interactive-example) ·
-[Use the tool from JavaScript](docs/usage.md#use-the-tool-from-javascript) ·
-[Why the name includes “cliff”](docs/usage.md#why-cliff)
+The guide also shows how to [open the interactive example](docs/usage.md#open-the-interactive-example), [use the tool from JavaScript](docs/usage.md#use-the-tool-from-javascript) and [why the name includes “cliff”](docs/usage.md#why-cliff).
 
-[Design inputs and limits](docs/usage.md#change-the-target-or-effects) ·
-[CSV input format](docs/usage.md#apply-bh-to-a-csv)
+See the [design inputs and limits](docs/usage.md#change-the-target-or-effects) and the [CSV input format](docs/usage.md#apply-bh-to-a-csv).
 
 ## Tests
 
