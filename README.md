@@ -2,6 +2,8 @@
 
 Use this tool to plan experiments with several metrics or adjust p-values in a CSV.
 
+[Open the discovery-list explorer](https://byronli0207.github.io/fdr-cliff/).
+
 ![Average false share of non-empty discovery lists by signal band. It steps from 27.0% in band 4 to 78.7% in band 5, while the FDR stays at 4.375%.](docs/figures/first-view.png)
 
 ## Command line
