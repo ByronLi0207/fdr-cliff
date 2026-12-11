@@ -2,7 +2,7 @@
 
 const { readFileSync } = require("node:fs");
 const { basename } = require("node:path");
-const { csvRows, encodeRow, outputColumns, probability, writeNewFile } = require("./apply-csv.js");
+const { csvRows, encodeRow, outputColumns, censoredColumn, probability, writeNewFile } = require("./apply-csv.js");
 const { version } = require("../package.json");
 
 const defaults = {
@@ -12,6 +12,7 @@ const defaults = {
 };
 const defaultPlanKeys = { variantKey: "variant_key", metricKey: "metric_key" };
 const defaultWeeklyColumns = { owner: "owner_team", date: "readout_date" };
+const tableRow = cells => `| ${cells.map(markdown).join(" | ")} |`;
 
 function reportFields(columns, includePlanned, markdownReport) {
   const { keys, owner, date, variantKey = defaultPlanKeys.variantKey, metricKey = defaultPlanKeys.metricKey, ...fields } = columns;
@@ -264,12 +265,61 @@ function limitText({ limit, direction }) {
   return `${direction === "higher" ? "≤" : "≥"} ${signed(limit)}`;
 }
 
+function writeDiscoveryReadout({ rows, q, sourceColumns, hasCensored }, { input, output, group }) {
+  const table = reportTable(rows, input, "readout");
+  const { header, find, records, required } = table;
+  const groupIndex = find(group, "Choose the experiment header with --group-column.");
+  const metricIndex = find("metric", "Name the metric header Metric.");
+  const adjustedIndex = find("p_adjusted");
+  const rejectedIndex = find("rejected");
+  const censoredIndex = hasCensored ? find(censoredColumn) : undefined;
+  const names = header.cells.map(cell => cell.trim().toLowerCase());
+  const optional = ["variant", "lift %"].filter(name => names.includes(name)).map(name => find(name));
+  const headings = ["Metric", ...optional.map(index => header.cells[index].trim()), "Adjusted p-value"];
+  if (hasCensored) headings.push("P-value censored");
+
+  let discoveries = 0;
+  const experiments = new Map();
+  for (const row of records()) {
+    const name = required(row, groupIndex);
+    const key = name.normalize("NFC");
+    if (!experiments.has(key)) experiments.set(key, { name, total: 0, missing: 0, discoveries: [] });
+    const experiment = experiments.get(key);
+    experiment.total++;
+    const { cells } = row;
+    const decision = cells[rejectedIndex];
+    if (!decision) experiment.missing++;
+    if (decision !== "true") continue;
+    const details = [required(row, metricIndex), ...optional.map(index => cells[index]), cells[adjustedIndex]];
+    if (hasCensored) details.push(cells[censoredIndex]);
+    experiment.discoveries.push(tableRow(details));
+    discoveries++;
+  }
+
+  const summary = `${counted(discoveries, "discovery", "discoveries")} in ${counted(experiments.size, "experiment")}.`;
+  const report = ["# Weekly experiment readout", "", `**${summary}**`, "",
+    `BH target q = ${q} within each experiment. Group column: ${markdown(sourceColumns.group)}. P-value column: ${markdown(sourceColumns.p)}.`];
+  if (hasCensored) report.push("Censored p-values were adjusted at their upper bounds.");
+  report.push("");
+  for (const experiment of experiments.values()) {
+    const { name, total, missing, discoveries: results } = experiment;
+    const missingNote = missing ? ` (${missing} without ${missing === 1 ? "a p-value" : "p-values"})` : "";
+    report.push(`## Experiment ${markdown(name)}`, "",
+      `${counted(results.length, "discovery", "discoveries")} out of ${counted(total, "test")}${missingNote}.`, "");
+    if (results.length) report.push(tableRow(headings), tableRow(headings.map(() => "---")), results.join("\n"), "");
+  }
+  writeNewFile(output, report.join("\n"));
+  return summary;
+}
+
 function writeReport(rows, { input, output, columns, group, q, ciLevel, includePlanned, plan, markdownReport = true, runRecord = [] }) {
   const table = reportTable(rows, input);
   const { header, lineLabel, location, find, records, required } = table;
   const groupIndex = find(group, "Choose the original family header with --group-column.");
   const adjustedIndex = find("p_adjusted", "Use a CSV written by --apply.");
   const rejectedIndex = find("rejected", "Use a CSV written by --apply.");
+  const hasCensored = header.cells.some(cell => cell.trim().toLowerCase() === censoredColumn);
+  const censoredIndex = hasCensored ? find(censoredColumn, "Use a CSV written by --apply.") : undefined;
   const { fields, keys, variantKey, metricKey } = reportFields(columns, includePlanned, markdownReport);
   const mappingAdvice = "Rename the column or select a header with --report-columns.";
   const mapped = Object.fromEntries(Object.entries(fields).map(([field, name]) => [field, find(name, mappingAdvice)]));
@@ -357,7 +407,7 @@ function writeReport(rows, { input, output, columns, group, q, ciLevel, includeP
     const adjustedValue = missing ? "—" : Number(adjusted.toPrecision(3));
     const keyValues = keyIndices.map(index => cells[index]);
     const details = {
-      labels: [metric, role], change, unit: unitLabel, adjustedValue, keyValues, comparison,
+      labels: [metric, role], change, unit: unitLabel, adjustedValue, keyValues, comparison, censored: cells[censoredIndex],
     };
     if (includePlanned) {
       let decision = "No discovery";
@@ -402,7 +452,7 @@ function writeReport(rows, { input, output, columns, group, q, ciLevel, includeP
   ];
   const resultHeadings = [`Change (${ciLevel}% CI)`, "Adjusted p-value"];
   if (includePlanned) resultHeadings.push("BH result");
-  const tableRow = cells => `| ${cells.map(markdown).join(" | ")} |`;
+  if (hasCensored) resultHeadings.push("P-value censored");
   const report = ["# Experiment results", "", `**${reviewSummary ? `${reviewSummary} ${summary}` : summary}**`, "",
     `BH target q = ${q} within each experiment. Group column: ${markdown(header.cells[groupIndex].trim())}.`,
     "Changes are variant minus control. The source intervals are marginal."];
@@ -459,10 +509,11 @@ function writeReport(rows, { input, output, columns, group, q, ciLevel, includeP
     if (showLimits) headings.push("Planned limit", "Limit check");
     headings.push(...visibleKeys.map(position => keyHeadings[position]));
     report.push(tableRow(headings), tableRow(headings.map(() => "---")));
-    for (const { labels, counts, change, unit, adjustedValue, decision, keyValues, comparison } of displayed) {
+    for (const { labels, counts, change, unit, adjustedValue, decision, keyValues, comparison, censored } of displayed) {
       const rowCounts = varyingCounts.map(column => users.format(counts[column.field]));
       const results = [unit && !sharedUnit ? `${change} ${unit}` : change, adjustedValue];
       if (includePlanned) results.push(decision);
+      if (hasCensored) results.push(censored);
       if (showLimits) results.push(comparison ? limitText(comparison) : "", comparison?.status ?? "");
       report.push(tableRow([...labels, ...rowCounts, ...results, ...visibleKeys.map(position => keyValues[position])]));
     }
@@ -473,7 +524,7 @@ function writeReport(rows, { input, output, columns, group, q, ciLevel, includeP
 }
 
 module.exports = {
-  checkMarkdownHeaders, readReportCsv, readReportColumns, writeReport,
+  checkMarkdownHeaders, readReportCsv, readReportColumns, writeDiscoveryReadout, writeReport,
   reportTable, guardrailKey, guardrailIndices, readGuardrailPlan, findPlannedGuardrail, requireMatchedPlan,
   readNumber, checkInterval, readDirection, displayUnit, compareGuardrail, limitText, markdown, signed,
 };

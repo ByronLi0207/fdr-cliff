@@ -6,6 +6,7 @@ const path = require('node:path');
 const test = require('node:test');
 
 const cli = path.join(__dirname, '..', 'bin', 'fdr-cliff.js');
+const platformExport = path.join(__dirname, '..', 'examples', 'platform-export.csv');
 const header = 'experiment_id,metric,metric_role,bad_direction,control_users,variant_users,delta_pp,unit,ci_low_pp,ci_high_pp,p_value';
 const sample = `${header}\n`
   + '007,Checkout,primary,lower,"1,250","1,270",2.32,pp,1.06,3.58,.001\n'
@@ -47,12 +48,47 @@ test('lists all missing input columns for a Markdown report', t => {
   assert.equal(exists('report.md'), false);
 });
 
+test('writes a weekly discovery readout directly from the five-column platform export', t => {
+  const { read, run, write } = workspace(t);
+  write('export.csv', readFileSync(platformExport));
+  const result = run('--apply', 'export.csv', '--group-column', 'Experiment Name', '--readout', '--out', 'weekly.md');
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, '3 discoveries in 2 experiments.\nP-value column: "P-Value". Group column: "Experiment Name".\n'
+    + 'Open "weekly.md" for the Markdown report.\n');
+  const report = read('weekly.md');
+  assert.match(report, /^# Weekly experiment readout\n\n\*\*3 discoveries in 2 experiments\.\*\*/);
+  assert.match(report, /Group column: Experiment Name\. P-value column: P-Value\./);
+  assert.match(report, /## Experiment Checkout\n\n2 discoveries out of 5 tests\./);
+  assert.match(report, /## Experiment Search\n\n1 discovery out of 3 tests\./);
+  assert.match(report, /\| Metric \| Variant \| Lift % \| Adjusted p-value \| P-value censored \|/);
+  assert.match(report, /\| Checkout completion \| B \| 2,4% \| 0\.005 \| true \|/);
+  assert.match(report, /\| Orders per visitor \| B \| 1,2% \| 0\.045 \| false \|/);
+  assert.match(report, /\| Search conversion \| B \| 1,8% \| 0\.03 \| true \|/);
+  assert.doesNotMatch(report, /Payment retries|Guardrail status|CI/);
+});
+
+test('preserves the censored flag in Markdown reports from raw and adjusted input', t => {
+  const { read, run, write } = workspace(t);
+  write('input.csv', sample.replace(',pp,1.06,3.58,.001\n', ',pp,1.06,3.58,<.001\n'));
+  const direct = run('--apply', 'input.csv', '--format', 'markdown', '--keep-missing', '--out', 'direct.md');
+  assert.equal(direct.status, 0, direct.stderr);
+  const adjustment = run('--apply', 'input.csv', '--group-column', 'experiment_id', '--keep-missing', '--out', 'adjusted.csv');
+  assert.equal(adjustment.status, 0, adjustment.stderr);
+  const imported = run('--report', 'adjusted.csv', '--q', '0.05', '--out', 'imported.md');
+  assert.equal(imported.status, 0, imported.stderr);
+  const report = read('direct.md');
+  assert.equal(report, read('imported.md'));
+  assert.match(report, /\| Adjusted p-value \| P-value censored \|/);
+  assert.match(report, /^\| Checkout \| .* \| true \|$/m);
+});
+
 test('reports the same discoveries from raw or adjusted CSV, with worsening guardrails first', t => {
   const { write, read, run } = workspace(t);
   write('input.csv', sample);
   const direct = run('--apply', 'input.csv', '--format', 'markdown', '--keep-missing', '--out', 'direct.md');
   assert.equal(direct.status, 0, direct.stderr);
-  assert.equal(direct.stdout, '4 discoveries in 3 experiments. 2 guardrails with BH-significant worsening.\nOpen "direct.md" for the Markdown report.\n');
+  assert.equal(direct.stdout, '4 discoveries in 3 experiments. 2 guardrails with BH-significant worsening.\n'
+    + 'P-value column: "p_value". Group column: "experiment_id".\nOpen "direct.md" for the Markdown report.\n');
   const adjustment = run('--apply', 'input.csv', '--group-column', 'experiment_id', '--keep-missing', '--out', 'adjusted.csv');
   assert.equal(adjustment.status, 0, adjustment.stderr);
   const imported = run('--report', 'adjusted.csv', '--out', 'imported.md', '--q', '0.05');
@@ -150,7 +186,8 @@ test('includes all planned rows and only discovered exploratory rows without cha
   const options = ['--include-planned', '--report-columns', 'columns.json'];
   const direct = run('--apply', 'input.csv', '--format', 'markdown', ...options, '--out', 'direct.md');
   assert.equal(direct.status, 0, direct.stderr);
-  assert.equal(direct.stdout, '3 discoveries in 2 experiments. 1 guardrail with BH-significant worsening. 4 planned results shown.\nOpen "direct.md" for the Markdown report.\n');
+  assert.equal(direct.stdout, '3 discoveries in 2 experiments. 1 guardrail with BH-significant worsening. 4 planned results shown.\n'
+    + 'P-value column: "P_Value". Group column: "Experiment_ID".\nOpen "direct.md" for the Markdown report.\n');
   const report = read('direct.md');
   assert.match(report, /Source file input\.csv\. fdr-cliff \d+\.\d+\.\d+\./);
   assert.match(report, /BH target q = 0\.05 within each experiment/);

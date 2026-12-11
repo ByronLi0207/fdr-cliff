@@ -5,11 +5,45 @@ const { bhAdjust } = require("../docs/core.js");
 
 const defaultPColumns = ["p_value", "p.value", "p-value", "p value"];
 const outputColumns = ["p_adjusted", "rejected"];
+const censoredColumn = "p_value_censored";
 const utf8Bom = Buffer.from("\uFEFF");
 
-function* csvRows(text, lineLabel) {
+function detectSeparator(text, lineLabel, pNames, groupName) {
+  let quoted = false;
+  let commas = 0;
+  let semicolons = 0;
+  // Inspect the first nonblank logical record, ignoring separators inside quotes.
+  for (let i = text.search(/\S/); i >= 0 && i < text.length; i++) {
+    const char = text[i];
+    if (char === '"') quoted = !quoted;
+    if (quoted) continue;
+    if (char === "\r" || char === "\n") break;
+    if (char === ",") commas++;
+    if (char === ";") semicolons++;
+  }
+  if (!semicolons) return ",";
+  // A delimiter character can also occur in an unquoted header of the other dialect.
+  const headerNames = separator => {
+    try {
+      return csvRows(text, lineLabel, separator).next().value?.cells.map(cell => cell.trim().toLowerCase()) ?? [];
+    } catch {
+      return [];
+    }
+  };
+  const commaNames = headerNames(",");
+  const semicolonNames = headerNames(";");
+  for (const name of [groupName, ...pNames]) {
+    const commaMatch = commaNames.includes(name);
+    const semicolonMatch = semicolonNames.includes(name);
+    if (commaMatch !== semicolonMatch) return commaMatch ? "," : ";";
+  }
+  return semicolons > commas ? ";" : ",";
+}
+
+function* csvRows(text, lineLabel, separator = ",") {
   // A field is quoted with escaped double quotes, or ends at the next delimiter.
-  const field = /("(?:[^"]|"")*"|[^",\r\n]*)(,|\r\n|\r|\n|$)/y;
+  const field = separator === ";" ? /("(?:[^"]|"")*"|[^";\r\n]*)(;|\r\n|\r|\n|$)/y
+    : /("(?:[^"]|"")*"|[^",\r\n]*)(,|\r\n|\r|\n|$)/y;
   let line = 1;
   let cells = [];
   let lines = [];
@@ -24,7 +58,7 @@ function* csvRows(text, lineLabel) {
     lines.push(line);
     cells.push(raw.startsWith('"') ? raw.slice(1, -1).replace(/""/g, '"') : raw);
     line += (raw.match(/\r\n|\r|\n/g) || []).length;
-    if (delimiter === ",") continue;
+    if (delimiter === separator) continue;
     if (hasContent) yield { cells, lines, endLine: line };
     cells = [];
     lines = [];
@@ -95,7 +129,9 @@ function applyCsv(input, output, pColumn, target = "0.05", groupColumn, keepMiss
   } catch {
     throw new Error(`${inputLabel}input must be a UTF-8 CSV file${grouped ? ". Export the input as UTF-8 CSV." : ""}`);
   }
-  const rows = csvRows(text, lineLabel);
+  const pNames = pColumn === undefined ? defaultPColumns : [pColumn.trim().toLowerCase()];
+  const separator = detectSeparator(text, lineLabel, pNames, groupName);
+  const rows = csvRows(text, lineLabel, separator);
   const header = rows.next().value;
   if (!header) throw new Error(`${lineLabel} 1, column 1: expected a CSV header`);
   const names = header.cells.map(cell => cell.trim().toLowerCase());
@@ -130,7 +166,7 @@ function applyCsv(input, output, pColumn, target = "0.05", groupColumn, keepMiss
       throw new Error(`${lineLabel} ${header.lines[duplicateGroup]}, column ${duplicateGroup + 1} (${JSON.stringify(header.cells[duplicateGroup])}): duplicate family header. Rename this column so the headers are distinct.`);
     }
   }
-  for (const column of outputColumns) {
+  for (const column of [...outputColumns, censoredColumn]) {
     const index = names.indexOf(column);
     if (index !== -1) {
       const advice = grouped ? ". Rename this input column." : "";
@@ -141,6 +177,7 @@ function applyCsv(input, output, pColumn, target = "0.05", groupColumn, keepMiss
   const records = [];
   const pvalues = [];
   const unavailable = new Set();
+  const censored = new Set();
   const groups = new Map();
   for (const row of rows) {
     const { cells, lines, endLine } = row;
@@ -149,13 +186,21 @@ function applyCsv(input, output, pColumn, target = "0.05", groupColumn, keepMiss
       throw new Error(`${lineLabel} ${endLine}, column ${missing + 1} (${JSON.stringify(header.cells[missing])}): missing field. Add the missing field to match the header.`);
     }
     if (cells.length > names.length) {
-      throw new Error(`${lineLabel} ${lines[names.length]}, column ${names.length + 1}: unexpected field. Quote values containing commas.`);
+      const punctuation = separator === ";" ? "semicolons" : "commas";
+      throw new Error(`${lineLabel} ${lines[names.length]}, column ${names.length + 1}: unexpected field. Quote values containing ${punctuation}.`);
     }
     const location = `${lineLabel} ${lines[pIndex]}, column ${pIndex + 1} (${JSON.stringify(header.cells[pIndex])})`;
     const value = cells[pIndex].trim();
     if (value) {
       const underflowAdvice = grouped ? ". Supply a representable p-value from the source analysis." : "";
-      pvalues.push(probability(value, location, underflowAdvice));
+      const bound = /^(<=?|≤)\s*/.exec(value);
+      const numeric = bound ? value.slice(bound[0].length) : value;
+      const p = probability(separator === ";" ? numeric.replace(",", ".") : numeric, location, underflowAdvice);
+      if (bound?.[1] === "<" && p === 0) {
+        throw new Error(`${location}: a strict upper bound must be greater than zero for a p-value from 0 to 1.`);
+      }
+      if (bound) censored.add(records.length);
+      pvalues.push(p);
     } else {
       if (!keepMissing) {
         throw new Error(`${location}: missing p-value. Fill in this cell with a p-value from 0 to 1, or use --keep-missing for an unavailable test.`);
@@ -191,16 +236,21 @@ function applyCsv(input, output, pColumn, target = "0.05", groupColumn, keepMiss
   const adjustedRows = [];
   const append = rowsForReport ? (row, cells) => adjustedRows.push({ ...row, cells })
     : (_row, cells) => adjustedRows.push(encodeRow(cells));
-  append(header, [...header.cells, ...outputColumns]);
+  const hasCensored = censored.size > 0;
+  const columns = [...header.cells, ...outputColumns];
+  if (hasCensored) columns.push(censoredColumn);
+  append(header, columns);
   let rejections = 0;
   for (const [index, { adjusted, rejected }] of result.entries()) {
     const row = records[index];
     const missing = unavailable.has(index);
     const cells = [...row.cells, missing ? "" : String(adjusted), missing ? "" : String(rejected)];
+    if (hasCensored) cells.push(missing ? "" : String(censored.has(index)));
     append(row, cells);
     if (!missing && rejected) rejections++;
   }
-  const summary = { q, total: records.length, rejections, missing: unavailable.size, familyCount: groups.size };
+  const sourceColumns = { p: header.cells[pIndex].trim(), group: grouped ? header.cells[groupIndex].trim() : undefined };
+  const summary = { q, total: records.length, rejections, missing: unavailable.size, familyCount: groups.size, sourceColumns, hasCensored };
   if (rowsForReport) return { ...summary, rows: adjustedRows };
   const content = adjustedRows.join("\n") + "\n";
   const bom = bytes.subarray(0, utf8Bom.length).equals(utf8Bom) ? "\uFEFF" : "";
@@ -208,4 +258,4 @@ function applyCsv(input, output, pColumn, target = "0.05", groupColumn, keepMiss
   return { ...summary, csv: content };
 }
 
-module.exports = { applyCsv, csvRows, defaultPColumns, encodeRow, outputColumns, probability, writeNewFile };
+module.exports = { applyCsv, csvRows, defaultPColumns, censoredColumn, encodeRow, outputColumns, probability, writeNewFile };

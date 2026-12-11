@@ -3,7 +3,7 @@
 const { parseArgs } = require("node:util");
 const { bhLaw, gaussianCdf } = require("../docs/core.js");
 const { applyCsv, defaultPColumns, probability } = require("./apply-csv.js");
-const { checkMarkdownHeaders, readReportCsv, readReportColumns, writeReport } = require("./report-csv.js");
+const { checkMarkdownHeaders, readReportCsv, readReportColumns, writeDiscoveryReadout, writeReport } = require("./report-csv.js");
 const { filterPlan, writeWeeklyReport } = require("./weekly-report.js");
 const { recordRun } = require("./record-run.js");
 
@@ -16,6 +16,7 @@ const usage = `Usage:
   fdr-cliff --apply <input.csv> --out <output.csv> [--p-column p_value] [--q 0.05]
             [--group-column <name>] [--keep-missing] [--details]
   fdr-cliff --apply <input.csv> --format markdown --out <report.md> [--q 0.05]
+  fdr-cliff --apply <export.csv> --group-column <name> --readout --out <weekly.md>
   fdr-cliff --report <adjusted.csv> --out <report.md> --q <source target>
   fdr-cliff --apply <readout.csv> --guardrail-plan <plan.csv> --weekly-summary --out <output.csv>
   fdr-cliff --apply <readout.csv> --guardrail-plan <plan.csv> --review-details --out <output.csv>
@@ -45,6 +46,7 @@ Options:
   --keep-missing   count blank p-values in the family size and leave their decisions blank
   --details        print the adjusted CSV after the summary
   --format <format>  csv (default) or markdown with --apply
+  --readout        write a Markdown discovery summary from an export with a Metric column
   --report <path>    report the stored decisions in an adjusted CSV
   --include-planned  show every primary metric and guardrail in a Markdown report
   --guardrail-plan <path>  compare source intervals with limits from a plan CSV
@@ -77,6 +79,11 @@ function confidenceLevel(option) {
   return level;
 }
 
+function printSourceColumns({ p, group }) {
+  const family = group === undefined ? "" : ` Group column: ${JSON.stringify(group)}.`;
+  console.log(`P-value column: ${JSON.stringify(p)}.${family}`);
+}
+
 let values, tokens;
 try {
   ({ values, tokens } = parseArgs({
@@ -90,7 +97,7 @@ try {
       "p-column": { type: "string" }, "group-column": { type: "string" },
       "keep-missing": { type: "boolean", default: false },
       details: { type: "boolean", default: false },
-      format: { type: "string" }, report: { type: "string" },
+      format: { type: "string" }, report: { type: "string" }, readout: { type: "boolean" },
       "include-planned": { type: "boolean" },
       "guardrail-plan": { type: "string" },
       "report-columns": { type: "string" }, "ci-level": { type: "string" },
@@ -114,7 +121,8 @@ const groupColumn = values["group-column"];
 const importedReport = values.report !== undefined;
 const plan = values["guardrail-plan"];
 const hasPlan = plan !== undefined;
-const markdownReport = values.format === "markdown" || (importedReport && !(hasPlan && values.format === "csv"));
+const discoveryReadout = values.readout;
+const markdownReport = discoveryReadout || values.format === "markdown" || (importedReport && !(hasPlan && values.format === "csv"));
 const reportRequested = markdownReport || hasPlan;
 const includePlanned = values["include-planned"] || hasPlan;
 const qOption = values.q ?? "0.05";
@@ -122,6 +130,14 @@ const mapping = values["report-columns"];
 const replayRequested = values.replay;
 const weeklySummary = values["weekly-summary"];
 const reviewDetails = values["review-details"];
+if (discoveryReadout) {
+  if (!values.apply?.trim() || !values.out?.trim()) fail("Use --readout with --apply, and a new file path with --out.", false);
+  const unused = ["report", "guardrail-plan", "include-planned", "report-columns", "ci-level",
+    "weekly-summary", "review-details", "filter-plan", "replay"];
+  const conflict = unused.find(name => values[name] !== undefined);
+  if (conflict) fail(`--readout cannot be combined with --${conflict}.`, false);
+  if (values.format === "csv") fail("--readout writes Markdown. Omit --format or use --format markdown.", false);
+}
 if (weeklySummary || reviewDetails || values["filter-plan"]) {
   const filtering = values["filter-plan"];
   const flag = filtering ? "--filter-plan" : reviewDetails ? "--review-details" : "--weekly-summary";
@@ -199,13 +215,15 @@ if (reportRequested) {
       input, output: values.out, columns, group, q, ciLevel, includePlanned, plan, markdownReport,
       runRecord: replayRequested ? recordRun(process.argv.slice(2), tokens) : [],
     };
-    const checkHeader = markdownReport
+    const checkHeader = markdownReport && !discoveryReadout
       ? (header, names, pColumn) => checkMarkdownHeaders(header, names, pColumn, options)
       : undefined;
-    const rows = importedReport ? readReportCsv(input)
-      : applyCsv(input, undefined, values["p-column"], qOption, group, values["keep-missing"], checkHeader).rows;
-    const summary = writeReport(rows, options);
+    const adjustment = importedReport ? undefined
+      : applyCsv(input, undefined, values["p-column"], qOption, group, values["keep-missing"], checkHeader);
+    const summary = discoveryReadout ? writeDiscoveryReadout(adjustment, options)
+      : writeReport(adjustment?.rows ?? readReportCsv(input), options);
     console.log(summary);
+    if (adjustment) printSourceColumns(adjustment.sourceColumns);
     console.log(`Open ${JSON.stringify(values.out)} for the ${markdownReport ? "Markdown report" : "guardrail CSV"}.`);
   } catch (error) {
     fail(error.message, false);
@@ -221,13 +239,14 @@ if (values.apply !== undefined) {
     fail("--apply cannot be combined with --tests, --effects, or --table");
   }
   try {
-    const { q, total, rejections, missing, familyCount, csv } = applyCsv(
+    const { q, total, rejections, missing, familyCount, csv, sourceColumns } = applyCsv(
       values.apply, values.out, values["p-column"], qOption, groupColumn, values["keep-missing"],
     );
     const scope = familyCount ? ` across ${familyCount} ${familyCount === 1 ? "family" : "families"}` : "";
     const unit = familyCount && total === 1 ? "test" : "tests";
     const missingNote = missing ? ` (${missing} without ${missing === 1 ? "a p-value" : "p-values"})` : "";
     console.log(`BH at q = ${q} rejected ${rejections} of ${total} ${unit}${scope}${missingNote}.`);
+    printSourceColumns(sourceColumns);
     console.log(`Open ${JSON.stringify(values.out)} for adjusted p-values and decisions.`);
     if (values.details) process.stdout.write(`\n${csv}`);
   } catch (error) {

@@ -1,0 +1,9 @@
+Experiment Name;Variant;Metric;Lift %;P-Value
+Checkout;B;Checkout completion;2,4%;<0,001
+Checkout;B;Orders per visitor;1,2%;0,018
+Checkout;B;Revenue per visitor;1,5%;0,034
+Checkout;B;Payment retries;-0,5%;0,049
+Checkout;B;Refund rate;0,1%;0,2
+Search;B;Search conversion;1,8%;<0,010
+Search;B;Results clicked;0,7%;0,04
+Search;B;Query refinements;-0,2%;0,3

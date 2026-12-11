@@ -5,6 +5,7 @@ const path = require('node:path');
 const test = require('node:test');
 
 const cli = path.join(__dirname, '..', 'bin', 'fdr-cliff.js');
+const platformExport = path.join(__dirname, '..', 'examples', 'platform-export.csv');
 
 function apply(t, csv, args = [], previousOutput) {
   const cwd = mkdtempSync(path.join(__dirname, '.apply-'));
@@ -29,7 +30,8 @@ test('apply matches R adjusted values and retains input order', t => {
   const input = 'id,p_value\n' + p.map((value, index) => `test_${index},${value}`).join('\n');
   const result = apply(t, input);
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout, 'BH at q = 0.05 rejected 6 of 10 tests.\nOpen "output.csv" for adjusted p-values and decisions.\n');
+  assert.equal(result.stdout, 'BH at q = 0.05 rejected 6 of 10 tests.\nP-value column: "p_value".\n'
+    + 'Open "output.csv" for adjusted p-values and decisions.\n');
   const [header, ...rows] = result.csv.trimEnd().split(/\r?\n/);
   assert.equal(header, 'id,p_value,p_adjusted,rejected');
   assert.equal(rows.length, p.length);
@@ -77,6 +79,50 @@ test('apply recognizes common spreadsheet p-value headers', async t => {
       assert.equal(result.csv, `${header},metric,p_adjusted,rejected\n.01,Checkout,0.01,true\n`);
     });
   }
+});
+
+test('apply uses upper bounds and flags censored values from comma and semicolon exports', async t => {
+  const input = readFileSync(platformExport, 'utf8');
+  const result = apply(t, input, ['--group-column', 'Experiment Name']);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /rejected 3 of 8 tests across 2 families/);
+  assert.match(result.stdout, /P-value column: "P-Value"\. Group column: "Experiment Name"\./);
+  const [header, ...rows] = result.csv.trimEnd().split('\n');
+  assert.equal(header, 'Experiment Name,Variant,Metric,Lift %,P-Value,p_adjusted,rejected,p_value_censored');
+  assert.deepEqual(rows.slice(0, 2), [
+    'Checkout,B,Checkout completion,"2,4%","<0,001",0.005,true,true',
+    'Checkout,B,Orders per visitor,"1,2%","0,018",0.045,true,false',
+  ]);
+  assert.equal(rows[5], 'Search,B,Search conversion,"1,8%","<0,010",0.03,true,true');
+
+  await t.test('uses the exact header first and observes CSV quoting', child => {
+    const result = apply(child, 'p-value,"meta;note;extra",p_value\r\n.9,"x;""y""\r\nz",<=0.01\r\n.9,ok,.8\r\n');
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /P-value column: "p_value"\./);
+    assert.equal(result.csv, 'p-value,meta;note;extra,p_value,p_adjusted,rejected,p_value_censored\n'
+      + '.9,"x;""y""\r\nz",<=0.01,0.02,true,true\n.9,ok,.8,0.8,false,false\n');
+
+    const metadataHeader = apply(child, 'p_value,notes;a;b\n.01,check\n');
+    assert.equal(metadataHeader.status, 0, metadataHeader.stderr);
+    assert.equal(metadataHeader.csv, 'p_value,notes;a;b,p_adjusted,rejected\n.01,check,0.01,true\n');
+  });
+
+  await t.test('keeps missing decisions blank and quoted semicolon fields intact', child => {
+    const result = apply(child, '\uFEFF\r\nfamily;P Value;note\r\nA;≤0,001;"line one;\r\nline two"\r\nA;;missing\r\n',
+      ['--group-column', 'family', '--keep-missing']);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.csv, '\uFEFFfamily,P Value,note,p_adjusted,rejected,p_value_censored\n'
+      + 'A,"≤0,001","line one;\r\nline two",0.002,true,true\nA,,missing,,,\n');
+  });
+
+  await t.test('rejects unsupported p-values instead of turning them into discoveries', child => {
+    for (const cell of ['>0,001', '<1,01', '<0', '1,2,3']) {
+      const invalid = apply(child, `metric;p_value\nA;${cell}\n`);
+      assert.equal(invalid.status, 2, invalid.stderr);
+      assert.match(invalid.stderr, /line 2, column 2 \("p_value"\).*0 to 1/);
+      assert.equal(invalid.csv, undefined);
+    }
+  });
 });
 
 test('apply includes ties at an exact cutoff and excludes a point just above a cutoff', t => {
@@ -141,7 +187,7 @@ test('apply prints the adjusted CSV with --details for one implicit family', t =
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.csv, 'metric_id,p_value,p_adjusted,rejected\n1,.01,0.02,true\n2,.4,0.4,false\n');
   assert.equal(result.stdout, 'BH at q = 0.05 rejected 1 of 2 tests.\n'
-    + 'Open "output.csv" for adjusted p-values and decisions.\n\n' + result.csv);
+    + 'P-value column: "p_value".\nOpen "output.csv" for adjusted p-values and decisions.\n\n' + result.csv);
 });
 
 test('apply keeps unavailable comparisons in their own family size with --keep-missing', t => {
@@ -149,7 +195,7 @@ test('apply keeps unavailable comparisons in their own family size with --keep-m
   const result = apply(t, input, ['--group-column', 'experiment_id', '--keep-missing']);
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout, 'BH at q = 0.05 rejected 1 of 4 tests across 2 families (1 without a p-value).\n'
-    + 'Open "output.csv" for adjusted p-values and decisions.\n');
+    + 'P-value column: "p_value". Group column: "experiment_id".\nOpen "output.csv" for adjusted p-values and decisions.\n');
   assert.equal(result.csv, 'experiment_id,metric_id,p_value,p_adjusted,rejected\n'
     + 'A,1,.03,0.06,false\nB,1,.02,0.04,true\nA,2,,,\nB,2,.9,0.9,false\n');
 });
@@ -159,7 +205,7 @@ test('grouped apply matches separate R BH adjustments and preserves interleaved 
   const result = apply(t, csv, ['--group-column', 'family']);
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout, 'BH at q = 0.05 rejected 2 of 4 tests across 2 families.\n'
-    + 'Open "output.csv" for adjusted p-values and decisions.\n');
+    + 'P-value column: "p_value". Group column: "family".\nOpen "output.csv" for adjusted p-values and decisions.\n');
   // R stats::p.adjust(c(.02, .03), "BH") is (.03, .03).
   // R stats::p.adjust(c(.12, .20), "BH") is (.20, .20).
   assert.equal(result.csv, 'family,id,p_value,p_adjusted,rejected\n'
@@ -186,7 +232,7 @@ test('grouped apply handles spreadsheet CSV and prints rows with --details', t =
     + '009,"Search, mobile",.02,930,caf\u00e9,,0.03,false\n';
   assert.equal(result.csv, '\uFEFF' + rows);
   assert.equal(result.stdout, 'BH at q = 0.02 rejected 1 of 3 tests across 2 families.\n'
-    + 'Open "output.csv" for adjusted p-values and decisions.\n\n' + rows);
+    + 'P-value column: "P.Value". Group column: "Segment".\nOpen "output.csv" for adjusted p-values and decisions.\n\n' + rows);
 });
 
 test('grouped apply rejects using the p-value column as the family column', t => {
