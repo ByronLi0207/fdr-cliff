@@ -89,8 +89,9 @@ function markdown(text) {
     .replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/[\\`*_{}\[\]|#!~]/g, "\\$&");
 }
 
-function readNumber(text, location, { count = false, separator = ",", decimalComma = separator === ";" } = {}) {
+function readNumber(text, location, { count = false, separator = ",", decimalComma = separator === ";", allowMissing = false } = {}) {
   const source = text.trim();
+  if (allowMissing && (!source || source === "NA")) return null;
   const numeric = decimalComma ? source.replace(",", ".") : source;
   const plain = numeric.replace(/,/g, "");
   const value = Number(plain);
@@ -423,10 +424,8 @@ function writeReport(rows, { input, output, columns, group, q, ciLevel, includeP
     const compare = limits && role?.toLowerCase() === "guardrail";
     if (!markdownReport && !compare) continue;
 
-    const number = (field, count = false, allowBlank = missing) => {
-      const text = cells[mapped[field]];
-      return allowBlank && !text.trim() ? null : readNumber(text, location(row, mapped[field]), { count, decimalComma });
-    };
+    const number = (field, count = false, allowMissing = missing) =>
+      readNumber(cells[mapped[field]], location(row, mapped[field]), { count, decimalComma, allowMissing });
     const metric = markdownReport ? requireCell(mapped.metric) : "";
     role ??= requireCell(mapped.role);
     let unit = missing && !compare ? "" : requireCell(mapped.unit);

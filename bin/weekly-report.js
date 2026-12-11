@@ -106,10 +106,7 @@ function writeWeeklyReport({ input, output, columns, group, plan, ciLevel, markd
     if (!variant.date.trim() || (kind === "primary" && date.trim())) variant.date = date;
     if (kind !== "primary" && kind !== "guardrail") continue;
 
-    const number = field => {
-      const text = cells[mapped[field]];
-      return text.trim() ? readNumber(text, table.location(row, mapped[field]), { separator }) : null;
-    };
+    const number = field => readNumber(cells[mapped[field]], table.location(row, mapped[field]), { separator, allowMissing: true });
     const low = number("low");
     const high = number("high");
     checkInterval(low, high, table.location(row, mapped.high));

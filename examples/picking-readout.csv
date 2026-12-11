@@ -1,0 +1,5 @@
+"experiment_id","variant_key","metric_key","metric","metric_role","bad_direction","owner_team","readout_date","delta_pp","unit","ci_low_pp","ci_high_pp","p_value"
+"000421","Zone routing","within_pick_target","Picks completed within target","primary","","Fulfillment Operations","2026-12-10",0.9,"pp",0.2,1.6,0.012
+"000421","Zone routing","short_pick","Short-pick rate","guardrail","higher","Inventory Control","2026-12-10",0.33,"pp",0.03,0.63,0.032
+"000421","Zone routing","mispick","Wrong-item pick rate","guardrail","higher","Quality Audit","2026-12-10",NA,"pp",NA,NA,NA
+"000421","Zone routing","scan_retry","Scan retry rate","guardrail","higher","Scanner Support","2026-12-10",0.03,"pp",-0.03,0.09,0.3

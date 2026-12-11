@@ -309,6 +309,31 @@ test('hands off guardrail issues with source keys, owners, and interval limits',
   assert.match(details, /Document retries \(retry\\_rate\).*—.*\+\.18.*No interval/);
 });
 
+test('keeps unavailable R intervals on the weekly guardrail follow-up list', t => {
+  const { exists, write, read, run } = workspace(t);
+  const example = name => readFileSync(path.join(__dirname, '..', 'examples', name), 'utf8').trimEnd().split('\n');
+  const readout = example('picking-readout.csv');
+  const limits = example('picking-limits.csv');
+  write('readout.csv', readout);
+  write('limits.csv', limits);
+  const options = ['--guardrail-plan', 'limits.csv', '--review-details'];
+  checkOutput(run(...options, '--weekly-summary', '--format', 'markdown', '--out', 'week.md'),
+    '1 of 1 variant needs review. 2 of 3 guardrails need review.', 'week.md');
+  assert.match(read('week.md'), /Wrong-item pick rate .*\| Quality Audit \| — \| ≤ \+0\.2 \| No interval \|/);
+
+  checkOutput(run(...options, '--out', 'issues.csv'), '2 of 3 guardrails need review.', 'issues.csv');
+  assert.deepEqual(read('issues.csv').trimEnd().split('\r\n').slice(1), [
+    '000421,Zone routing,short_pick,Short-pick rate,Inventory Control,0.03,0.63,0.3,Higher,pp,Crosses limit,95%',
+    '000421,Zone routing,mispick,Wrong-item pick rate,Quality Audit,,,0.2,Higher,pp,No interval,95%',
+  ]);
+
+  write('limits.csv', limits.map(row => row.replace(',"mispick",0.2,', ',"mispick",NA,')));
+  const invalid = run(...options, '--out', 'invalid.csv');
+  assert.equal(invalid.status, 2, invalid.stdout);
+  assert.match(invalid.stderr, /line 3, column 4 \("limit"\): Use a finite number/);
+  assert.equal(exists('invalid.csv'), false);
+});
+
 test('omits empty issue columns and keeps headers when there are no issues', t => {
   const { write, read, run } = workspace(t);
   const args = ['--guardrail-plan', 'plan.csv', '--review-details'];

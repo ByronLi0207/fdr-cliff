@@ -1,0 +1,4 @@
+"experiment_key","variant_key","metric_key","limit","unit"
+"000421","Zone routing","short_pick",0.3,"pp"
+"000421","Zone routing","mispick",0.2,"pp"
+"000421","Zone routing","scan_retry",0.2,"pp"

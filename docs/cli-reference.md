@@ -337,6 +337,18 @@ node bin/fdr-cliff.js --report heat-bh.csv --q 0.05 --report-decimal-comma \
 Open "heat-handoff.csv" for the guardrail CSV.
 ```
 
+Reports accept R's `NA` for source changes and confidence limits where a blank is allowed. In the [picking pilot](../examples/picking-readout.csv), `--keep-missing` retains the pending audit in the BH family, and the [planned limits](../examples/picking-limits.csv) put that audit on the review list as **No interval**.
+
+```sh
+node bin/fdr-cliff.js --apply examples/picking-readout.csv --group-column experiment_id --keep-missing --out picking-bh.csv
+node bin/fdr-cliff.js --report picking-bh.csv --q 0.05 --guardrail-plan examples/picking-limits.csv --out picking-bh.md
+```
+
+```text
+2 of 3 guardrails need review (1 crossing, 0 beyond, 1 without a complete interval). 1 discovery in 1 experiment. 0 guardrails with BH-significant worsening. 4 planned results shown.
+Open "picking-bh.md" for the Markdown report.
+```
+
 ### Build a weekly review
 
 Run from the cloned repository root. The [synthetic readout](../examples/weekly-readout.csv) has 216 rows for 18 checkout experiments, with two variants and six metrics per variant. The [synthetic register](../examples/guardrail-register.csv) also covers six experiments still in progress. Use the included [column mapping](../examples/weekly-readout-columns.json).
@@ -444,6 +456,18 @@ SELL-007,C,verify_p95,Verification API p95 latency,Marketplace Support,39.988,68
 The issue list includes intervals that cross a limit, intervals fully beyond a limit, and rows with an incomplete interval. It uses the owner from each guardrail row and falls back to the variant owner when that cell is blank. When you run `--review-details` on its own, the plan may include variants absent from the readout. Each planned guardrail for a variant in the readout must have a matching result row. To get the issue list alone in Markdown, use `--format markdown` and `--out seller-issues.md` in the last command.
 
 List source headers under `keys` in the column mapping to carry values such as inspection lot IDs into the issue table. Import those columns as Text in Excel to keep leading zeros.
+
+Weekly reviews also treat R's `NA` in source changes and confidence limits as missing. The picking pilot's issue CSV sends the pending wrong-item pick audit to Quality Audit.
+
+```sh
+node bin/fdr-cliff.js --apply examples/picking-readout.csv --guardrail-plan examples/picking-limits.csv --review-details --out picking-issues.csv
+```
+
+```csv
+Experiment key,Variant key,Metric key,Metric,Owner,Interval low,Interval high,Planned limit,Worse when,Unit,Limit check,Source CI level
+000421,Zone routing,short_pick,Short-pick rate,Inventory Control,0.03,0.63,0.3,Higher,pp,Crosses limit,95%
+000421,Zone routing,mispick,Wrong-item pick rate,Quality Audit,,,0.2,Higher,pp,No interval,95%
+```
 
 #### Review a packaging line trial
 

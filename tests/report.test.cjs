@@ -126,6 +126,37 @@ test('rebuilds guardrail reports from stored decisions and original decimal comm
   assert.equal(read('heat-bh.csv'), archive);
 });
 
+test('rebuilds planned reports from R exports with unavailable measurements', t => {
+  const { exists, read, run, write } = workspace(t);
+  for (const file of ['picking-readout.csv', 'picking-limits.csv']) {
+    write(file, readFileSync(path.join(__dirname, '..', 'examples', file)));
+  }
+  const adjusted = run('--apply', 'picking-readout.csv', '--keep-missing', '--group-column', 'experiment_id',
+    '--out', 'picking-bh.csv');
+  assert.equal(adjusted.status, 0, adjusted.stderr);
+  assert.match(adjusted.stdout, /rejected 1 of 4 tests across 1 family \(1 without a p-value\)/);
+  const archive = read('picking-bh.csv');
+  assert.match(archive, /^000421,Zone routing,mispick,.*?,NA,pp,NA,NA,NA,,$/m);
+
+  const plan = ['--guardrail-plan', 'picking-limits.csv'];
+  const report = run('--report', 'picking-bh.csv', '--q', '0.05', ...plan, '--out', 'archived.md');
+  assert.equal(report.status, 0, report.stderr);
+  assert.match(report.stdout, /^2 of 3 guardrails need review \(1 crossing, 0 beyond, 1 without a complete interval\)/);
+  const markdown = read('archived.md');
+  assert.match(markdown, /\| Wrong-item pick rate \| guardrail \| — \| — \| No p-value \| ≤ \+0\.2 \| No interval \|/);
+  assert.match(markdown, /\| Short-pick rate .*\| 0\.064 \| No discovery \| ≤ \+0\.3 \| Crosses limit \|/);
+  const direct = run('--apply', 'picking-readout.csv', '--keep-missing', ...plan, '--format', 'markdown', '--out', 'direct.md');
+  assert.equal(direct.status, 0, direct.stderr);
+  assert.equal(read('direct.md'), markdown.replace('Source file picking-bh.csv.', 'Source file picking-readout.csv.'));
+  assert.equal(read('picking-bh.csv'), archive);
+
+  write('required.csv', archive.replace(',0.9,pp,0.2,1.6,', ',NA,pp,0.2,1.6,'));
+  const invalid = run('--report', 'required.csv', '--q', '0.05', ...plan, '--out', 'invalid.md');
+  assert.equal(invalid.status, 2, invalid.stdout);
+  assert.match(invalid.stderr, /line 2, column 9 \("delta_pp"\): Use a finite number/);
+  assert.equal(exists('invalid.md'), false);
+});
+
 test('handles decimal-comma archives with BOM, CRLF, blanks and a competing decision header', t => {
   const { read, run, write } = workspace(t);
   write('one.csv', '\uFEFFexperiment_id,variant_key,metric_key,metric,metric_role,bad_direction,delta_pp,unit,ci_low_pp,ci_high_pp,p_value,p_adjusted,P adjusted,rejected\r\n'
