@@ -42,7 +42,7 @@ Use a new path for each output.
 | --- | --- | --- |
 | Adjust p-values | `bin/fdr-cliff.js --apply examples/experiment-results.csv --out adjusted.csv` | [CSV adjustment](docs/usage.md#apply-bh-to-a-csv) |
 | Show discovery counts | `npx github:ByronLi0207/fdr-cliff --tests 3 --effects 0 --table` | [Count probabilities](docs/usage.md#show-probabilities-by-discovery-count) |
-| Write a report | `bin/fdr-cliff.js --apply examples/monthly-experiments.csv --format markdown --out month.md` | [Experiment reports](docs/usage.md#write-an-experiment-report) |
+| Write a report | `bin/fdr-cliff.js --apply examples/monthly-experiments.csv --format markdown --out month.md` | [Experiment reports](docs/usage.md#write-an-experiment-report), [planned metrics and guardrails](docs/usage.md#review-planned-metrics-and-guardrails) |
 | Adjust real data | Download the ASOS file and compute p-values in R, then run `bin/fdr-cliff.js --apply` (steps in the case page) | [Case study with real online experiments](docs/case-asos.md#run-from-a-clone) |
 
 The [usage guide](docs/usage.md) gives full commands and their output.

@@ -224,21 +224,13 @@ test('rejects bad mappings, inconsistent decisions and overwrites', t => {
   assert.equal(read('report.md'), 'existing report\n');
 });
 
-test('prints an opt-in archive line with the source path, group, target and supplied commit', t => {
-  const { write, read, exists, run } = workspace(t);
+test('rejects the retired run record option before writing an output file', t => {
+  const { write, exists, run } = workspace(t);
   write('input.csv', sample);
   const sha = 'a123456789012345678901234567890123456789';
-  const args = ['--apply', 'input.csv', '--group-column', 'experiment_id', '--keep-missing', '--q', '0.040', '--out', 'adjusted.csv'];
-  const invalid = run(...args, '--record-run', 'a12345');
-  assert.equal(invalid.status, 2);
-  assert.match(invalid.stderr, /--record-run.*full 40-character Git SHA/);
+  const result = run('--apply', 'input.csv', '--group-column', 'experiment_id', '--keep-missing',
+    '--out', 'adjusted.csv', '--record-run', sha);
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /Unknown option '--record-run'/);
   assert.equal(exists('adjusted.csv'), false);
-  const result = run(...args, '--format', 'csv', '--record-run', sha);
-  assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout.trimEnd().split('\n').at(-1),
-    `Run record: input="input.csv" group_column="experiment_id" q=0.04 git_sha=${sha}`);
-  const baseline = run(...args.slice(0, -1), 'ordinary.csv');
-  assert.equal(baseline.status, 0, baseline.stderr);
-  assert.doesNotMatch(baseline.stdout, /Run record/);
-  assert.equal(read('adjusted.csv'), read('ordinary.csv'));
 });

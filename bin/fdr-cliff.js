@@ -44,7 +44,6 @@ Options:
   --include-planned  show every primary metric and guardrail in a Markdown report
   --report-columns <path>  read custom report header names from a JSON file
   --ci-level <percent>  source confidence level for report intervals (default 95)
-  --record-run <sha>   print an archive line with the supplied full Git SHA
   --help           show this message
 
 Markdown reports default to --group-column experiment_id. Use --group-column
@@ -72,7 +71,6 @@ try {
       format: { type: "string" }, report: { type: "string" },
       "include-planned": { type: "boolean" },
       "report-columns": { type: "string" }, "ci-level": { type: "string" },
-      "record-run": { type: "string" },
     },
   }));
 } catch (error) {
@@ -91,7 +89,6 @@ const importedReport = values.report !== undefined;
 const markdownReport = importedReport || values.format === "markdown";
 const includePlanned = values["include-planned"];
 const qOption = values.q ?? "0.05";
-const revision = values["record-run"];
 if (values.format !== undefined && (values.apply === undefined || !["csv", "markdown"].includes(values.format))) {
   fail("Use --format csv or --format markdown with --apply.", false);
 }
@@ -99,9 +96,6 @@ if (!markdownReport && (values["report-columns"] !== undefined || values["ci-lev
   fail("--report-columns and --ci-level require a Markdown report.", false);
 }
 if (includePlanned && !markdownReport) fail("--include-planned requires a Markdown report.", false);
-if (revision !== undefined && (!/^[0-9a-f]{40}$/i.test(revision) || (values.apply === undefined && !importedReport))) {
-  fail("Use --record-run with --apply or --report and supply the full 40-character Git SHA from that run.", false);
-}
 if (groupColumn !== undefined && values.apply === undefined && !importedReport) fail("--group-column requires --apply");
 if (markdownReport) {
   if (values.tests !== undefined || values.effects !== undefined || values.table || values.details) {
@@ -127,16 +121,10 @@ if (markdownReport) {
     const summary = writeReport(rows, { input, output: values.out, columns, group, q, ciLevel, includePlanned });
     console.log(summary);
     console.log(`Open ${JSON.stringify(values.out)} for the Markdown report.`);
-    printRunRecord(input, group, q);
   } catch (error) {
     fail(error.message, false);
   }
   return;
-}
-
-function printRunRecord(input, group, q) {
-  if (revision === undefined) return;
-  console.log(`Run record: input=${JSON.stringify(input)} group_column=${JSON.stringify(group?.trim() ?? null)} q=${q} git_sha=${revision.toLowerCase()}`);
 }
 
 if (values.details && values.apply === undefined) fail("--details requires --apply");
@@ -155,7 +143,6 @@ if (values.apply !== undefined) {
     const missingNote = missing ? ` (${missing} without ${missing === 1 ? "a p-value" : "p-values"})` : "";
     console.log(`BH at q = ${q} rejected ${rejections} of ${total} ${unit}${scope}${missingNote}.`);
     console.log(`Open ${JSON.stringify(values.out)} for adjusted p-values and decisions.`);
-    printRunRecord(values.apply, groupColumn, q);
     if (values.details) process.stdout.write(`\n${csv}`);
   } catch (error) {
     fail(error.message, false);
