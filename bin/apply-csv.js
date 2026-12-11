@@ -75,10 +75,9 @@ function writeNewFile(output, content) {
   }
 }
 
-function applyCsv(input, output, pColumn = "p_value", target = "0.05", groupColumn, keepMissing = false, checkHeader) {
+function applyCsv(input, output, pColumn, target = "0.05", groupColumn, keepMissing = false, checkHeader) {
   const q = probability(target.trim(), "--q");
-  const name = pColumn.trim().toLowerCase();
-  if (!name) throw new Error("--p-column requires a nonblank header name");
+  if (pColumn?.trim() === "") throw new Error("--p-column requires a nonblank header name");
   const groupName = groupColumn?.trim().toLowerCase();
   if (groupName === "") throw new Error("--group-column requires a nonblank header name");
   const grouped = groupName !== undefined;
@@ -95,11 +94,14 @@ function applyCsv(input, output, pColumn = "p_value", target = "0.05", groupColu
   const header = rows.next().value;
   if (!header) throw new Error(`${lineLabel} 1, column 1: expected a CSV header`);
   const names = header.cells.map(cell => cell.trim().toLowerCase());
-  checkHeader?.(header, names, pColumn);
+  const selectedColumn = pColumn
+    ?? (!names.includes("p_value") && names.includes("p.value") ? "p.value" : "p_value");
+  const name = selectedColumn.trim().toLowerCase();
+  checkHeader?.(header, names, selectedColumn);
   const pIndex = names.indexOf(name);
   if (pIndex === -1) {
-    const location = grouped ? `, column ${JSON.stringify(pColumn)}` : "";
-    throw new Error(`${lineLabel} ${header.lines[0]}${location}: missing p-value column ${JSON.stringify(pColumn)}. Rename the header or select an existing header with --p-column.`);
+    const location = grouped ? `, column ${JSON.stringify(selectedColumn)}` : "";
+    throw new Error(`${lineLabel} ${header.lines[0]}${location}: missing p-value column ${JSON.stringify(selectedColumn)}. Rename the header or select an existing header with --p-column.`);
   }
   const duplicate = names.indexOf(name, pIndex + 1);
   if (duplicate !== -1) {

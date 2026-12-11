@@ -53,6 +53,22 @@ test('apply reads spreadsheet CSV and preserves quoted metadata and a custom p-v
   assert.match(result.csv, /008,\.5,950,desktop,0\.5,false\r?\n$/);
 });
 
+test('apply recognizes the R p.value header when no p-value column is selected', t => {
+  const alias = 'batch, P.Value \n1,.01\n2,.8\n';
+  const result = apply(t, alias);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.csv, 'batch, P.Value ,p_adjusted,rejected\n1,.01,0.02,true\n2,.8,0.8,false\n');
+
+  const canonical = apply(t, 'p.value,p_value\n.01,.9\n');
+  assert.equal(canonical.status, 0, canonical.stderr);
+  assert.equal(canonical.csv, 'p.value,p_value,p_adjusted,rejected\n.01,.9,0.9,false\n');
+
+  const explicit = apply(t, alias, ['--p-column', 'p_value']);
+  assert.equal(explicit.status, 2, explicit.stderr);
+  assert.match(explicit.stderr, /missing p-value column "p_value"/);
+  assert.equal(explicit.csv, undefined);
+});
+
 test('apply includes ties at an exact cutoff and excludes a point just above a cutoff', t => {
   const ties = apply(t, 'p_value\n.025\n.025\n.9\n.9\n');
   assert.equal(ties.status, 0, ties.stderr);

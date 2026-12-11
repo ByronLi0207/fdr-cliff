@@ -106,7 +106,7 @@ By default, the CSV is one testing family. A CSV family can contain more than 25
 
 Use the `rejected` column near the cutoff. The tool decides which tests to reject before rounding `p_adjusted` for the CSV. With seven tests at `--q 0.05`, a p-value of `0.0071428571428571435` shows `p_adjusted` of `0.05` and `rejected` of `false` when the other six p-values are `1`.
 
-Use `--q` to set a target in [0, 1] and `--p-column` to select a header other than `p_value`. Header matching ignores case and surrounding spaces. UTF-8 CSV may have a BOM, CRLF line endings, and blank lines. Quote values with commas, such as `"12,480"` in a session-count column. Give p-values in [0, 1] in decimal or scientific notation.
+Use `--q` to set a target in [0, 1]. By default the tool looks for `p_value`, then `p.value` from R. Use `--p-column` to select a header explicitly. Header matching ignores case and surrounding spaces. UTF-8 CSV may have a BOM, CRLF line endings, and blank lines. Quote values with commas, such as `"12,480"` in a session-count column. Give p-values in [0, 1] in decimal or scientific notation.
 
 Use `--keep-missing` if a predefined test has an empty p-value cell.
 The row counts toward its family size. Its adjusted p-value and decision stay empty.
