@@ -2,6 +2,8 @@
 
 Use this tool to plan experiments with several metrics or adjust p-values in a CSV.
 
+The tool uses the Benjamini–Hochberg (BH) procedure to decide which results count as discoveries. A screen is one run of the tests. Its false share is the fraction of its discoveries that are false. The false discovery rate (FDR) averages that share across screens, counting an empty list as zero. When the BH assumptions hold, this average stays at or below the target. The planning command also shows the average false share among screens with discoveries.
+
 [Open the discovery-list explorer](https://byronli0207.github.io/fdr-cliff/).
 
 ![Average false share of non-empty discovery lists by signal band. It steps from 27.0% in band 4 to 78.7% in band 5, while the FDR stays at 4.375%.](docs/figures/first-view.png)

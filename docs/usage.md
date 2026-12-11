@@ -104,7 +104,7 @@ E106,Settings completion,"9,840",0.12,0.18,false
 
 By default, the CSV is one testing family. A CSV family can contain more than 256 tests. The output keeps the input columns and row order and adds `p_adjusted` and `rejected`. Use a new path for `--out` on each run.
 
-Use `rejected` near the cutoff. The tool reads p-values and `q` as JavaScript numbers, then uses the shortest decimals that reproduce those numbers. It makes decisions before rounding `p_adjusted` for output. At `--q 0.05`, the first of seven p-values can produce `0.0071428571428571435,0.05,false` when the other six p-values are 1.
+Use the `rejected` column near the cutoff. The tool decides which tests to reject before rounding `p_adjusted` for the CSV. With seven tests at `--q 0.05`, a p-value of `0.0071428571428571435` shows `p_adjusted` of `0.05` and `rejected` of `false` when the other six p-values are `1`.
 
 Use `--q` to set a target in [0, 1] and `--p-column` to select a header other than `p_value`. Header matching ignores case and surrounding spaces. UTF-8 CSV may have a BOM, CRLF line endings, and blank lines. Quote values with commas, such as `"12,480"` in a session-count column. Give p-values in [0, 1] in decimal or scientific notation.
 
@@ -146,9 +146,10 @@ Open "adjusted-families.csv" for adjusted p-values and decisions.
 
 Define families before seeing the results. Choosing families afterward can invalidate FDR control. The target `q` applies within each family under the usual BH assumptions.
 
-Put the family labels in a separate column. Every row needs a label. Grouping
-trims surrounding spaces and compares labels in Unicode NFC with case preserved.
-The output CSV keeps the original cell text.
+Put the family labels in a separate column. Every row needs a label. The tool
+ignores spaces at the start and end of each label. Capitalization and accents
+must match. The same accented letter matches whether the accent is stored with
+the letter or separately. The output CSV keeps the original cell text.
 
 Add `--details` to print the saved CSV after the summary. This also works without `--group-column`.
 
@@ -258,13 +259,13 @@ Save the plan as a local UTF-8 CSV with the headers `experiment_key,variant_key,
 
 An interval is **Within limit** when its worse end is at or inside the limit. It is **Beyond limit** when both ends are strictly beyond the limit. It **Crosses limit** when only the worse end is beyond the limit. A blank endpoint gives **No interval** and goes to the review list.
 
-Headers ignore case and surrounding spaces. Key matching trims surrounding spaces and uses Unicode NFC with case preserved. Use `--group-column` to select the experiment key in the readout. Set `variantKey` or `metricKey` in `--report-columns` if your export uses headers other than `variant_key` or `metric_key`. Use the same units in the readout and plan. The `pp` unit ignores case. Quote numbers with thousands separators, such as `"1,250"`, and use a decimal point.
+Headers ignore case and surrounding spaces. When matching keys, the tool ignores spaces at the start and end. Capitalization and accents must match. The same accented letter matches whether the accent is stored with the letter or separately. Use `--group-column` to select the experiment key in the readout. Set `variantKey` or `metricKey` in `--report-columns` if your export uses headers other than `variant_key` or `metric_key`. Use the same units in the readout and plan. The `pp` unit ignores case. Quote numbers with thousands separators, such as `"1,250"`, and use a decimal point.
 
 For a spreadsheet, omit `--format markdown` and use `--out weekly-review.csv`. The CSV lists every guardrail with its original keys. Excel can open the UTF-8 file. To retain leading zeros in a numeric-looking key, import that column as Text. To use stored BH decisions, give `--report` the adjusted CSV and its original `--q`. With `--report`, add `--format csv` for a spreadsheet.
 
 ### Record a run
 
-From the cloned repository root, rerun the grouped sample with a saved Git SHA.
+To repeat a run with the same tool version, put the saved commit ID after `#` in the `npx` address. Run this example from the cloned repository root.
 
 ```sh
 npx 'github:ByronLi0207/fdr-cliff#3b1d2c4ee7e96a61ade734f353cdc00531375ebd' --apply examples/experiment-families.csv --group-column family --q 0.05 --out rerun.csv
@@ -333,4 +334,4 @@ Node.js, Python 3, and Make.
 make test
 ```
 
-This runs the Node tests and the Python reference checks, which recompute the probabilities in rational arithmetic. The report includes independent comparisons and simulations. The reproduction instructions also cover an optional OrdStat comparison. [Report](../validation/results.md) · [Reproduction instructions](../validation/README.md)
+This runs the Node tests and the Python reference checks, which recompute the probabilities in rational arithmetic. The report includes independent comparisons and simulations. The reproduction instructions also cover an optional OrdStat comparison. See the [report](../validation/results.md) and [reproduction instructions](../validation/README.md).
