@@ -187,6 +187,8 @@ A signal below the first cutoff guarantees a list, so $P_{\mathrm{list}}\ge F_\d
 
 The project computes design-level operating characteristics given known truth labels and modeled null and alternative distributions. The synthetic benchmark represents standardized, independent tests. Applied screens can have shared observations, dependent statistics, estimated effects, and decisions that depend on effect size or consequence. A calibrated per-list assessment for any such screen needs its own model and validation.
 
+The qvalue package estimates error-rate quantities from observed test results. [qvalue](https://github.com/StoreyLab/qvalue)
+
 ## Fixed-target and dependence sensitivity
 
 The fixed-target calculation holds the BH target and null configuration constant while replacing the alternative CDFs by continuous Gaussian profiles. The two profiles $(2,2,2)$ and $(1,2,3)$ have the same mean shift. Their differing probabilities of a nonempty list illustrate how effect heterogeneity can change the conditional false discovery rate while the independent-null FDR equality continues to hold. [Exact fixed-target comparison](../validation/results.md#gaussian-effect-sensitivity-at-a-fixed-target)

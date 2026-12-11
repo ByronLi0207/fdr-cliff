@@ -19,7 +19,7 @@ def reserve_axis_label_space(ax):
     )
 
 
-def draw_false_share(rows, setup):
+def draw_false_share(rows):
     steps = [row["band"] for row in rows]
     values = [100 * row["summary"]["pfdr"] for row in rows]
     fdr = 100 * rows[0]["summary"]["fdr"]
@@ -57,7 +57,7 @@ def main():
         key=lambda row: row["band"],
     )
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    draw_false_share(rows, results["setup"])
+    draw_false_share(rows)
     print("Rendered docs/figures/first-view.png.")
 
 

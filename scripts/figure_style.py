@@ -11,7 +11,6 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
 
-# Colours sampled from the reference charts (see ../shots).
 COLORS = {
     "ink": "#2a2a2a",       # headline and labels
     "dek": "#565656",       # description line
@@ -19,7 +18,6 @@ COLORS = {
     "grid": "#d9d9d9",
     "main": "#006699",      # the one data colour
     "second": "#949d48",    # a second category, only if the data has one
-    "contrast": "#c0504d",  # a value to single out (use sparingly)
     "neutral": "#b3b3b3",   # context series
 }
 
@@ -72,7 +70,7 @@ def new_figure(title, subtitle, width_px=1600, height_px=1200, dpi=200, title_ch
         y -= line_h(s_size)
     top = y - 0.03
     ax = fig.add_axes([left + 0.02, 0.17, right - left - 0.03, top - 0.17])
-    fig._layout = {"left": left, "right": right, "u": u, "ax": ax, "w": width_px}
+    fig._layout = {"left": left, "u": u, "ax": ax, "w": width_px}
     style_axes(ax, u)
     return fig, ax
 
@@ -113,11 +111,3 @@ def finish(fig, note, source, credit, path):
         fig.text(L["left"], 0.052, credit, fontsize=8.8 * u, fontweight="bold", color=COLORS["ink"], family=SANS, va="top")
     fig.savefig(path, dpi=fig.dpi, facecolor="white")
     plt.close(fig)
-
-
-def label_bars(ax, bars, fmt="{:.1f}", u=1.0, pad=0.6):
-    """Write each value at the end of its horizontal bar (no legend, no value axis needed)."""
-    for b in bars:
-        w = b.get_width()
-        ax.text(w + pad, b.get_y() + b.get_height() / 2, fmt.format(w), va="center", ha="left",
-                fontsize=10.5 * u, color=COLORS["ink"], family=SANS)

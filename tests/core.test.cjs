@@ -339,31 +339,19 @@ test("Gaussian zero shifts and uniform nulls retain the decimal survival at high
   }
 });
 
-test("Gaussian survival probabilities preserve false-only and empty lists", () => {
+test("Gaussian survival probabilities preserve false-only and empty lists in all grid forms", () => {
   const q = 0.05;
-  const { joint, summary } = bhLaw({
-    m: 2, q, alternatives: [{ count: 1, cdf: gaussianCdf(2, q, 12) }],
-  });
+  const direct = gaussianCdf(2, q, 12);
+  const paired = JSON.parse(JSON.stringify(gaussianCdf(2, q, 12, { paired: true })));
+  const sliced = direct.slice().slice(0, 3);
+  assert.ok(sliced instanceof Float64Array);
   // Independently evaluated Gaussian survival S(t): false-only = q/2*S(q).
   // The empty probability is (1-q)*S(q/2) + q/2*S(q).
-  close(summary.falseOnlyProbability, 4.95724379118603e-27, 3e-40);
-  close(jointMap(joint).get("0,0"), 4.832716701858864e-24, 3e-37);
-});
-
-test("a serialized paired Gaussian CDF preserves its survival probabilities", () => {
-  const q = 0.05;
-  const cdf = JSON.parse(JSON.stringify(gaussianCdf(2, q, 12, { paired: true })));
-  const { joint, summary } = bhLaw({ m: 2, q, alternatives: [{ count: 1, cdf }] });
-  close(summary.falseOnlyProbability, 4.95724379118603e-27, 3e-40);
-  close(jointMap(joint).get("0,0"), 4.832716701858864e-24, 3e-37);
-});
-
-test("a full Gaussian CDF slice preserves its survival probabilities", () => {
-  const q = 0.05;
-  const cdf = gaussianCdf(2, q, 12).slice().slice(0, 3);
-  assert.ok(cdf instanceof Float64Array);
-  const { summary } = bhLaw({ m: 2, q, alternatives: [{ count: 1, cdf }] });
-  close(summary.falseOnlyProbability, 4.95724379118603e-27, 3e-40);
+  for (const cdf of [direct, paired, sliced]) {
+    const { joint, summary } = bhLaw({ m: 2, q, alternatives: [{ count: 1, cdf }] });
+    close(summary.falseOnlyProbability, 4.95724379118603e-27, 3e-40);
+    close(jointMap(joint).get("0,0"), 4.832716701858864e-24, 3e-37);
+  }
 });
 
 test("extended Gaussian lower tails survive direct, sliced, and serialized grids", () => {

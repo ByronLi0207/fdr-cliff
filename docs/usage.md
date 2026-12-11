@@ -291,7 +291,7 @@ The k-th BH cutoff is qk/m. Suppose three real signals have p-values that all fa
 
 ![Average false share of non-empty discovery lists by signal band. It steps from 27.0% in band 4 to 78.7% in band 5, while the FDR stays at 4.375%.](figures/first-view.png)
 
-In band 4, one small null p-value is enough to pull all three signals into the list. In band 5 it takes two, so most lists that appear are opened by a null on its own. More cases are in [paper/summary.md](../paper/summary.md), and the derivation is in [paper/method.md](../paper/method.md).
+In band 4, one small null p-value is enough to pull all three signals into the list. In band 5 it takes two, so most lists that appear are opened by a null on its own. See the [validation results](../validation/results.md#moving-bands) for the review counts and other scenarios, and the [technical note](../paper/method.md) for the derivation.
 
 ## Run the tests
 
