@@ -6,7 +6,7 @@
   <meta name="description" content="An exact comparison of false discovery rates and the lists produced by independent Benjamini–Hochberg screens.">
   <meta name="color-scheme" content="light">
   <link rel="icon" href="data:,">
-  <title>Reviewing Benjamini–Hochberg discovery lists</title>
+  <title>fdr-cliff</title>
   <link rel="stylesheet" href="article.css">
   <link rel="stylesheet" href="styles.css">
   <script src="core.js" defer></script>
@@ -16,22 +16,22 @@
   <a class="skip" href="#explorer">Skip to the explorer</a>
   <nav class="topbar" aria-label="Article navigation">
     <div>
-      <a class="name" href="#top">false-discovery-cliff</a>
+      <a class="name" href="#top">fdr-cliff</a>
       <a href="#workload">Workload</a>
       <a href="#validation">Validation</a>
     </div>
   </nav>
   <main>
-    <h1>Reviewing BH discovery lists</h1>
-    <p class="byline">ByronLi0207 · version 0.1.0 · <time datetime="2026-12-02">2 Dec 2026</time></p>
-    <p>The mean false share of a BH discovery list can jump when signals move across cutoffs. In a separate <a href="https://github.com/ByronLi0207/fdr-cliff/blob/main/validation/results.md#continuous-alternatives-centered-in-adjacent-bands">Gaussian sensitivity calculation</a>, moving the signal centers from band 4 to band 5 changed that share by 0.37 percentage points at a 5% BH target and a score standard deviation of 1.</p>
-    <p>FDR averages false shares over all screens (<strong id="fdr">4.375%</strong> here). pFDR averages only nonempty lists.</p>
+    <h1>fdr-cliff</h1>
+    <p class="byline">Version 0.1.0 · <time datetime="2026-12-02">2 Dec 2026</time></p>
+    <p>Explore how often a Benjamini–Hochberg (BH) screen returns a list to review and how much of that list is false on average.</p>
+    <p>pFDR averages the false share of nonempty lists. FDR averages over all screens, counting empty lists as zero (<strong id="fdr">4.375%</strong> with these settings).</p>
 
     <figure class="wide" id="explorer" aria-labelledby="plot-title">
       <p class="plot-title" id="plot-title"></p>
       <p class="plot-subtitle" id="plot-subtitle"></p>
       <noscript><p>Enable JavaScript to explore the figure. The method is available below.</p></noscript>
-      <p id="calculator-error" role="alert" hidden>The calculation could not start. Keep the page and its accompanying files together.</p>
+      <p id="calculator-error" role="alert" hidden>The calculator did not load. Reload the page and try again.</p>
       <div class="control-bar">
         <div id="primary-control" class="primary-control">
           <div class="control" id="band-control">
@@ -136,6 +136,7 @@
 
     <h2 id="limitations">Limitations</h2>
     <p>The screen assumes independent tests, calibrated uniform null p-values and known truth labels. The clustered and split-band models deliberately position the signals relative to the rejection cutoffs. The fixed-effects benchmark uses synthetic Gaussian shifts. Test statistics with shared traffic or outcomes can be dependent, and their discovery probabilities require a model for that dependence. The review frequencies describe repeated screens at fixed design inputs.</p>
+    <p>In the explorer’s One band model, every signal falls in the selected band. In a separate <a href="https://github.com/ByronLi0207/fdr-cliff/blob/main/validation/results.md#continuous-alternatives-centered-in-adjacent-bands">Gaussian sensitivity calculation</a>, signal scores spread around their centers with a standard deviation of 1. Moving those centers from band 4 to band 5 at a 5% BH target changed pFDR by 0.37 percentage points.</p>
 
     <h2 id="reproduce">Reproduce</h2>
     <p>From a local checkout, run the tests or regenerate the comparison and simulation tables and figures. The checks need Node.js 20 or newer and Python 3.9 or newer. The figure build uses <code>uv</code>.</p>
@@ -149,7 +150,7 @@ make reproduce</code></pre>
       <li><a href="https://doi.org/10.1214/aos/1013699998">The Control of the False Discovery Rate in Multiple Testing under Dependency</a>, independent-null equality in Theorem 5.1.</li>
       <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3020656/">Exact Calculations of Average Power</a> and <a href="https://www3.stat.sinica.edu.tw/statistica/oldpdf/A24n11.pdf#page=15">On Least Favorable Configurations for Step-Up-Down Tests</a>, exact BH joint laws.</li>
     </ul>
-    <footer>ByronLi0207/false-discovery-cliff · MIT license · <a href="#top">Back to top</a></footer>
+    <footer>fdr-cliff · MIT license · <a href="#top">Back to top</a></footer>
   </main>
 </body>
 </html>

@@ -52,9 +52,13 @@
   };
 
   const numberFormats = new Map();
-  function formatNumber(value, digits) {
-    if (!numberFormats.has(digits)) {
-      numberFormats.set(digits, new Intl.NumberFormat('en-US', {maximumFractionDigits: digits}));
+  function formatNumber(value, digits, minimumDigits = 0) {
+    const key = `${minimumDigits}/${digits}`;
+    if (!numberFormats.has(key)) {
+      numberFormats.set(key, new Intl.NumberFormat('en-US', {
+        minimumFractionDigits: minimumDigits,
+        maximumFractionDigits: digits,
+      }));
     }
     if (value > 0 && value < 0.5 * 10 ** -digits) {
       const [mantissa, exponent] = value.toExponential(2).split('e');
@@ -62,16 +66,19 @@
         '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹'};
       return `${mantissa} × 10${[...exponent].map(digit => superscripts[digit]).join('')}`;
     }
-    return numberFormats.get(digits).format(value);
+    return numberFormats.get(key).format(value);
   }
 
   function percent(probability, digits = 2, belowOne = false) {
     if (probability === null) return '—';
     const value = Math.min(1, Math.max(0, probability)) * 100;
-    const text = formatNumber(value, digits);
-    if (text === '100' && belowOne) return '<100%';
-    const nearlyCertain = text === '100' && probability < 1;
-    return `${nearlyCertain ? '≈' : ''}${text}%`;
+    const minimumDigits = digits === 2 && value > 0 && value < 100 ? 2 : 0;
+    const text = formatNumber(value, digits, minimumDigits);
+    if (Number(text) === 100) {
+      if (belowOne) return '<100%';
+      return probability < 1 ? '≈100%' : '100%';
+    }
+    return `${text}%`;
   }
 
   function metricPercent(point, key, digits) {
@@ -356,25 +363,23 @@
     ctx.beginPath();
     ctx.arc(selectedX, selectedY, 4, 0, 2 * Math.PI);
     ctx.fill();
-    // The readout below the canvas already supplies the selected value.
-    if (!narrow) {
-      const label = metricPercent(selected, 'pfdr', 1);
+    // On narrow charts and sloped curves, the readout carries the selected value.
+    if (!narrow && stepped) {
+      const label = metricPercent(selected, 'pfdr');
       const labelHalfWidth = ctx.measureText(label).width / 2;
       const labelX = Math.min(right - labelHalfWidth, Math.max(left + labelHalfWidth, selectedX));
       const labelY = selectedY < padding.top + 12 ? selectedY + 13 : selectedY - 12;
       const halfStep = (right - left) / (2 * (last - first));
-      if (!stepped || labelHalfWidth + Math.abs(labelX - selectedX) + 2 <= halfStep) {
+      if (labelHalfWidth + Math.abs(labelX - selectedX) + 2 <= halfStep) {
         ctx.fillText(label, labelX, labelY);
       }
 
-      if (stepped) {
-        const opposite = comparisons.findLast(value => value !== selected.value);
-        const point = points.find(candidate => candidate.value === opposite);
-        if (point && Math.abs(y(point.pfdr) - selectedY) > 35) {
-          const comparisonLabel = metricPercent(point, 'pfdr', 1);
-          if (ctx.measureText(comparisonLabel).width / 2 + 2 <= halfStep) {
-            ctx.fillText(comparisonLabel, x(point.value), Math.max(13, y(point.pfdr) - 15));
-          }
+      const opposite = comparisons.findLast(value => value !== selected.value);
+      const point = points.find(candidate => candidate.value === opposite);
+      if (point && Math.abs(y(point.pfdr) - selectedY) > 35) {
+        const comparisonLabel = metricPercent(point, 'pfdr');
+        if (ctx.measureText(comparisonLabel).width / 2 + 2 <= halfStep) {
+          ctx.fillText(comparisonLabel, x(point.value), Math.max(13, y(point.pfdr) - 15));
         }
       }
     }
@@ -389,7 +394,7 @@
       ctx.fillText(narrow ? 'Both' : `pFDR = FDR`, direct, lower);
     } else {
       ctx.fillStyle = '#006699';
-      ctx.fillText(narrow ? 'pFDR' : `pFDR ${metricPercent(end, 'pfdr', 1)}`, direct, Math.min(upper, lower - 13));
+      ctx.fillText(narrow ? 'pFDR' : `pFDR ${metricPercent(end, 'pfdr')}`, direct, Math.min(upper, lower - 13));
       ctx.fillStyle = '#4d4d4d';
       ctx.fillText(narrow ? 'FDR' : `FDR ${percent(end.fdr, 3)}`, direct, lower);
     }

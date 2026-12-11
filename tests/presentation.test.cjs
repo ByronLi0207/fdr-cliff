@@ -122,7 +122,7 @@ test('the introductory FDR follows the BH target and signal count', () => {
   assert.equal(page.get('fdr').textContent, '17.5%');
 });
 
-test('the introduction links the 0.37-point change to a separate model', () => {
+test('the 0.37-point change is described separately from the interactive comparison', () => {
   const page = render({signals: 3, band: 4, target: 5});
   assert.equal(page.get('pfdr').textContent, '27.01%');
   page.get('band').value = 5;
@@ -130,11 +130,24 @@ test('the introduction links the 0.37-point change to a separate model', () => {
   assert.equal(page.get('pfdr').textContent, '78.69%');
 
   const intro = html.split('<figure')[0];
-  const report = intro.match(/\bseparate <a href="([^"]+)">[^<]+<\/a>[^<]*0\.37 percentage points/);
+  assert.doesNotMatch(intro, /0\.37 percentage points/);
+  const limitations = html.split('<h2 id="limitations">')[1].split('<h2')[0];
+  const report = limitations.match(/\bseparate <a href="([^"]+)">[^<]+<\/a>[^<]*0\.37 percentage points/);
   assert.ok(report, 'The 0.37-point comparison should identify a separate linked calculation');
   const url = new URL(report[1]);
   assert.equal(url.pathname, '/ByronLi0207/fdr-cliff/blob/main/validation/results.md');
   assert.equal(url.hash, '#continuous-alternatives-centered-in-adjacent-bands');
+});
+
+test('pFDR comparisons use two decimal places in prose and tables', () => {
+  const fixed = render({signals: 3, band: 4, mode: 'fixed', target: 1});
+  assert.match(fixed.get('plot-title').textContent, /from 2\.00% to 6\.45%/);
+  assert.equal(fixed.get('pfdr').textContent, '2.00%');
+  assert.equal(fixed.get('comparison-body').firstChild.children[4].children[1].textContent, '2.00%');
+
+  const moving = render({signals: 5, band: 7, target: 10});
+  assert.match(moving.get('plot-title').textContent, /from 20\.62% to 52\.00%/);
+  assert.equal(moving.get('pfdr').textContent, '52.00%');
 });
 
 test('the main slider exposes the selected band’s p-value boundaries', () => {
@@ -167,11 +180,17 @@ test('each comparison and chart cell retains its column label when rows stack', 
 test('a narrow chart gives its selected percentage in the readout without overlaying a step', () => {
   const narrow = render({signals: 3, band: 4, target: 20, canvasWidth: 360});
   assert.equal(narrow.get('pfdr').textContent, '33.79%');
-  assert.ok(!narrow.get('chart').labels.includes('33.8%'));
+  assert.ok(!narrow.get('chart').labels.includes('33.79%'));
   const justWide = render({signals: 3, band: 4, target: 20, canvasWidth: 490});
-  assert.ok(!justWide.get('chart').labels.includes('33.8%'));
+  assert.ok(!justWide.get('chart').labels.includes('33.79%'));
   const wide = render({signals: 3, band: 4, target: 20, canvasWidth: 850});
-  assert.ok(wide.get('chart').labels.includes('33.8%'));
+  assert.ok(wide.get('chart').labels.includes('33.79%'));
+});
+
+test('a sloped chart gives its selected percentage in the readout instead of over the curve', () => {
+  const page = render({signals: 3, band: 4, mode: 'fixed', target: 1, canvasWidth: 920});
+  assert.equal(page.get('pfdr').textContent, '2.00%');
+  assert.ok(!page.get('chart').labels.some(label => /^2(?:\.0+)?%$/.test(label)));
 });
 
 test('the accessible chart describes displayed values as rounded', () => {
