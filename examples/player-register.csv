@@ -1,0 +1,4 @@
+Experiment key,Variant key,Metric key,Limit,Unit,Release note
+PLY-031,00B,rebuffer_ratio,0.30,pp,"Web, stable channel"
+PLY-031,00B,fatal_error,0.12,pp,"Web, stable channel"
+PLY-032,00C,rebuffer_ratio,0.30,pp,Next rollout window

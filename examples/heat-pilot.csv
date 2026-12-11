@@ -1,0 +1,4 @@
+"experiment_id";"variant_key";"metric_key";"metric";"metric_role";"bad_direction";"change";"unit";"ci_low";"ci_high";"p_value"
+"DH-024";"Night setback";"pump_energy";"Pump electricity per delivered heat";"primary";"higher";"-0,420";"kWh/MWh";"-0,650";"-0,210";0,003
+"DH-024";"Night setback";"heat_shortfall";"Supply temperature shortfall";"guardrail";"higher";"0,131";"°C";"0,091";"0,182";0,004
+"DH-024";"Night setback";"pressure_margin";"Differential pressure margin";"guardrail";"lower";"-0,430";"kPa";"-0,610";"-0,275";0,009

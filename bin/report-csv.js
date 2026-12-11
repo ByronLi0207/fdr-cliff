@@ -79,9 +79,9 @@ function readReportCsv(input) {
   return csvRows(readCsvText(input), `${JSON.stringify(input)}: line`);
 }
 
-function readSourceCsv(input, group, column) {
+function readSourceCsv(input, group, column, groupAlias) {
   return csvInput(readCsvText(input), `${JSON.stringify(input)}: line`,
-    [column.trim().toLowerCase()], group.trim().toLowerCase());
+    [column.trim().toLowerCase()], group.trim().toLowerCase(), groupAlias?.trim().toLowerCase());
 }
 
 function markdown(text) {
@@ -89,16 +89,15 @@ function markdown(text) {
     .replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/[\\`*_{}\[\]|#!~]/g, "\\$&");
 }
 
-function readNumber(text, location, { count = false, separator = "," } = {}) {
-  const localized = separator === ";";
+function readNumber(text, location, { count = false, separator = ",", decimalComma = separator === ";" } = {}) {
   const source = text.trim();
-  const numeric = localized ? source.replace(",", ".") : source;
+  const numeric = decimalComma ? source.replace(",", ".") : source;
   const plain = numeric.replace(/,/g, "");
   const value = Number(plain);
-  if ((localized && numeric.includes(","))
+  if ((decimalComma && numeric.includes(","))
     || !/^[+-]?(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(numeric)
     || !Number.isFinite(value) || (count && (!Number.isSafeInteger(value) || value <= 0))) {
-    const advice = localized ? "Use a finite number with a decimal comma or point and no thousands separators, such as 0,25."
+    const advice = decimalComma ? "Use a finite number with a decimal comma or point and no thousands separators, such as 0,25."
       : count ? 'Enter a positive whole number, such as 1250 or "1,250".'
         : 'Use a finite number with a decimal point and quote grouped thousands, such as "1,250.25".';
     throw new Error(`${location}: ${advice}`);
@@ -126,9 +125,13 @@ function reportTable(rows, input, kind = "report", separator = ",") {
   if (!header) throw new Error(`${lineLabel} 1, column 1: expected a CSV header`);
   const names = header.cells.map(cell => cell.trim().toLowerCase());
   const location = (row, index) => `${lineLabel} ${row.lines[index] ?? row.endLine}, column ${index + 1} (${JSON.stringify(header.cells[index])})`;
-  const find = (name, advice) => {
-    const key = name.trim().toLowerCase();
-    const index = names.indexOf(key);
+  const find = (name, advice, alias) => {
+    let key = name.trim().toLowerCase();
+    let index = names.indexOf(key);
+    if (index === -1 && alias !== undefined) {
+      key = alias.toLowerCase();
+      index = names.indexOf(key);
+    }
     if (!key || index === -1) {
       throw new Error(`${lineLabel} ${header.lines[0]}, column ${JSON.stringify(name)}: missing ${kind} header. ${advice}`);
     }
@@ -166,10 +169,15 @@ function displayUnit(unit) {
 }
 
 function readGuardrailPlan(path, allowEmpty = false) {
-  const { rows, separator, directive } = readSourceCsv(path, "experiment_key", "limit");
+  const keys = [
+    ["experiment_key", "experiment key"],
+    ["variant_key", "variant key"],
+    ["metric_key", "metric key"],
+  ];
+  const [group, groupAlias] = keys[0];
+  const { rows, separator, directive } = readSourceCsv(path, group, "limit", groupAlias);
   const table = reportTable(rows, path, "plan", separator);
-  const keys = ["experiment_key", "variant_key", "metric_key"];
-  const indices = keys.map(name => table.find(name, `Name the plan column ${name}.`));
+  const indices = keys.map(([name, alias]) => table.find(name, `Name the plan column ${name} or ${alias}.`, alias));
   const limitIndex = table.find("limit", "Add the maximum allowed worsening in a column named limit.");
   const unitIndex = table.find("unit", "Add each limit's unit in a column named unit.");
   const plan = new Map();
@@ -347,7 +355,7 @@ function writeDiscoveryReadout({ rows, q, sourceColumns, hasCensored }, { input,
   return summary;
 }
 
-function writeReport(rows, { input, output, columns, group, q, ciLevel, includePlanned, plan, markdownReport = true, runRecord = [], separator = "," }) {
+function writeReport(rows, { input, output, columns, group, q, ciLevel, includePlanned, plan, markdownReport = true, runRecord = [], decimalComma = false }) {
   const table = reportTable(rows, input);
   const { header, lineLabel, location, find, records, required } = table;
   const groupIndex = find(group, "Choose the original family header with --group-column.");
@@ -417,7 +425,7 @@ function writeReport(rows, { input, output, columns, group, q, ciLevel, includeP
 
     const number = (field, count = false, allowBlank = missing) => {
       const text = cells[mapped[field]];
-      return allowBlank && !text.trim() ? null : readNumber(text, location(row, mapped[field]), { count, separator });
+      return allowBlank && !text.trim() ? null : readNumber(text, location(row, mapped[field]), { count, decimalComma });
     };
     const metric = markdownReport ? requireCell(mapped.metric) : "";
     role ??= requireCell(mapped.role);

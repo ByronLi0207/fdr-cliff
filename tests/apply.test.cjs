@@ -55,6 +55,80 @@ test('apply reads spreadsheet CSV and preserves quoted metadata and a custom p-v
   assert.match(result.csv, /008,\.5,950,desktop,0\.5,false\r?\n$/);
 });
 
+test('apply adjusts a tab-delimited wafer export without a conversion step', t => {
+  const input = 'Module\tSplit ID\tResponse\tProb>|t|\n'
+    + 'Deposition\t0007\tFilm thickness, center\t0.004\n'
+    + 'Deposition\t0007\tSheet resistance\t0.021\n'
+    + 'Etch\t0012\tCritical dimension\t0.4\n';
+  const result = apply(t, input, ['--tsv', '--p-column', 'Prob>|t|', '--group-column', 'Module']);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /rejected 2 of 3 tests across 2 families/);
+  assert.equal(result.csv, 'Module,Split ID,Response,Prob>|t|,p_adjusted,rejected\n'
+    + 'Deposition,0007,"Film thickness, center",0.004,0.008,true\n'
+    + 'Deposition,0007,Sheet resistance,0.021,0.021,true\n'
+    + 'Etch,0012,Critical dimension,0.4,0.4,false\n');
+});
+
+test('TSV keeps exact headers, quoted metadata and a single BOM and CRLF record', t => {
+  const input = '\uFEFFModule\tP Value\tp_value\tSplit ID\tResponse\r\n'
+    + 'Etch\t0.001\t0.072\t0007\t"Line, width (µm)\tzone ""A""\r\nrecheck"';
+  const result = apply(t, input, ['--tsv', '--group-column', 'Module']);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /rejected 0 of 1 test across 1 family/);
+  assert.equal(result.csv, '\uFEFFModule,P Value,p_value,Split ID,Response,p_adjusted,rejected\n'
+    + 'Etch,0.001,0.072,0007,"Line, width (µm)\tzone ""A""\r\nrecheck",0.072,false\n');
+});
+
+test('TSV does not replace a missing or invalid exact p-value with an alias', t => {
+  const header = 'Module\tP Value\tp_value';
+  const input = `${header}\r\nEtch\t.001\t`;
+  const options = ['--tsv', '--group-column', 'Module'];
+  const required = apply(t, input, options);
+  assert.equal(required.status, 2, required.stdout);
+  assert.match(required.stderr, /line 2, column 3 \("p_value"\): missing p-value/);
+  assert.equal(required.csv, undefined);
+
+  const kept = apply(t, input, [...options, '--keep-missing', '--q', '1']);
+  assert.equal(kept.status, 0, kept.stderr);
+  assert.match(kept.stdout, /rejected 0 of 1 test across 1 family \(1 without a p-value\)/);
+  assert.equal(kept.csv, 'Module,P Value,p_value,p_adjusted,rejected\nEtch,.001,,,\n');
+
+  const invalid = apply(t, `${input}0,031`, [...options, '--keep-missing']);
+  assert.equal(invalid.status, 2, invalid.stdout);
+  assert.match(invalid.stderr, /line 2, column 3 \("p_value"\): enter a value from 0 to 1/);
+  assert.equal(invalid.csv, undefined);
+});
+
+test('TSV faults identify the extra tab or invalid quoting before writing', t => {
+  const fixtures = [
+    ['Module\tp_value\r\nEtch\t0.014\t0007', /line 2, column 3: unexpected field. Quote values containing tabs/],
+    ['Module\tp_value\r\nEtch\t"0.014', /line 2, column 2: invalid TSV quoting/],
+  ];
+  for (const [input, expected] of fixtures) {
+    const result = apply(t, input, ['--tsv', '--group-column', 'Module']);
+    assert.equal(result.status, 2, result.stdout);
+    assert.match(result.stderr, expected);
+    assert.equal(result.csv, undefined);
+  }
+});
+
+test('TSV uses the adjustment path for a discovery readout and rejects unused modes', t => {
+  const input = 'Module\tMetric\tp_value\r\nEtch\tLine width\t0.014';
+  const options = ['--tsv', '--group-column', 'Module'];
+  const readout = apply(t, input, [...options, '--readout']);
+  assert.equal(readout.status, 0, readout.stderr);
+  assert.match(readout.csv, /\| Line width \| 0\.014 \|/);
+
+  const filtering = apply(t, input, [...options, '--guardrail-plan', 'plan.csv', '--filter-plan']);
+  assert.equal(filtering.status, 2, filtering.stdout);
+  assert.match(filtering.stderr, /--filter-plan requires a CSV input. Remove --tsv/);
+  assert.equal(filtering.csv, undefined);
+
+  const simulation = spawnSync(process.execPath, [cli, '--tests', '3', '--effects', '0', '--tsv'], { encoding: 'utf8' });
+  assert.equal(simulation.status, 2, simulation.stdout);
+  assert.match(simulation.stderr, /--tsv requires --apply with a tab-delimited input/);
+});
+
 test('apply recognizes the R p.value header when no p-value column is selected', t => {
   const alias = 'batch, P.Value \n1,.01\n2,.8\n';
   const result = apply(t, alias);

@@ -1,0 +1,7 @@
+Module	Split ID	Response	Term	Estimate	Std Error	t Ratio	Prob>|t|
+Deposition	0007	Film thickness, center (nm)	Recipe B	1.80	0.55	3.273	0.004
+Deposition	0007	Sheet resistance (ohm/sq)	Recipe B	-0.42	0.16	-2.625	0.021
+Deposition	0007	Within-wafer nonuniformity (%)	Recipe B	0.14	0.10	1.400	0.20
+Etch	0012	Critical dimension (nm)	Recipe B	1.24	0.43	2.884	0.011
+Etch	0012	Etch rate (nm/min)	Recipe B	-3.50	1.58	-2.215	0.049
+Etch	0012	Sidewall angle (deg)	Recipe B	0.55	0.52	1.058	0.31

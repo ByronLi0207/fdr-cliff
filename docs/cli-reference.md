@@ -113,6 +113,18 @@ Use `--q` to set a target in [0, 1]. The tool uses `p_value` when present and ot
 
 The CLI detects comma and semicolon delimiters and accepts decimal commas in semicolon-delimited p-values. If both delimiters fit, quote headers containing the other delimiter or add `sep=,` or `sep=;` on the first line to specify the delimiter. For `<`, `<=`, or `≤`, it uses the stated bound for BH and adds `p_value_censored` when any row has a bound, preserving the original cell text in comma-delimited output.
 
+Use `--tsv` to adjust a UTF-8 tab-delimited export with decimal points, such as the [wafer split results](../examples/wafer-splits.tsv). The adjusted file is comma-delimited and keeps source IDs such as `0007` unchanged.
+
+```sh
+node bin/fdr-cliff.js --apply examples/wafer-splits.tsv --tsv --p-column 'Prob>|t|' --group-column Module --out wafer-week.csv
+```
+
+```text
+BH at q = 0.05 rejected 3 of 6 tests across 2 families.
+P-value column: "Prob>|t|". Group column: "Module".
+Open "wafer-week.csv" for adjusted p-values and decisions.
+```
+
 ```sh
 node bin/fdr-cliff.js --apply examples/platform-export.csv --group-column 'Experiment Name' --details --out platform-adjusted.csv
 ```
@@ -296,19 +308,34 @@ Each experiment shows the limit check for every guardrail. For CHK-001 B, the BH
 
 Save the plan as a local UTF-8 CSV with the headers `experiment_key,variant_key,metric_key,limit,unit`. Give each guardrail in the readout exactly one plan row. Include only guardrails in that readout. Use `limit` for the maximum worsening as a number at or above zero. The report shows a signed limit on the variant-minus-control scale.
 
+Plans also accept `Experiment key`, `Variant key`, and `Metric key` for each corresponding underscore header that is absent.
+
 An interval is **Within limit** when its worse end is at or inside the limit. It is **Beyond limit** when both ends are strictly beyond the limit. It **Crosses limit** when only the worse end is beyond the limit. A blank endpoint gives **No interval** and goes to the review list.
 
 Headers ignore case and surrounding spaces. When matching keys, the tool ignores spaces at the start and end. Capitalization and accents must match. The same accented letter matches whether the accent is stored with the letter or separately. Use `--group-column` to select the experiment key in the readout. Set `variantKey` or `metricKey` in `--report-columns` if your export uses headers other than `variant_key` or `metric_key`. Use the same units in the readout and plan. The `pp` unit ignores case. Quote numbers with thousands separators, such as `"1,250"`, and use a decimal point.
 
 For a spreadsheet, omit `--format markdown` and use `--out weekly-review.csv`. The CSV lists every guardrail with its original keys. Excel can open the UTF-8 file. To retain leading zeros in a numeric-looking key, import that column as Text. To use stored BH decisions, give `--report` the adjusted CSV and its original `--q`. With `--report`, add `--format csv` for a spreadsheet.
 
-Generate reports directly from semicolon-delimited readouts with decimal commas. For stored decisions, provide report values with decimal points in the adjusted comma-delimited CSV.
+Generate reports directly from semicolon-delimited readouts with decimal commas. When the comma-delimited archive keeps those original cells, add `--report-decimal-comma` to `--report`. Use decimal commas or points without thousands separators for source measurements and counts, and keep the stored adjusted p-values as written by `--apply`.
 
 ```sh
 node bin/fdr-cliff.js --apply examples/transit-readout.csv --guardrail-plan examples/transit-limits.csv --format markdown --out transit-week.md
 ```
 
 The signal priority pilot reports `0.080` to `0.150` seconds of cross-street delay as within the `0.2`-second limit and the missed green interval as crossing its limit.
+
+Archive the [heating trial](../examples/heat-pilot.csv) before rebuilding a handoff against its [planned limits](../examples/heat-limits.csv).
+
+```sh
+node bin/fdr-cliff.js --apply examples/heat-pilot.csv --group-column experiment_id --q 0.05 --out heat-bh.csv
+node bin/fdr-cliff.js --report heat-bh.csv --q 0.05 --report-decimal-comma \
+  --report-columns examples/heat-columns.json --guardrail-plan examples/heat-limits.csv --format csv --out heat-handoff.csv
+```
+
+```text
+1 of 2 guardrails needs review (1 crossing, 0 beyond, 0 without a complete interval).
+Open "heat-handoff.csv" for the guardrail CSV.
+```
 
 ### Build a weekly review
 
@@ -323,6 +350,17 @@ node bin/fdr-cliff.js --apply examples/weekly-readout.csv --guardrail-plan examp
 ```text
 Kept 108 of 144 plan rows for this readout.
 Open "batch-plan.csv" for the batch plan CSV.
+```
+
+The [player rollout register](../examples/player-register.csv) uses spreadsheet key headings and keeps both current guardrails for the [readout](../examples/player-readout.csv).
+
+```sh
+node bin/fdr-cliff.js --apply examples/player-readout.csv --guardrail-plan examples/player-register.csv --filter-plan --out player-batch.csv
+```
+
+```text
+Kept 2 of 3 plan rows for this readout.
+Open "player-batch.csv" for the batch plan CSV.
 ```
 
 Then write one row per variant. The summary stops and identifies the plan row if a planned guardrail result is missing. Keep one source row marked `primary` per variant. The summary uses that row's change, interval, owner, and readout date. For empty owner or date fields, it uses the first populated value for that variant. Dates keep their source format.

@@ -138,6 +138,103 @@ test('retains missing planned guardrails for variants present in the weekly read
   }
 });
 
+test('filters and reviews plans exported with spreadsheet key headings', t => {
+  const { write, read, run } = workspace(t);
+  write('readout.csv', [
+    `${readoutHeader},metric`,
+    'PLY-031,00B,startup_time,primary,,Player Runtime,2026-12-11,-125,ms,-170,-80,Video startup time',
+    'PLY-031,00B,rebuffer_ratio,guardrail,higher,Playback QoE,2026-12-11,0.22,pp,0.09,0.36,Rebuffering time share',
+    'PLY-031,00B,fatal_error,guardrail,higher,Playback Reliability,2026-12-11,0.03,pp,-0.01,0.07,Fatal playback error rate',
+  ]);
+  const header = 'Experiment key,Variant key,Metric key,Limit,Unit,Release note';
+  const current = [
+    'PLY-031,00B,rebuffer_ratio,0.30,pp,"Web, stable channel"',
+    'PLY-031,00B,fatal_error,0.12,pp,"Web, stable channel"',
+  ];
+  write('register.csv', [header, ...current, 'PLY-032,00C,rebuffer_ratio,0.30,pp,Next rollout window']);
+  checkOutput(run('--guardrail-plan', 'register.csv', '--filter-plan', '--out', 'batch.csv'),
+    'Kept 2 of 3 plan rows for this readout.', 'batch.csv');
+  assert.equal(read('batch.csv'), `\uFEFF${[header, ...current].join('\r\n')}\r\n`);
+
+  const plan = ['--guardrail-plan', 'batch.csv', '--review-details'];
+  checkOutput(run(...plan, '--weekly-summary', '--format', 'markdown', '--out', 'week.md'),
+    '1 of 1 variant needs review. 1 of 2 guardrails needs review.', 'week.md');
+  assert.match(read('week.md'), /00B.*Video startup time.*-125.*1 crossing \/ 2/);
+  checkOutput(run(...plan, '--out', 'issues.csv'), '1 of 2 guardrails needs review.', 'issues.csv');
+  assert.match(read('issues.csv'), /PLY-031,00B,rebuffer_ratio,Rebuffering time share,Playback QoE,0.09,0.36,0.30,Higher,pp,Crosses limit,95%/);
+  assert.doesNotMatch(read('issues.csv'), /fatal_error|PLY-032/);
+});
+
+test('reads a one-row localized spreadsheet plan with a blank result bound', t => {
+  const { write, read, run } = workspace(t);
+  const experiment = 'Cafe\u0301';
+  write('readout.csv', [
+    `${readoutHeader},metric`,
+    `${experiment},00B,stall_rate,guardrail,higher,Playback QoE,2026-12-11,0.12,pp,0.09,,Buffer stalls`,
+  ]);
+  const register = [
+    '\uFEFFsep=;',
+    ' Experiment Key ;Variant key;Metric key;Limit;Unit;Release note',
+    'Café;00B;stall_rate;0,30;pp;"Stable; web"',
+  ];
+  write('register.csv', register);
+  checkOutput(run('--guardrail-plan', 'register.csv', '--filter-plan', '--out', 'batch.csv'),
+    'Kept 1 of 1 plan rows for this readout.', 'batch.csv');
+  assert.equal(read('batch.csv'), register.join('\r\n') + '\r\n');
+  checkOutput(run('--guardrail-plan', 'batch.csv', '--review-details', '--out', 'issues.csv'),
+    '1 of 1 guardrail needs review.', 'issues.csv');
+  assert.match(read('issues.csv'), new RegExp(`${experiment},00B,stall_rate,Buffer stalls,Playback QoE,0\\.09,0\\.30,Higher,pp,No interval,95%`));
+});
+
+test('prefers exact plan key headers and rejects blank or duplicate selected headers', t => {
+  const { write, read, exists, run } = workspace(t);
+  write('readout.csv', [
+    readoutHeader,
+    'PLY-031,00B,rebuffer_ratio,guardrail,higher,Playback QoE,2026-12-11,0.22,pp,0.09,0.36',
+  ]);
+  const mixedHeader = 'Experiment key,Variant key,Metric key,experiment_key,variant_key,metric_key,limit,unit';
+  write('mixed.csv', [mixedHeader, 'OTHER,00F,unmapped,PLY-031,00B,rebuffer_ratio,0.30,pp']);
+  checkOutput(run('--guardrail-plan', 'mixed.csv', '--review-details', '--out', 'issues.csv'),
+    '1 of 1 guardrail needs review.', 'issues.csv');
+  assert.match(read('issues.csv'), /PLY-031,00B,rebuffer_ratio,Playback QoE,0.09,0.36,0.30,Higher,pp,Crosses limit/);
+
+  const cases = [
+    ['blank', mixedHeader, 'OTHER,00F,rebuffer_ratio,PLY-031,00B,,0.30,pp', /line 2, column 6 \("metric_key"\): fill in this cell/],
+    ['duplicate-alias', 'Experiment key,Variant key,Metric key, METRIC KEY ,limit,unit',
+      'PLY-031,00B,rebuffer_ratio,unmapped,0.30,pp', /line 1, column 4 \(" METRIC KEY "\): duplicate header/],
+    ['duplicate-exact', `${mixedHeader}, METRIC_KEY `, 'OTHER,00F,rebuffer_ratio,PLY-031,00B,rebuffer_ratio,0.30,pp,unmapped',
+      /line 1, column 9 \(" METRIC_KEY "\): duplicate header/],
+    ['bad-limit', '\uFEFFsep=;\r\nExperiment key;Variant key;Metric key;Limit;Unit',
+      'PLY-031;00B;rebuffer_ratio;0,3,0;pp', /line 3, column 4 \("Limit"\): use a finite number/i],
+  ];
+  for (const [name, header, row, message] of cases) {
+    write(`${name}.csv`, [header, row]);
+    const result = run('--guardrail-plan', `${name}.csv`, '--review-details', '--out', `${name}-issues.csv`);
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, message);
+    assert.equal(exists(`${name}-issues.csv`), false);
+  }
+});
+
+test('matches the spreadsheet plan dialect when an extra heading contains the exact key name', t => {
+  const { write, read, run } = workspace(t);
+  write('readout.csv', [
+    readoutHeader,
+    'PLY-031,00B,rebuffer_ratio,guardrail,higher,Playback QoE,2026-12-11,0.22,pp,0.09,0.36',
+  ]);
+  const register = [
+    'Experiment key,Variant key,Metric key,Limit,Unit,Note;experiment_key;Archive',
+    'PLY-031,00B,rebuffer_ratio,0.30,pp,Approved',
+  ];
+  write('register.csv', register);
+  checkOutput(run('--guardrail-plan', 'register.csv', '--filter-plan', '--out', 'batch.csv'),
+    'Kept 1 of 1 plan rows for this readout.', 'batch.csv');
+  assert.equal(read('batch.csv'), `\uFEFF${register.join('\r\n')}\r\n`);
+  checkOutput(run('--guardrail-plan', 'batch.csv', '--review-details', '--out', 'issues.csv'),
+    '1 of 1 guardrail needs review.', 'issues.csv');
+  assert.match(read('issues.csv'), /0.09,0.36,0.30,Higher,pp,Crosses limit/);
+});
+
 test('rejects an absent planned variant in weekly summaries with or without review details', t => {
   const { write, exists, run } = workspace(t);
   write('readout.csv', [readoutHeader, 'E1,B,retry,guardrail,higher,Operations,,,pp,.1,.2']);

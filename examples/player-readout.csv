@@ -1,0 +1,4 @@
+experiment_id,variant_key,metric_key,metric,metric_role,bad_direction,owner_team,readout_date,delta_pp,unit,ci_low_pp,ci_high_pp
+PLY-031,00B,startup_time,Video startup time,primary,,Player Runtime,2026-12-11,-125,ms,-170,-80
+PLY-031,00B,rebuffer_ratio,Rebuffering time share,guardrail,higher,Playback QoE,2026-12-11,0.22,pp,0.09,0.36
+PLY-031,00B,fatal_error,Fatal playback error rate,guardrail,higher,Playback Reliability,2026-12-11,0.03,pp,-0.01,0.07

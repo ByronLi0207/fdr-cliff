@@ -1,0 +1,3 @@
+experiment_key,variant_key,metric_key,limit,unit
+DH-024,Night setback,heat_shortfall,0.2,°C
+DH-024,Night setback,pressure_margin,0.35,kPa

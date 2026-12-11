@@ -102,6 +102,78 @@ test('uses source decimal commas in a direct report with planned limits', t => {
   assert.match(report, /\| ≤ \+0\.3 \| Crosses limit \|/);
 });
 
+test('rebuilds guardrail reports from stored decisions and original decimal commas', t => {
+  const { read, run, write } = workspace(t);
+  for (const file of ['heat-pilot.csv', 'heat-limits.csv', 'heat-columns.json']) {
+    write(file, readFileSync(path.join(__dirname, '..', 'examples', file)));
+  }
+  const adjustment = run('--apply', 'heat-pilot.csv', '--group-column', 'experiment_id', '--out', 'heat-bh.csv');
+  assert.equal(adjustment.status, 0, adjustment.stderr);
+  const archive = read('heat-bh.csv');
+  assert.match(archive, /"0,091","0,182","0,004",0\.006,true/);
+  const shared = ['--report-columns', 'heat-columns.json', '--guardrail-plan', 'heat-limits.csv'];
+  const report = ['--report', 'heat-bh.csv', '--q', '0.05', '--report-decimal-comma', ...shared];
+  const markdown = run(...report, '--out', 'received.md');
+  assert.equal(markdown.status, 0, markdown.stderr);
+  assert.match(markdown.stdout, /^1 of 2 guardrails needs review \(1 crossing, 0 beyond/);
+  assert.match(read('received.md'), /\+0\.131 .*0\.006 \| Discovery \(worsened\) \| ≤ \+0\.2 \| Within limit/);
+  assert.match(read('received.md'), /-0\.430 .*0\.009 \| Discovery \(worsened\) \| ≥ -0\.35 \| Crosses limit/);
+  const csv = run(...report, '--format', 'csv', '--out', 'received.csv');
+  assert.equal(csv.status, 0, csv.stderr);
+  const direct = run('--apply', 'heat-pilot.csv', ...shared, '--out', 'direct.csv');
+  assert.equal(direct.status, 0, direct.stderr);
+  assert.equal(read('received.csv'), read('direct.csv'));
+  assert.equal(read('heat-bh.csv'), archive);
+});
+
+test('handles decimal-comma archives with BOM, CRLF, blanks and a competing decision header', t => {
+  const { read, run, write } = workspace(t);
+  write('one.csv', '\uFEFFexperiment_id,variant_key,metric_key,metric,metric_role,bad_direction,delta_pp,unit,ci_low_pp,ci_high_pp,p_value,p_adjusted,P adjusted,rejected\r\n'
+    + 'Café Nord,002,margin,Pressure margin,guardrail,lower,,kPa,"-0,125",-0.075,,,0.001,\r\n');
+  write('plan.csv', '\uFEFFsep=;\r\nexperiment_key;variant_key;metric_key;limit;unit\r\nCafé Nord;002;margin;0,125;kPa\r\n');
+  const options = ['--report', 'one.csv', '--q', '0.05', '--report-decimal-comma', '--guardrail-plan', 'plan.csv'];
+  const markdown = run(...options, '--out', 'report.md');
+  assert.equal(markdown.status, 0, markdown.stderr);
+  assert.match(markdown.stdout, /^0 of 1 guardrail need review/);
+  assert.match(read('report.md'), /\| Pressure margin \| guardrail \| — .*\| — \| No p-value \| ≥ -0\.125 \| Within limit \|/);
+  const csv = run(...options, '--format', 'csv', '--out', 'report.csv');
+  assert.equal(csv.status, 0, csv.stderr);
+  assert.match(read('report.csv'), /^Café Nord,002,margin,-0\.125,-0\.075,-0\.125,Lower,kPa,Within limit\r?$/m);
+});
+
+test('rejects malformed archived measurements without reinterpreting stored adjusted p-values', t => {
+  const { exists, run, write } = workspace(t);
+  const inputs = [
+    ['0,1,50', '.002', /column 9 \("ci_low_pp"\): Use a finite number with a decimal comma or point/],
+    ['1.234,56', '.002', /column 9 \("ci_low_pp"\): Use a finite number with a decimal comma or point/],
+    ['0,1e-999', '.002', /column 9 \("ci_low_pp"\): nonzero value is too small/],
+    ['0,125', '0,002', /column 12 \("p_adjusted"\): enter a value from 0 to 1/],
+  ];
+  for (const [index, [low, adjusted, error]] of inputs.entries()) {
+    const file = `bad-${index}.csv`;
+    write(file, `\uFEFF${header},p_adjusted,rejected\r\n`
+      + `A,Flow,primary,higher,1000,1000,"0,200",kPa,"${low}",0.35,.002,"${adjusted}",true\r\n`);
+    const result = run('--report', file, '--q', '0.05', '--report-decimal-comma', '--out', 'report.md');
+    assert.equal(result.status, 2, result.stdout);
+    assert.match(result.stderr, /line 2, column /);
+    assert.match(result.stderr, error);
+    assert.equal(exists('report.md'), false);
+  }
+});
+
+test('keeps ordinary archived thousands and limits the decimal-comma option to stored reports', t => {
+  const { exists, read, run, write } = workspace(t);
+  write('archive.csv', `${header},p_adjusted,rejected\n`
+    + 'A,Flow,primary,higher,"1,250","1,270",0.200,kPa,0.125,0.350,.002,.002,true\n');
+  const result = run('--report', 'archive.csv', '--q', '0.05', '--out', 'ordinary.md');
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(read('ordinary.md'), /Control users per row: 1,250\. Variant users per row: 1,270\./);
+  const invalid = run('--apply', 'archive.csv', '--report-decimal-comma', '--out', 'invalid.csv');
+  assert.equal(invalid.status, 2, invalid.stdout);
+  assert.match(invalid.stderr, /--report-decimal-comma requires --report/);
+  assert.equal(exists('invalid.csv'), false);
+});
+
 test('preserves mixed decimal points and commas in a one-row guardrail report', t => {
   const { read, run, write } = workspace(t);
   write('one.csv', '\uFEFFsep=;\r\nexperiment_id;variant_key;metric_key;metric;metric_role;bad_direction;delta_pp;unit;ci_low_pp;ci_high_pp;p_value\r\n'

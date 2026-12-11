@@ -40,6 +40,7 @@ Options:
   --q <q>          BH target level (default 0.05, zero allowed with --apply)
   --table          print probabilities to six decimal places, omitting values below 0.0000005
   --apply <path>   read observed p-values from a CSV file
+  --tsv            read tab-delimited UTF-8 data with --apply
   --out <path>     write to a new CSV or Markdown file
   --p-column <name>  input p-value header (looks for ${defaultPColumns.join(", ")} in order, ignoring case)
   --group-column <name>  input header for predefined family labels (case-insensitive header)
@@ -48,6 +49,7 @@ Options:
   --format <format>  csv (default) or markdown with --apply
   --readout        write a Markdown discovery summary using Metric or a mapped label
   --report <path>    report the stored decisions in an adjusted CSV
+  --report-decimal-comma  read source measurements with decimal commas in --report
   --include-planned  show every primary metric and guardrail in a Markdown report
   --guardrail-plan <path>  compare source intervals with limits from a plan CSV
   --weekly-summary  show primary changes and guardrail counts by experiment and variant
@@ -93,11 +95,12 @@ try {
       q: { type: "string" },
       table: { type: "boolean", default: false },
       help: { type: "boolean", default: false },
-      apply: { type: "string" }, out: { type: "string" },
+      apply: { type: "string" }, out: { type: "string" }, tsv: { type: "boolean" },
       "p-column": { type: "string" }, "group-column": { type: "string" },
       "keep-missing": { type: "boolean", default: false },
       details: { type: "boolean", default: false },
       format: { type: "string" }, report: { type: "string" }, readout: { type: "boolean" },
+      "report-decimal-comma": { type: "boolean" },
       "include-planned": { type: "boolean" },
       "guardrail-plan": { type: "string" },
       "report-columns": { type: "string" }, "ci-level": { type: "string" },
@@ -119,6 +122,8 @@ if (values.help) {
 }
 const groupColumn = values["group-column"];
 const importedReport = values.report !== undefined;
+const reportDecimalComma = values["report-decimal-comma"];
+if (reportDecimalComma && !importedReport) fail("--report-decimal-comma requires --report.", false);
 const plan = values["guardrail-plan"];
 const hasPlan = plan !== undefined;
 const discoveryReadout = values.readout;
@@ -130,6 +135,10 @@ const mapping = values["report-columns"];
 const replayRequested = values.replay;
 const weeklySummary = values["weekly-summary"];
 const reviewDetails = values["review-details"];
+const tabSeparated = values.tsv;
+if (tabSeparated && (values.apply === undefined || importedReport)) {
+  fail("--tsv requires --apply with a tab-delimited input.", false);
+}
 if (discoveryReadout) {
   if (!values.apply?.trim() || !values.out?.trim()) fail("Use --readout with --apply, and a new file path with --out.", false);
   const unused = ["report", "guardrail-plan", "include-planned", "ci-level",
@@ -141,6 +150,7 @@ if (discoveryReadout) {
 if (weeklySummary || reviewDetails || values["filter-plan"]) {
   const filtering = values["filter-plan"];
   const flag = filtering ? "--filter-plan" : reviewDetails ? "--review-details" : "--weekly-summary";
+  if (tabSeparated) fail(`${flag} requires a CSV input. Remove --tsv.`, false);
   if (filtering && (weeklySummary || reviewDetails)) {
     fail("Choose --filter-plan separately from --weekly-summary or --review-details.", false);
   }
@@ -219,9 +229,11 @@ if (reportRequested) {
       ? (header, names, pColumn) => checkMarkdownHeaders(header, names, pColumn, options)
       : undefined;
     const adjustment = importedReport ? undefined
-      : applyCsv(input, undefined, values["p-column"], qOption, group, values["keep-missing"], checkHeader);
+      : applyCsv(input, undefined, values["p-column"], qOption, group, values["keep-missing"], { checkHeader, tabSeparated });
     const summary = discoveryReadout ? writeDiscoveryReadout(adjustment, options)
-      : writeReport(adjustment?.rows ?? readReportCsv(input), { ...options, separator: adjustment?.separator });
+      : writeReport(adjustment?.rows ?? readReportCsv(input), {
+        ...options, decimalComma: reportDecimalComma || adjustment?.separator === ";",
+      });
     console.log(summary);
     if (adjustment) printSourceColumns(adjustment.sourceColumns);
     console.log(`Open ${JSON.stringify(values.out)} for the ${markdownReport ? "Markdown report" : "guardrail CSV"}.`);
@@ -240,7 +252,7 @@ if (values.apply !== undefined) {
   }
   try {
     const { q, total, rejections, missing, familyCount, csv, sourceColumns } = applyCsv(
-      values.apply, values.out, values["p-column"], qOption, groupColumn, values["keep-missing"],
+      values.apply, values.out, values["p-column"], qOption, groupColumn, values["keep-missing"], { tabSeparated },
     );
     const scope = familyCount ? ` across ${familyCount} ${familyCount === 1 ? "family" : "families"}` : "";
     const unit = familyCount && total === 1 ? "test" : "tests";

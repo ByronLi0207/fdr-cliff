@@ -8,7 +8,7 @@ const outputColumns = ["p_adjusted", "rejected"];
 const censoredColumn = "p_value_censored";
 const utf8Bom = Buffer.from("\uFEFF");
 
-function detectSeparator(text, lineLabel, columnNames, groupName) {
+function detectSeparator(text, lineLabel, columnNames, groupName, groupAlias) {
   let quoted = false;
   let commas = 0;
   let semicolons = 0;
@@ -28,7 +28,8 @@ function detectSeparator(text, lineLabel, columnNames, groupName) {
     try {
       const header = rows.next().value;
       const names = header?.cells.map(cell => cell.trim().toLowerCase()) ?? [];
-      return { header, rows, group: names.includes(groupName), columnIndex: names.findIndex(name => columnNames.includes(name)) };
+      const group = names.includes(groupName) || names.includes(groupAlias);
+      return { header, rows, group, columnIndex: names.findIndex(name => columnNames.includes(name)) };
     } catch {
       return { group: false, columnIndex: -1 };
     }
@@ -62,18 +63,19 @@ function detectSeparator(text, lineLabel, columnNames, groupName) {
   return semicolons > commas ? ";" : ",";
 }
 
-function csvInput(text, lineLabel, columnNames, groupName) {
+function csvInput(text, lineLabel, columnNames, groupName, groupAlias) {
   const directive = /^sep=([;,])(?=\r|\n|$)/i.exec(text);
   // Keep the line ending so diagnostics continue to count the directive line.
   const body = directive ? text.slice(directive[0].length) : text;
-  const separator = directive?.[1] ?? detectSeparator(body, lineLabel, columnNames, groupName);
+  const separator = directive?.[1] ?? detectSeparator(body, lineLabel, columnNames, groupName, groupAlias);
   return { rows: csvRows(body, lineLabel, separator), separator, directive: directive?.[0] };
 }
 
 function* csvRows(text, lineLabel, separator = ",") {
   // A field is quoted with escaped double quotes, or ends at the next delimiter.
   const field = separator === ";" ? /("(?:[^"]|"")*"|[^";\r\n]*)(;|\r\n|\r|\n|$)/y
-    : /("(?:[^"]|"")*"|[^",\r\n]*)(,|\r\n|\r|\n|$)/y;
+    : separator === "\t" ? /("(?:[^"]|"")*"|[^"\t\r\n]*)(\t|\r\n|\r|\n|$)/y
+      : /("(?:[^"]|"")*"|[^",\r\n]*)(,|\r\n|\r|\n|$)/y;
   let line = 1;
   let cells = [];
   let lines = [];
@@ -81,7 +83,8 @@ function* csvRows(text, lineLabel, separator = ",") {
   while (field.lastIndex < text.length || cells.length > 0) {
     const match = field.exec(text);
     if (!match) {
-      throw new Error(`${lineLabel} ${line}, column ${cells.length + 1}: invalid CSV quoting. Enclose the whole field in double quotes and double any literal double quotes inside it.`);
+      const format = separator === "\t" ? "TSV" : "CSV";
+      throw new Error(`${lineLabel} ${line}, column ${cells.length + 1}: invalid ${format} quoting. Enclose the whole field in double quotes and double any literal double quotes inside it.`);
     }
     const [, raw, delimiter] = match;
     hasContent ||= raw.trim() !== "";
@@ -152,7 +155,7 @@ function writeNewFile(output, content) {
   }
 }
 
-function applyCsv(input, output, pColumn, target = "0.05", groupColumn, keepMissing = false, checkHeader) {
+function applyCsv(input, output, pColumn, target = "0.05", groupColumn, keepMissing = false, { checkHeader, tabSeparated } = {}) {
   const q = csvTarget(target);
   if (pColumn?.trim() === "") throw new Error("--p-column requires a nonblank header name");
   const groupName = groupColumn?.trim().toLowerCase();
@@ -165,12 +168,14 @@ function applyCsv(input, output, pColumn, target = "0.05", groupColumn, keepMiss
   try {
     text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch {
-    throw new Error(`${inputLabel}input must be a UTF-8 CSV file${grouped ? ". Export the input as UTF-8 CSV." : ""}`);
+    const format = tabSeparated ? "TSV" : "CSV";
+    throw new Error(`${inputLabel}input must be a UTF-8 ${format} file${grouped ? `. Export the input as UTF-8 ${format}.` : ""}`);
   }
   const pNames = pColumn === undefined ? defaultPColumns : [pColumn.trim().toLowerCase()];
-  const { rows, separator } = csvInput(text, lineLabel, pNames, groupName);
+  const { rows, separator } = tabSeparated ? { rows: csvRows(text, lineLabel, "\t"), separator: "\t" }
+    : csvInput(text, lineLabel, pNames, groupName);
   const header = rows.next().value;
-  if (!header) throw new Error(`${lineLabel} 1, column 1: expected a CSV header`);
+  if (!header) throw new Error(`${lineLabel} 1, column 1: expected a ${tabSeparated ? "TSV" : "CSV"} header`);
   const names = header.cells.map(cell => cell.trim().toLowerCase());
   if (pColumn === undefined && !names.includes(defaultPColumns[0])) {
     const first = names.findIndex(name => pNames.includes(name));
@@ -231,7 +236,7 @@ function applyCsv(input, output, pColumn, target = "0.05", groupColumn, keepMiss
       throw new Error(`${lineLabel} ${endLine}, column ${missing + 1} (${JSON.stringify(header.cells[missing])}): missing field. Add the missing field to match the header.`);
     }
     if (cells.length > names.length) {
-      const punctuation = separator === ";" ? "semicolons" : "commas";
+      const punctuation = tabSeparated ? "tabs" : separator === ";" ? "semicolons" : "commas";
       const advice = separator === "," && names.length === 1
         ? "Use a decimal point in this p-value column, or add sep=; on the first line for decimal commas."
         : `Quote values containing ${punctuation}.`;

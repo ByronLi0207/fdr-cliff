@@ -1,0 +1,5 @@
+{
+  "effect": "change",
+  "low": "ci_low",
+  "high": "ci_high"
+}
