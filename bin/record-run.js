@@ -2,7 +2,9 @@
 
 const { execFileSync } = require("node:child_process");
 const { realpathSync } = require("node:fs");
-const { resolve } = require("node:path");
+const { isAbsolute, relative, resolve, sep } = require("node:path");
+
+const fileOptions = new Set(["apply", "report", "guardrail-plan", "report-columns", "out"]);
 
 function sourceCommit() {
   const root = realpathSync(resolve(__dirname, ".."));
@@ -17,7 +19,7 @@ function sourceCommit() {
       const commit = git("rev-parse", "--verify", "HEAD^{commit}");
       if (/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(commit)) {
         const status = git("status", "--porcelain=v1", "--untracked-files=all", "--", "bin", "docs/core.js", "package.json");
-        return { commit, dirty: status !== "" };
+        return { root, commit, dirty: status !== "" };
       }
     }
   } catch {
@@ -30,9 +32,20 @@ function shellWord(arg) {
   return /^[A-Za-z0-9_./:=+@%-]+$/.test(arg) ? arg : `'${arg.replaceAll("'", "'\"'\"'")}'`;
 }
 
-function recordRun(args) {
-  const { commit, dirty } = sourceCommit();
-  const command = ["node", "bin/fdr-cliff.js", ...args.map(shellWord)].join(" ");
+function recordRun(args, tokens) {
+  const { root, commit, dirty } = sourceCommit();
+  const commandArgs = [...args];
+  const caller = relative(root, process.cwd());
+  if (caller) {
+    for (const { kind, name, rawName, index, value, inlineValue } of tokens) {
+      if (kind !== "option" || !fileOptions.has(name) || !value || isAbsolute(value)) continue;
+      // Preserve the original path's traversal through any symbolic links.
+      const file = `${caller}${sep}${value}`;
+      if (inlineValue) commandArgs[index] = `${rawName}=${file}`;
+      else commandArgs[index + 1] = file;
+    }
+  }
+  const command = ["node", "bin/fdr-cliff.js", ...commandArgs.map(shellWord)].join(" ");
   const fenceLength = (command.match(/`+/g) ?? []).reduce((length, ticks) => Math.max(length, ticks.length + 1), 3);
   const fence = "`".repeat(fenceLength);
   const lines = ["## Repeat this run", "", `Source commit \`${commit}\`.`];

@@ -156,7 +156,8 @@ function readGuardrailPlan(path, allowEmpty = false) {
   const unitIndex = table.find("unit", "Add each limit's unit in a column named unit.");
   const plan = new Map();
   for (const row of table.records()) {
-    const key = guardrailKey(indices.map(index => table.required(row, index)));
+    const rowKeys = indices.map(index => table.required(row, index));
+    const key = guardrailKey(rowKeys);
     const location = table.location(row, indices[2]);
     if (plan.has(key)) throw new Error(`${location}: duplicate guardrail key ${key}. Keep one limit per experiment, variant, and metric.`);
     const limit = readNumber(row.cells[limitIndex], table.location(row, limitIndex));
@@ -164,7 +165,10 @@ function readGuardrailPlan(path, allowEmpty = false) {
       throw new Error(`${table.location(row, limitIndex)}: enter a nonnegative limit. The result's bad direction sets the sign.`);
     }
     const unit = displayUnit(table.required(row, unitIndex));
-    plan.set(key, { limit, unit, location, unitLocation: table.location(row, unitIndex), matched: false, cells: row.cells });
+    plan.set(key, {
+      limit, unit, location, unitLocation: table.location(row, unitIndex), matched: false, cells: row.cells,
+      armKey: guardrailKey(rowKeys.slice(0, 2)),
+    });
   }
   if (!allowEmpty && !plan.size) {
     throw new Error(`${table.lineLabel} ${table.header.endLine + 1}, column ${indices[0] + 1}: add at least one guardrail plan row.`);
@@ -182,9 +186,12 @@ function guardrailIndices({ header, find, location }, groupIndex, variantKey, me
   return indices;
 }
 
-function requireMatchedPlan(limits) {
+function requireMatchedPlan(limits, input) {
   for (const [key, entry] of limits) {
-    if (!entry.matched) throw new Error(`${entry.location}: no guardrail result matches planned key ${key}. Check the result keys or remove this row from the plan for this batch.`);
+    if (!entry.matched) {
+      throw new Error(`${entry.location}: no guardrail result matches planned key ${key} in ${JSON.stringify(input)}. `
+        + "Add the missing guardrail result or correct the result keys. Remove this row from the plan only if the guardrail is outside this batch.");
+    }
   }
 }
 
@@ -373,7 +380,7 @@ function writeReport(rows, { input, output, columns, group, q, ciLevel, includeP
 
   let review, reviewSummary;
   if (limits) {
-    requireMatchedPlan(limits);
+    requireMatchedPlan(limits, input);
     review = comparisons.filter(row => row.status !== "Within limit");
     const countStatus = status => review.filter(row => row.status === status).length;
     reviewSummary = `${review.length} of ${counted(comparisons.length, "guardrail")} ${review.length === 1 ? "needs" : "need"} review (${countStatus("Crosses limit")} crossing, ${countStatus("Beyond limit")} beyond, ${countStatus("No interval")} without a complete interval).`;

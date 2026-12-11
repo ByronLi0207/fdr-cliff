@@ -36,12 +36,18 @@ function writeCsv(output, headings, rows) {
 function filterPlan({ input, output, columns, group, plan }) {
   const { table, keys, role } = readReadout(input, columns, group);
   const { header, limits } = readGuardrailPlan(plan, true);
+  const armKeyIndices = keys.slice(0, 2);
+  const variants = new Set();
   for (const row of table.records()) {
-    if (table.required(row, role).toLowerCase() !== "guardrail") continue;
-    const entry = findPlannedGuardrail(limits, readKeys(table, row, keys), table.location(row, keys[2]), plan);
+    const kind = table.required(row, role).toLowerCase();
+    const variantKeys = readKeys(table, row, armKeyIndices);
+    variants.add(guardrailKey(variantKeys));
+    if (kind !== "guardrail") continue;
+    const metricKey = table.required(row, keys[2]);
+    const entry = findPlannedGuardrail(limits, [...variantKeys, metricKey], table.location(row, keys[2]), plan);
     entry.matched = true;
   }
-  const rows = Array.from(limits.values()).filter(entry => entry.matched).map(entry => entry.cells);
+  const rows = Array.from(limits.values()).filter(entry => variants.has(entry.armKey)).map(entry => entry.cells);
   writeCsv(output, header, rows);
   return `Kept ${rows.length} of ${limits.size} plan rows for this readout.`;
 }
@@ -101,7 +107,7 @@ function writeWeeklyReport({ input, output, columns, group, plan, ciLevel, markd
     if (comparison.status === "Beyond limit") variant.beyond++;
     if (comparison.status === "No interval") variant.missing++;
   }
-  requireMatchedPlan(limits);
+  requireMatchedPlan(limits, input);
   if (!variants.size) {
     throw new Error(`${table.lineLabel} ${table.header.endLine + 1}, column ${keys[0] + 1}: add at least one readout row.`);
   }

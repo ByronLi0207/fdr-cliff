@@ -267,7 +267,7 @@ For a spreadsheet, omit `--format markdown` and use `--out weekly-review.csv`. T
 
 Run from the cloned repository root. The [synthetic readout](../examples/weekly-readout.csv) has 216 rows for 18 checkout experiments, with two variants and six metrics per variant. The [synthetic register](../examples/guardrail-register.csv) also covers six experiments still in progress. Use the included [column mapping](../examples/weekly-readout-columns.json).
 
-First, keep the approved plans for the guardrails in this week's export. The filter matches the experiment, variant, and metric keys and keeps the register's row order and populated fields. It checks that every guardrail has exactly one planned limit.
+First, keep every planned guardrail for each experiment and variant in this week's export. The filter keeps the register's row order and populated fields. It checks that every guardrail result has exactly one planned limit.
 
 ```sh
 node bin/fdr-cliff.js --apply examples/weekly-readout.csv --guardrail-plan examples/guardrail-register.csv --report-columns examples/weekly-readout-columns.json --filter-plan --out batch-plan.csv
@@ -278,7 +278,7 @@ Kept 108 of 144 plan rows for this readout.
 Open "batch-plan.csv" for the batch plan CSV.
 ```
 
-Then write one row per variant. Keep one source row marked `primary` per variant. The summary uses that row's change, interval, owner, and readout date. For empty owner or date fields, it uses the first populated value for that variant. Dates keep their source format.
+Then write one row per variant. The summary stops and identifies the plan row if a planned guardrail result is missing. Keep one source row marked `primary` per variant. The summary uses that row's change, interval, owner, and readout date. For empty owner or date fields, it uses the first populated value for that variant. Dates keep their source format.
 
 ```sh
 node bin/fdr-cliff.js --apply examples/weekly-readout.csv --guardrail-plan batch-plan.csv --report-columns examples/weekly-readout-columns.json --weekly-summary --out week.csv
@@ -306,7 +306,7 @@ For a meeting handoff in Markdown, add `--format markdown` and use `--out week.m
 
 ### Record a run
 
-Add `--replay` to a Markdown guardrail report or weekly review from a Git checkout. The report records the running source's full commit ID and a command with the exact paths and options. Use the same source checkout and saved input files to repeat the run. Keep a copy of the source when the report says it used local changes.
+Add `--replay` to a Markdown guardrail report or weekly review from a Git checkout. The report records the source's full commit ID and a command to run from the checkout root. Relative file paths in the command are based on that root, even when you create the report from another directory. Use the same source checkout and saved input files to repeat the run. Keep a copy of the source when the report says it used local changes.
 
 ```sh
 node bin/fdr-cliff.js --apply examples/weekly-readout.csv --p-column p_two_sided --report-columns examples/weekly-readout-columns.json --guardrail-plan batch-plan.csv --q 0.05 --ci-level 95 --format markdown --replay --out weekly-detail.md

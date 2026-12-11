@@ -84,6 +84,28 @@ test('reports the same discoveries from raw or adjusted CSV, with worsening guar
   ]);
 });
 
+test('weekly summary skips all-comma CSV rows and still locates partially filled rows', t => {
+  const { write, read, exists, run } = workspace(t);
+  const weeklyHeader = '\uFEFFexperiment_id,variant_key,metric_key,metric_role,bad_direction,owner_team,readout_date,delta_pp,unit,ci_low_pp,ci_high_pp';
+  const primary = 'E1,B,checkout,primary,,Flow,2026-12-07,.8,pp,.5,1.1';
+  const guardrail = 'E1,B,pay_fail,guardrail,higher,Flow,2026-12-07,.1,pp,-.1,.2';
+  const empty = ',,,,,,,,,,';
+  write('plan.csv', '\uFEFFexperiment_key,variant_key,metric_key,limit,unit\r\n,,,,\r\nE1,B,pay_fail,.30,pp\r\n');
+  write('readout.csv', [weeklyHeader, primary, empty, guardrail, empty].join('\r\n'));
+  const options = ['--apply', 'readout.csv', '--guardrail-plan', 'plan.csv', '--weekly-summary'];
+  const result = run(...options, '--out', 'week.csv');
+  assert.equal(result.status, 0, result.stderr);
+  const [, ...rows] = read('week.csv').trimEnd().split(/\r?\n/);
+  assert.equal(rows.length, 1);
+  assert.match(rows[0], /^E1,B,All guardrails within limits,/);
+
+  write('readout.csv', [weeklyHeader, primary, empty, guardrail.replace(',guardrail,', ',,')].join('\r\n'));
+  const invalid = run(...options, '--out', 'invalid.csv');
+  assert.equal(invalid.status, 2, invalid.stderr);
+  assert.match(invalid.stderr, /"readout\.csv": line 4, column 4 \("metric_role"\): fill in this cell/);
+  assert.equal(exists('invalid.csv'), false);
+});
+
 test('maps export headers, preserves date and ID keys, and formats literal Markdown text', t => {
   const { write, read, run } = workspace(t);
   write('input.csv', '\uFEFF\r\n Batch , Measure , KIND , Worse If , A Users , B Users , Diff , Units , Lo , Hi , P , SKU , Month End \r\n'

@@ -48,7 +48,7 @@ Options:
   --include-planned  show every primary metric and guardrail in a Markdown report
   --guardrail-plan <path>  compare source intervals with limits from a plan CSV
   --weekly-summary  show primary changes and guardrail counts by experiment and variant
-  --filter-plan     keep register rows that match this readout's guardrail keys
+  --filter-plan     keep all plan rows for experiments and variants in the readout
   --replay         include the Git commit and replay command in a Markdown guardrail report
   --report-columns <path>  read custom report header names from a JSON file
   --ci-level <percent>  source confidence level for report intervals (default 95)
@@ -141,7 +141,7 @@ if (values["weekly-summary"] || values["filter-plan"]) {
     } else {
       const { summary, context } = writeWeeklyReport({
         ...options, mapping, ciLevel: confidenceLevel(values["ci-level"]), markdownReport,
-        runRecord: replayRequested ? recordRun(process.argv.slice(2)) : [],
+        runRecord: replayRequested ? recordRun(process.argv.slice(2), tokens) : [],
       });
       console.log(summary);
       console.log(`Open ${JSON.stringify(values.out)} for the weekly ${markdownReport ? "Markdown report" : "CSV"}.`);
@@ -184,7 +184,7 @@ if (reportRequested) {
     const columns = readReportColumns(mapping);
     const options = {
       input, output: values.out, columns, group, q, ciLevel, includePlanned, plan, markdownReport,
-      runRecord: replayRequested ? recordRun(process.argv.slice(2)) : [],
+      runRecord: replayRequested ? recordRun(process.argv.slice(2), tokens) : [],
     };
     const checkHeader = markdownReport
       ? (header, names, pColumn) => checkMarkdownHeaders(header, names, pColumn, options)

@@ -11,19 +11,22 @@ function* csvRows(text, lineLabel) {
   let line = 1;
   let cells = [];
   let lines = [];
+  let hasContent = false;
   while (field.lastIndex < text.length || cells.length > 0) {
     const match = field.exec(text);
     if (!match) {
       throw new Error(`${lineLabel} ${line}, column ${cells.length + 1}: invalid CSV quoting. Enclose the whole field in double quotes and double any literal double quotes inside it.`);
     }
     const [, raw, delimiter] = match;
+    hasContent ||= raw.trim() !== "";
     lines.push(line);
     cells.push(raw.startsWith('"') ? raw.slice(1, -1).replace(/""/g, '"') : raw);
     line += (raw.match(/\r\n|\r|\n/g) || []).length;
     if (delimiter === ",") continue;
-    if (cells.length > 1 || raw.trim() !== "") yield { cells, lines, endLine: line };
+    if (hasContent) yield { cells, lines, endLine: line };
     cells = [];
     lines = [];
+    hasContent = false;
     if (delimiter) line++;
   }
 }

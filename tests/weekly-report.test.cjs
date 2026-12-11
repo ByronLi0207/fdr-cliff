@@ -32,7 +32,7 @@ function checkOutput(result, summary, output) {
   assert.equal(path.normalize(JSON.parse(destination)), path.normalize(output));
 }
 
-test('filters all three guardrail keys and summarizes complete variants from the batch plan', t => {
+test('filters by experiment and variant and summarizes complete variants from the batch plan', t => {
   const { write, read, run } = workspace(t);
   write('readout.csv', [
     '\uFEFF',
@@ -56,7 +56,6 @@ test('filters all three guardrail keys and summarizes complete variants from the
     '0007,00B,revenue,.35,USD/user,,',
     '0007,00C,pay_failure,.30,pp,,',
     '0007,00B,retry,.30,pp,,',
-    '0007,00B,checkout,.30,pp,,',
     '0007,00D,pay_failure,.30,pp,,',
     '0008,00B,pay_failure,.30,pp,,',
   ]);
@@ -67,7 +66,7 @@ test('filters all three guardrail keys and summarizes complete variants from the
   const common = ['--group-column', ' batch ID ', '--report-columns', 'columns.json'];
   const batch = path.join('out', 'batch.csv');
   const filtered = run(...common, '--guardrail-plan', 'register.csv', '--filter-plan', '--out', batch);
-  checkOutput(filtered, 'Kept 5 of 8 plan rows for this readout.', batch);
+  checkOutput(filtered, 'Kept 5 of 7 plan rows for this readout.', batch);
   assert.deepEqual(read(batch).trimEnd().split(/\r?\n/), [batchHeader, firstPlanRow,
     '0007,00B,pay_failure,.30,PP,', '0007,00B,revenue,.35,USD/user,', '0007,00C,pay_failure,.30,pp,', '0007,00B,retry,.30,pp,']);
 
@@ -96,6 +95,35 @@ test('filters all three guardrail keys and summarizes complete variants from the
   assert.match(report, /Source intervals: 90% confidence\./);
   assert.match(report, /Checkout duration \(checkout\).*\+1250\.25 .*\+1300.* ms \| 0 \| 0 \| 0 \| 1 \|/);
   assert.match(report, /Checkout completion \(checkout\).*\+\.61 .*\+\.92.* pp \| 1 \| 1 \| 1 \| 3 \|/);
+});
+
+test('retains missing planned guardrails for variants present in the weekly readout', async t => {
+  const first = 'E1,B,g1,.30,pp';
+  const second = 'E1,B,g2,.30,pp';
+  const cases = [
+    ['partial guardrail export', ['E1,B,g1,guardrail,higher,,,,pp,-.1,.2'], 3, 'g2'],
+    ['primary-only export', [], 2, 'g1'],
+  ];
+  for (const [name, guardrails, line, missing] of cases) {
+    await t.test(name, child => {
+      const { write, read, exists, run } = workspace(child);
+      write('readout.csv', [readoutHeader, 'E1,B,checkout,primary,,,2026-12-07,.7,pp,.4,.9', ...guardrails]);
+      write('register.csv', [planHeader, first, 'E1,C,g1,.30,pp', 'E9,B,g1,.30,pp', second]);
+      const filtered = run('--guardrail-plan', 'register.csv', '--filter-plan', '--out', 'batch.csv');
+      assert.equal(filtered.status, 0, filtered.stderr);
+
+      const summary = run('--guardrail-plan', 'batch.csv', '--weekly-summary', '--out', 'week.csv');
+      assert.equal(summary.status, 2, summary.stdout);
+      assert.ok(summary.stderr.includes(`"batch.csv": line ${line}, column 3 ("metric_key")`), summary.stderr);
+      assert.ok(summary.stderr.includes(`no guardrail result matches planned key ["E1","B","${missing}"] in "readout.csv"`), summary.stderr);
+      assert.match(summary.stderr, /add the missing guardrail result or correct the result keys/i);
+      assert.equal(summary.stdout, '');
+      assert.equal(exists('week.csv'), false);
+
+      checkOutput(filtered, 'Kept 2 of 4 plan rows for this readout.', 'batch.csv');
+      assert.deepEqual(read('batch.csv').trimEnd().split(/\r?\n/), [`\uFEFF${planHeader}`, first, second]);
+    });
+  }
 });
 
 test('keeps variants without a complete primary result or guardrail plan and drops empty columns', t => {
