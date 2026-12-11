@@ -131,7 +131,7 @@ function writeWeeklyReport({ input, output, columns, group, plan, ciLevel, markd
       issues.push({ ...comparison, label: cells[mapped.metric]?.trim() ?? "", owner, variant });
     }
   }
-  requireMatchedPlan(limits, input, reviewDetails && !weeklySummary ? variants : undefined);
+  requireMatchedPlan(limits, input, { variants, weeklySummary });
   if (!variants.size) {
     throw new Error(`${table.lineLabel} ${table.header.endLine + 1}, column ${keys[0] + 1}: add at least one readout row.`);
   }

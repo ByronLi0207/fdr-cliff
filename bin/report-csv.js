@@ -186,13 +186,16 @@ function guardrailIndices({ header, find, location }, groupIndex, variantKey, me
   return indices;
 }
 
-function requireMatchedPlan(limits, input, variants) {
+function requireMatchedPlan(limits, input, { variants, weeklySummary } = {}) {
   for (const [key, entry] of limits) {
-    if (variants && !variants.has(entry.armKey)) continue;
-    if (!entry.matched) {
-      throw new Error(`${entry.location}: no guardrail result matches planned key ${key} in ${JSON.stringify(input)}. `
-        + "Add the missing guardrail result or correct the result keys. Remove this row from the plan only if the guardrail is outside this batch.");
-    }
+    if (entry.matched) continue;
+    const absentVariant = variants && !variants.has(entry.armKey);
+    if (absentVariant && !weeklySummary) continue;
+    const planAdvice = absentVariant
+      ? "If this variant is intentionally absent from the readout, run --filter-plan separately with the same readout and plan, then pass the filtered CSV to --guardrail-plan."
+      : "Remove this row from the plan only if the guardrail is outside this batch.";
+    throw new Error(`${entry.location}: no guardrail result matches planned key ${key} in ${JSON.stringify(input)}. `
+      + `Add the missing guardrail result or correct the result keys. ${planAdvice}`);
   }
 }
 

@@ -120,6 +120,7 @@ test('retains missing planned guardrails for variants present in the weekly read
       assert.ok(summary.stderr.includes(`"batch.csv": line ${batchLine}, column 3 ("metric_key")`), summary.stderr);
       assert.ok(summary.stderr.includes(`no guardrail result matches planned key ["E1","B","${missing}"] in "readout.csv"`), summary.stderr);
       assert.match(summary.stderr, /add the missing guardrail result or correct the result keys/i);
+      assert.doesNotMatch(summary.stderr, /--filter-plan/);
       assert.equal(summary.stdout, '');
       assert.equal(exists('week.csv'), false);
 
@@ -128,6 +129,7 @@ test('retains missing planned guardrails for variants present in the weekly read
       assert.ok(details.stderr.includes(`"register.csv": line ${registerLine}, column 3 ("metric_key")`), details.stderr);
       assert.ok(details.stderr.includes(`no guardrail result matches planned key ["E1","B","${missing}"] in "readout.csv"`), details.stderr);
       assert.match(details.stderr, /add the missing guardrail result or correct the result keys/i);
+      assert.doesNotMatch(details.stderr, /--filter-plan/);
       assert.equal(exists('issues.csv'), false);
 
       checkOutput(filtered, 'Kept 2 of 4 plan rows for this readout.', 'batch.csv');
@@ -148,6 +150,7 @@ test('rejects an absent planned variant in weekly summaries with or without revi
     assert.ok(result.stderr.includes('"plan.csv": line 3, column 3 ("metric_key")'), result.stderr);
     assert.ok(result.stderr.includes('no guardrail result matches planned key ["E1","C","retry"] in "readout.csv"'), result.stderr);
     assert.match(result.stderr, /add the missing guardrail result or correct the result keys/i);
+    assert.match(result.stderr, /if this variant is intentionally absent from the readout, run --filter-plan separately .*pass the filtered CSV to --guardrail-plan/i);
     assert.equal(result.stdout, '');
     assert.equal(exists(output), false);
   }
@@ -280,7 +283,7 @@ test('reports source cells for weekly input problems and leaves the destination 
   const plan = '009,B,payment,.30,pp';
   const cases = [
     ['duplicate primary', [primary, primary, guard], [plan], 'readout.csv', 3, /mark one metric as primary/i, '--weekly-summary'],
-    ['unused register row', [primary, guard], [plan, '009,C,payment,.30,pp'], 'plan.csv', 3, /remove this row.*batch/i, '--weekly-summary'],
+    ['unused register row', [primary, guard], [plan, '009,C,payment,.30,pp'], 'plan.csv', 3, /--filter-plan/, '--weekly-summary'],
     ['unplanned guardrail', [primary, guard], [], 'readout.csv', 3, /add its limit/i, '--filter-plan'],
     ['duplicate guardrail', [primary, guard, guard], [plan], 'readout.csv', 4, /keep one result/i, '--filter-plan'],
     ['bad grouped number', [primary, guard.replace('.1,.8', '".1,25",.8')], [plan], 'readout.csv', 3, /quote grouped thousands/i, '--weekly-summary'],
