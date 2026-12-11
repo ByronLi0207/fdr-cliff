@@ -107,11 +107,11 @@ E106,Settings completion,"9,840",0.12,0.18,false
 
 By default, the CSV is one testing family. A CSV family can contain more than 256 tests. The output keeps the input columns and row order and adds `p_adjusted` and `rejected`. Use a new path for `--out` on each run.
 
-Use the `rejected` column near the cutoff. The tool decides which tests to reject before rounding `p_adjusted` for the CSV. With seven tests at `--q 0.05`, a p-value of `0.0071428571428571435` shows `p_adjusted` of `0.05` and `rejected` of `false` when the other six p-values are `1`.
+Use the `rejected` column near the cutoff. The tool uses the source precision of the p-values and target to decide which tests to reject before rounding `p_adjusted` for the CSV. With seven tests at `--q 0.05`, a p-value of `0.0071428571428571435` shows `p_adjusted` of `0.05` and `rejected` of `false` when the other six p-values are `1`.
 
-Use `--q` to set a target in [0, 1]. The tool looks for `p_value`, `p.value`, `p-value`, then `p value`. Use `--p-column` to select a header explicitly. Header matching ignores case and surrounding spaces. UTF-8 CSV may have CRLF line endings and blank lines. The adjusted CSV keeps the input's UTF-8 BOM for Excel. Quote values with commas, such as `"12,480"` in a session-count column. Give p-values in [0, 1] in decimal or scientific notation.
+Use `--q` to set a target in [0, 1]. The tool uses `p_value` when present and otherwise accepts a single alias (`p.value`, `p-value`, or `p value`). If multiple aliases are present, use `--p-column` to choose the intended header. Header matching ignores case and surrounding spaces. UTF-8 CSV may have CRLF line endings and blank lines. The adjusted CSV keeps the input's UTF-8 BOM for Excel. Quote values with commas, such as `"12,480"` in a session-count column. Give p-values in [0, 1] in decimal or scientific notation.
 
-The CLI detects comma and semicolon delimiters and accepts decimal commas in semicolon-delimited p-values. For `<`, `<=`, or `≤`, it uses the stated bound for BH and adds `p_value_censored` when any row has a bound, preserving the original cell text in comma-delimited output.
+The CLI detects comma and semicolon delimiters and accepts decimal commas in semicolon-delimited p-values. If both delimiters fit, quote headers containing the other delimiter or add `sep=,` or `sep=;` on the first line to specify the delimiter. For `<`, `<=`, or `≤`, it uses the stated bound for BH and adds `p_value_censored` when any row has a bound, preserving the original cell text in comma-delimited output.
 
 ```sh
 node bin/fdr-cliff.js --apply examples/platform-export.csv --group-column 'Experiment Name' --details --out platform-adjusted.csv

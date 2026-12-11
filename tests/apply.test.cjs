@@ -81,6 +81,74 @@ test('apply recognizes common spreadsheet p-value headers', async t => {
   }
 });
 
+test('apply requires a column choice when two alias headers compete', t => {
+  const input = 'Experiment;Metric; P.Value ; P-Value \nCheckout;Orders;.30;0,004\n';
+  const options = ['--group-column', 'Experiment'];
+  const ambiguous = apply(t, input, options);
+  assert.equal(ambiguous.status, 2, ambiguous.stdout);
+  assert.match(ambiguous.stderr, /line 1, column 4 \(" P-Value "\).*column 3 \(" P\.Value "\).*--p-column/i);
+  assert.equal(ambiguous.csv, undefined);
+
+  const selected = apply(t, input, [...options, '--p-column', ' p-value ']);
+  assert.equal(selected.status, 0, selected.stderr);
+  assert.match(selected.csv, /^Checkout,Orders,\.30,"0,004",0\.004,true$/m);
+});
+
+test('apply refuses to guess when both CSV dialects fit different p-value columns', t => {
+  const input = 'Metric,P-Value,Notes;p_value;Status\nCheckout,0.98,Review;0.001;Ready\n';
+  const ambiguous = apply(t, input);
+  assert.equal(ambiguous.status, 2, ambiguous.stdout);
+  assert.match(ambiguous.stderr, /line 1, column 2.*ambiguous CSV delimiter.*sep=,.*sep=;/i);
+  assert.equal(ambiguous.csv, undefined);
+
+  const selected = apply(t, input, ['--p-column', 'P-Value']);
+  assert.equal(selected.status, 0, selected.stderr);
+  assert.match(selected.csv, /^Checkout,0.98,Review;0.001;Ready,0.98,false$/m);
+
+  const declared = apply(t, 'sep=,\n' + input);
+  assert.equal(declared.status, 0, declared.stderr);
+  assert.equal(declared.csv, selected.csv);
+});
+
+test('apply uses record widths to resolve competing CSV dialects', t => {
+  const input = 'Metric,P-Value,Notes;p_value;Status\nCheckout,0.98,Ready\n';
+  const result = apply(t, input);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.csv, 'Metric,P-Value,Notes;p_value;Status,p_adjusted,rejected\nCheckout,0.98,Ready,0.98,false\n');
+});
+
+test('apply reads a spreadsheet separator directive and keeps physical line numbers', t => {
+  const header = '\uFEFFsep=;\r\nFamily;P Value;Metric\r\n';
+  const result = apply(t, header + 'Café;≤0,007;Repeat sign-in\r\n', ['--group-column', 'Family']);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.csv, '\uFEFFFamily,P Value,Metric,p_adjusted,rejected,p_value_censored\n'
+    + 'Café,"≤0,007",Repeat sign-in,0.007,true,true\n');
+
+  const invalid = apply(t, header + 'Café;≤1,1;Repeat sign-in\r\n', ['--group-column', 'Family']);
+  assert.equal(invalid.status, 2, invalid.stderr);
+  assert.match(invalid.stderr, /line 3, column 2 \("P Value"\).*0 to 1/i);
+  assert.equal(invalid.csv, undefined);
+});
+
+test('apply explains how to enter a decimal comma in a single-column export', t => {
+  const input = 'P-Value\r\n≤0,012\r\n';
+  const result = apply(t, input);
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /line 2, column 2.*decimal point.*sep=;/i);
+  assert.equal(result.csv, undefined);
+
+  const corrected = apply(t, 'sep=;\r\n' + input);
+  assert.equal(corrected.status, 0, corrected.stderr);
+  assert.match(corrected.csv, /^"≤0,012",0\.012,true,true$/m);
+});
+
+test('apply explains how to resolve a duplicate exact header without grouping', t => {
+  const result = apply(t, 'Metric,P_Value, p_value \nOrders,0.01,0.90\n');
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /line 1, column 3.*duplicate p-value header.*rename column 3/i);
+  assert.equal(result.csv, undefined);
+});
+
 test('apply uses upper bounds and flags censored values from comma and semicolon exports', async t => {
   const input = readFileSync(platformExport, 'utf8');
   const result = apply(t, input, ['--group-column', 'Experiment Name']);

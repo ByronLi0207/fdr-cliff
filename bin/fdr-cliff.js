@@ -2,7 +2,7 @@
 "use strict";
 const { parseArgs } = require("node:util");
 const { bhLaw, gaussianCdf } = require("../docs/core.js");
-const { applyCsv, defaultPColumns, probability } = require("./apply-csv.js");
+const { applyCsv, csvTarget, defaultPColumns, probability } = require("./apply-csv.js");
 const { checkMarkdownHeaders, readReportCsv, readReportColumns, writeDiscoveryReadout, writeReport } = require("./report-csv.js");
 const { filterPlan, writeWeeklyReport } = require("./weekly-report.js");
 const { recordRun } = require("./record-run.js");
@@ -209,7 +209,7 @@ if (reportRequested) {
   const group = groupColumn ?? "experiment_id";
   const ciLevel = confidenceLevel(values["ci-level"]);
   try {
-    const q = probability(qOption.trim(), "--q");
+    const q = csvTarget(qOption);
     const columns = readReportColumns(mapping);
     const options = {
       input, output: values.out, columns, group, q, ciLevel, includePlanned, plan, markdownReport,

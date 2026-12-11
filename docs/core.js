@@ -31,9 +31,10 @@
   }
 
   function decimalRatio(value) {
-    const [decimal, exponent = "0"] = value.toString().split("e");
+    const [decimal, exponent = "0"] = value.toString().split(/e/i);
     const [integer, fraction = ""] = decimal.split(".");
     const digits = BigInt(integer + fraction);
+    if (digits === 0n) return [0n, 1n];
     const power = Number(exponent) - fraction.length;
     return power < 0 ? [digits, 10n ** BigInt(-power)] : [digits * 10n ** BigInt(power), 1n];
   }
@@ -675,17 +676,29 @@
   function bhAdjust(pvalues, q) {
     validatePvalueArray(pvalues);
     validateTarget(q, true);
-    const ordered = orderPvalues(pvalues);
+    const ordered = orderPvalues(pvalues).map(({ value, index }) => ({ ratio: decimalRatio(value), index }));
+    return adjustRatios(ordered, decimalRatio(q));
+  }
+
+  function bhAdjustDecimals(pvalues, q) {
+    // The CSV reader validates the source decimals before passing them here.
+    const ordered = pvalues.map((value, index) => ({ ratio: decimalRatio(value), index }));
+    ordered.sort(({ ratio: [left, leftScale] }, { ratio: [right, rightScale] }) => {
+      const difference = left * rightScale - right * leftScale;
+      return difference < 0n ? -1 : Number(difference > 0n);
+    });
+    return adjustRatios(ordered, decimalRatio(q));
+  }
+
+  function adjustRatios(ordered, [target, targetScale]) {
     const count = BigInt(ordered.length);
-    const [target, targetScale] = decimalRatio(q);
     const results = new Array(ordered.length);
     let numerator = 1n;
     let denominator = 1n;
     let adjusted = 1;
-    let rejected = q === 1;
+    let rejected = target === targetScale;
     for (let rank = ordered.length; rank >= 1; rank--) {
-      const { value, index } = ordered[rank - 1];
-      const [p, scale] = decimalRatio(value);
+      const { ratio: [p, scale], index } = ordered[rank - 1];
       const candidate = p * count;
       const candidateScale = scale * BigInt(rank);
       // Keep the running minimum of m * p / rank. Compare before display rounding.
@@ -703,6 +716,6 @@
   const api = Object.freeze({
     bandCdf, bhAdjust, bhCutoffs, bhLaw, bhOutcome, firstCrossingReportProbability, gaussianCdf, splitBandCdf,
   });
-  if (typeof module === "object" && module.exports) module.exports = api;
+  if (typeof module === "object" && module.exports) module.exports = Object.freeze({ ...api, bhAdjustDecimals, decimalRatio });
   else root.FalseDiscoveryCliff = api;
 })(globalThis);

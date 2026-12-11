@@ -1,12 +1,20 @@
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
-const { existsSync, mkdtempSync, rmSync, writeFileSync } = require('node:fs');
+const { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
 
 const cli = path.join(__dirname, '..', 'bin', 'fdr-cliff.js');
 const run = (...args) => spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8' });
+
+function applyFixture(t, name, csv) {
+  const directory = mkdtempSync(path.join(tmpdir(), 'fdr-cliff-cli-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const input = path.join(directory, name);
+  writeFileSync(input, csv);
+  return { input, output: path.join(directory, 'adjusted.csv'), reportPath: path.join(directory, 'readout.md') };
+}
 
 test('prints the summary for three unequal effects', () => {
   const { status, stdout } = run('--tests', '24', '--effects', '1,2,3');
@@ -145,4 +153,52 @@ test('rejects design targets above one before rounding', () => {
     assert.match(stdout, /BH target q = 1\./);
     assert.match(stdout, /\n\s+24\s+1\.000000\n$/);
   }
+});
+
+test('uses the full source precision of decimal-comma bounds in grouped apply', (t) => {
+  const { input, output } = applyFixture(t, 'warehouse.csv', '\uFEFFExperiment;Metric; P.VALUE ;Samples\r\n'
+    + 'Payments;Authorization;≤2,5000000000000001e-2;12.500\r\n'
+    + 'Search;Suggestions;<0,00625;9.500\r\n'
+    + 'Payments;Order retries;0,21;12.100\r\n'
+    + 'Search;Search conversion;0,021;9.200\r\n'
+    + 'Search;Empty queries;;8.820\r\n');
+  const { status, stdout, stderr } = run('--apply', input, '--group-column', 'experiment',
+    '--keep-missing', '--details', '--out', output);
+  assert.equal(status, 0, stderr);
+  assert.match(stdout, /rejected 2 of 5 tests across 2 families \(1 without a p-value\)/);
+  assert.match(stdout, /^Payments,Authorization,"≤2,5000000000000001e-2",12\.500,0\.05,false,true$/m);
+  assert.match(stdout, /^Search,Suggestions,"<0,00625",9\.500,0\.01875,true,true$/m);
+});
+
+test('ranks p-values that round to the same number using the source decimals', (t) => {
+  const { input, output } = applyFixture(t, 'experiment.csv',
+    'Metric;P-Value\nLarger;<=0,050000000000000001\nSmaller;0,05\n');
+  const { status, stdout, stderr } = run('--apply', input, '--details', '--out', output);
+  assert.equal(status, 0, stderr);
+  assert.match(stdout, /rejected 0 of 2 tests/);
+  assert.match(stdout, /^Larger,"<=0,050000000000000001",0\.05,false,true$/m);
+  assert.match(stdout, /^Smaller,"0,05",0\.05,false,false$/m);
+});
+
+test('retains a subnormal CSV target and bound in BH decisions and report labels', (t) => {
+  const { input, output, reportPath } = applyFixture(t, 'rare-event.csv',
+    'Family;Metric;P-Value\nSupply;Return errors;≤6,0e-324\n');
+  const args = ['--apply', input, '--group-column', 'Family', '--q', '4e-324'];
+  const result = run(...args, '--details', '--out', output);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /q = 4e-324 rejected 0 of 1 test/);
+  assert.match(result.stdout, /^Supply,Return errors,"≤6,0e-324",5e-324,false,true$/m);
+
+  const report = run(...args, '--readout', '--out', reportPath);
+  assert.equal(report.status, 0, report.stderr);
+  assert.match(report.stdout, /^0 discoveries in 1 experiment\./);
+  assert.match(readFileSync(reportPath, 'utf8'), /BH target q = 4e-324 within each experiment/);
+});
+
+test('points to an underflowing censored cell and explains how to fix it', (t) => {
+  const { input, output } = applyFixture(t, 'rare-event.csv', 'Metric;P-Value\nReturn errors;<1,0e-400\n');
+  const { status, stderr } = run('--apply', input, '--out', output);
+  assert.equal(status, 2, stderr);
+  assert.match(stderr, /line 2, column 2 \("P-Value"\).*too small.*supply a representable p-value/i);
+  assert.equal(existsSync(output), false);
 });

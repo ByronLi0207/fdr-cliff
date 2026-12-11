@@ -1,7 +1,7 @@
 "use strict";
 
 const { closeSync, openSync, readFileSync, unlinkSync, writeFileSync } = require("node:fs");
-const { bhAdjust } = require("../docs/core.js");
+const { bhAdjustDecimals, decimalRatio } = require("../docs/core.js");
 
 const defaultPColumns = ["p_value", "p.value", "p-value", "p value"];
 const outputColumns = ["p_adjusted", "rejected"];
@@ -23,19 +23,41 @@ function detectSeparator(text, lineLabel, pNames, groupName) {
   }
   if (!semicolons) return ",";
   // A delimiter character can also occur in an unquoted header of the other dialect.
-  const headerNames = separator => {
+  const probe = separator => {
+    const rows = csvRows(text, lineLabel, separator);
     try {
-      return csvRows(text, lineLabel, separator).next().value?.cells.map(cell => cell.trim().toLowerCase()) ?? [];
+      const header = rows.next().value;
+      const names = header?.cells.map(cell => cell.trim().toLowerCase()) ?? [];
+      return { header, rows, group: names.includes(groupName), pIndex: names.findIndex(name => pNames.includes(name)) };
     } catch {
-      return [];
+      return { group: false, pIndex: -1 };
     }
   };
-  const commaNames = headerNames(",");
-  const semicolonNames = headerNames(";");
-  for (const name of [groupName, ...pNames]) {
-    const commaMatch = commaNames.includes(name);
-    const semicolonMatch = semicolonNames.includes(name);
-    if (commaMatch !== semicolonMatch) return commaMatch ? "," : ";";
+  const comma = probe(",");
+  const semicolon = probe(";");
+  if (comma.group !== semicolon.group) return comma.group ? "," : ";";
+  const commaMatches = comma.pIndex !== -1;
+  const semicolonMatches = semicolon.pIndex !== -1;
+  if (commaMatches !== semicolonMatches) return commaMatches ? "," : ";";
+  if (commaMatches) {
+    const widthsMatch = ({ header, rows }) => {
+      try {
+        for (const row of rows) {
+          if (row.cells.length !== header.cells.length) return false;
+        }
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    const commaFits = widthsMatch(comma);
+    const semicolonFits = widthsMatch(semicolon);
+    if (commaFits !== semicolonFits) return commaFits ? "," : ";";
+    if (commaFits) {
+      const { header, pIndex } = comma;
+      throw new Error(`${lineLabel} ${header.lines[pIndex]}, column ${pIndex + 1} (${JSON.stringify(header.cells[pIndex])}): ambiguous CSV delimiter. `
+        + "Both commas and semicolons fit this file. Quote headers containing those characters or add sep=, or sep=; on the first line.");
+    }
   }
   return semicolons > commas ? ";" : ",";
 }
@@ -85,6 +107,14 @@ function probability(text, location, underflowAdvice = "") {
   return value;
 }
 
+function csvTarget(target) {
+  const text = target.trim();
+  const display = String(probability(text, "--q"));
+  const [original, originalScale] = decimalRatio(text);
+  const [rounded, roundedScale] = decimalRatio(display);
+  return original * roundedScale === rounded * originalScale ? display : text;
+}
+
 function encodeRow(cells) {
   return cells.map(cell => {
     const text = String(cell);
@@ -115,7 +145,7 @@ function writeNewFile(output, content) {
 }
 
 function applyCsv(input, output, pColumn, target = "0.05", groupColumn, keepMissing = false, checkHeader) {
-  const q = probability(target.trim(), "--q");
+  const q = csvTarget(target);
   if (pColumn?.trim() === "") throw new Error("--p-column requires a nonblank header name");
   const groupName = groupColumn?.trim().toLowerCase();
   if (groupName === "") throw new Error("--group-column requires a nonblank header name");
@@ -130,11 +160,23 @@ function applyCsv(input, output, pColumn, target = "0.05", groupColumn, keepMiss
     throw new Error(`${inputLabel}input must be a UTF-8 CSV file${grouped ? ". Export the input as UTF-8 CSV." : ""}`);
   }
   const pNames = pColumn === undefined ? defaultPColumns : [pColumn.trim().toLowerCase()];
-  const separator = detectSeparator(text, lineLabel, pNames, groupName);
+  const directive = /^sep=([;,])(?=\r|\n|$)/i.exec(text);
+  // Keep the line ending so diagnostics continue to count the directive line.
+  if (directive) text = text.slice(directive[0].length);
+  const separator = directive?.[1] ?? detectSeparator(text, lineLabel, pNames, groupName);
   const rows = csvRows(text, lineLabel, separator);
   const header = rows.next().value;
   if (!header) throw new Error(`${lineLabel} 1, column 1: expected a CSV header`);
   const names = header.cells.map(cell => cell.trim().toLowerCase());
+  if (pColumn === undefined && !names.includes(defaultPColumns[0])) {
+    const first = names.findIndex(name => pNames.includes(name));
+    const other = names.findIndex(name => name !== names[first] && pNames.includes(name));
+    if (other !== -1) {
+      throw new Error(`${lineLabel} ${header.lines[other]}, column ${other + 1} (${JSON.stringify(header.cells[other])}): `
+        + `ambiguous p-value header, also found column ${first + 1} (${JSON.stringify(header.cells[first])}). `
+        + "Select the intended header with --p-column or rename the intended column to p_value.");
+    }
+  }
   const selectedColumn = pColumn ?? defaultPColumns.find(column => names.includes(column)) ?? defaultPColumns[0];
   const name = selectedColumn.trim().toLowerCase();
   checkHeader?.(header, names, selectedColumn);
@@ -148,8 +190,7 @@ function applyCsv(input, output, pColumn, target = "0.05", groupColumn, keepMiss
   }
   const duplicate = names.indexOf(name, pIndex + 1);
   if (duplicate !== -1) {
-    const advice = grouped ? `. Rename column ${duplicate + 1} so the headers are distinct.` : "";
-    throw new Error(`${lineLabel} ${header.lines[duplicate]}, column ${duplicate + 1}: duplicate p-value header${advice}`);
+    throw new Error(`${lineLabel} ${header.lines[duplicate]}, column ${duplicate + 1}: duplicate p-value header. Rename column ${duplicate + 1} so the headers are distinct.`);
   }
   const groupIndex = names.indexOf(groupName);
   if (grouped) {
@@ -187,27 +228,33 @@ function applyCsv(input, output, pColumn, target = "0.05", groupColumn, keepMiss
     }
     if (cells.length > names.length) {
       const punctuation = separator === ";" ? "semicolons" : "commas";
-      throw new Error(`${lineLabel} ${lines[names.length]}, column ${names.length + 1}: unexpected field. Quote values containing ${punctuation}.`);
+      const advice = separator === "," && names.length === 1
+        ? "Use a decimal point in this p-value column, or add sep=; on the first line for decimal commas."
+        : `Quote values containing ${punctuation}.`;
+      throw new Error(`${lineLabel} ${lines[names.length]}, column ${names.length + 1}: unexpected field. ${advice}`);
     }
     const location = `${lineLabel} ${lines[pIndex]}, column ${pIndex + 1} (${JSON.stringify(header.cells[pIndex])})`;
     const value = cells[pIndex].trim();
     if (value) {
-      const underflowAdvice = grouped ? ". Supply a representable p-value from the source analysis." : "";
       const bound = /^(<=?|≤)\s*/.exec(value);
-      const numeric = bound ? value.slice(bound[0].length) : value;
-      const p = probability(separator === ";" ? numeric.replace(",", ".") : numeric, location, underflowAdvice);
+      let numeric = bound ? value.slice(bound[0].length) : value;
+      if (separator === ";") numeric = numeric.replace(",", ".");
+      const underflowAdvice = bound
+        ? ". Supply a representable p-value or use a larger upper bound, such as <1e-323."
+        : ". Supply a representable p-value from the source analysis.";
+      const p = probability(numeric, location, underflowAdvice);
       if (bound?.[1] === "<" && p === 0) {
         throw new Error(`${location}: a strict upper bound must be greater than zero for a p-value from 0 to 1.`);
       }
       if (bound) censored.add(records.length);
-      pvalues.push(p);
+      pvalues.push(numeric);
     } else {
       if (!keepMissing) {
         throw new Error(`${location}: missing p-value. Fill in this cell with a p-value from 0 to 1, or use --keep-missing for an unavailable test.`);
       }
       unavailable.add(records.length);
       // A unit p-value keeps the family size without changing other ranks below 1.
-      pvalues.push(1);
+      pvalues.push("1");
     }
     if (grouped) {
       const family = cells[groupIndex].trim();
@@ -225,9 +272,9 @@ function applyCsv(input, output, pColumn, target = "0.05", groupColumn, keepMiss
     throw new Error(`${lineLabel} ${header.endLine + 1}, column ${pIndex + 1}: expected at least one data row`);
   }
 
-  const result = grouped ? new Array(records.length) : bhAdjust(pvalues, q);
+  const result = grouped ? new Array(records.length) : bhAdjustDecimals(pvalues, q);
   for (const indices of groups.values()) {
-    const adjusted = bhAdjust(indices.map(index => pvalues[index]), q);
+    const adjusted = bhAdjustDecimals(indices.map(index => pvalues[index]), q);
     for (const [position, index] of indices.entries()) {
       result[index] = adjusted[position];
     }
@@ -258,4 +305,4 @@ function applyCsv(input, output, pColumn, target = "0.05", groupColumn, keepMiss
   return { ...summary, csv: content };
 }
 
-module.exports = { applyCsv, csvRows, defaultPColumns, censoredColumn, encodeRow, outputColumns, probability, writeNewFile };
+module.exports = { applyCsv, csvRows, csvTarget, defaultPColumns, censoredColumn, encodeRow, outputColumns, probability, writeNewFile };

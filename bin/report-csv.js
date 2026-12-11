@@ -362,6 +362,16 @@ function writeReport(rows, { input, output, columns, group, q, ciLevel, includeP
       }
       adjusted = probability(p, location(row, adjustedIndex), ". Supply a representable adjusted p-value.");
     }
+    let censored;
+    if (markdownReport && hasCensored) {
+      censored = cells[censoredIndex].trim().toLowerCase();
+      if (missing && censored) {
+        throw new Error(`${location(row, censoredIndex)}: Leave this cell blank when the adjusted p-value and decision are blank.`);
+      }
+      if (!missing && censored !== "true" && censored !== "false") {
+        throw new Error(`${location(row, censoredIndex)}: Enter true for a p-value bound or false for an exact p-value.`);
+      }
+    }
     const discovery = rejected === "true";
     let role = includePlanned ? requireCell(mapped.role) : undefined;
     const planned = includePlanned && ["primary", "guardrail"].includes(role.toLowerCase());
@@ -407,7 +417,7 @@ function writeReport(rows, { input, output, columns, group, q, ciLevel, includeP
     const adjustedValue = missing ? "—" : Number(adjusted.toPrecision(3));
     const keyValues = keyIndices.map(index => cells[index]);
     const details = {
-      labels: [metric, role], change, unit: unitLabel, adjustedValue, keyValues, comparison, censored: cells[censoredIndex],
+      labels: [metric, role], change, unit: unitLabel, adjustedValue, keyValues, comparison, censored,
     };
     if (includePlanned) {
       let decision = "No discovery";

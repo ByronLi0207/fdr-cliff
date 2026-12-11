@@ -82,6 +82,26 @@ test('preserves the censored flag in Markdown reports from raw and adjusted inpu
   assert.match(report, /^\| Checkout \| .* \| true \|$/m);
 });
 
+test('validates stored censor flags before writing a Markdown report', async t => {
+  const cases = [
+    ['unrecognized flag', '<.001,.001,true,yes', /Enter true for a p-value bound or false for an exact p-value/],
+    ['missing flag for a computed test', '<.001,.001,true,', /Enter true for a p-value bound or false for an exact p-value/],
+    ['flag for an unavailable test', ',,,true', /Leave this cell blank when the adjusted p-value and decision are blank/],
+  ];
+  for (const [name, results, advice] of cases) {
+    await t.test(name, subtest => {
+      const { exists, run, write } = workspace(subtest);
+      write('adjusted.csv', `${header},p_adjusted,rejected,p_value_censored\r\n`
+        + `A,"Search |\r\nresults",primary,lower,1250,1270,2.32,pp,1.06,3.58,${results}\r\n`);
+      const result = run('--report', 'adjusted.csv', '--q', '0.05', '--include-planned', '--out', 'report.md');
+      assert.equal(result.status, 2, result.stdout);
+      assert.match(result.stderr, /"adjusted\.csv": line 3, column 14 \("p_value_censored"\):/);
+      assert.match(result.stderr, advice);
+      assert.equal(exists('report.md'), false);
+    });
+  }
+});
+
 test('reports the same discoveries from raw or adjusted CSV, with worsening guardrails first', t => {
   const { write, read, run } = workspace(t);
   write('input.csv', sample);
