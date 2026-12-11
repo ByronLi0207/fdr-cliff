@@ -136,6 +136,23 @@ test('retains missing planned guardrails for variants present in the weekly read
   }
 });
 
+test('rejects an absent planned variant in weekly summaries with or without review details', t => {
+  const { write, exists, run } = workspace(t);
+  write('readout.csv', [readoutHeader, 'E1,B,retry,guardrail,higher,Operations,,,pp,.1,.2']);
+  write('plan.csv', [planHeader, 'E1,B,retry,.30,pp', 'E1,C,retry,.30,pp']);
+  const options = ['--guardrail-plan', 'plan.csv', '--weekly-summary', '--format', 'markdown'];
+
+  for (const [output, flags] of [['week.md', []], ['week-with-details.md', ['--review-details']]]) {
+    const result = run(...options, ...flags, '--out', output);
+    assert.equal(result.status, 2, result.stdout);
+    assert.ok(result.stderr.includes('"plan.csv": line 3, column 3 ("metric_key")'), result.stderr);
+    assert.ok(result.stderr.includes('no guardrail result matches planned key ["E1","C","retry"] in "readout.csv"'), result.stderr);
+    assert.match(result.stderr, /add the missing guardrail result or correct the result keys/i);
+    assert.equal(result.stdout, '');
+    assert.equal(exists(output), false);
+  }
+});
+
 test('hands off guardrail issues with source keys, owners, and interval limits', t => {
   const { write, read, run } = workspace(t);
   write('readout.csv', [
@@ -156,9 +173,10 @@ test('hands off guardrail issues with source keys, owners, and interval limits',
     '0007,00C,retry_rate,.2,pp',
     '0008,00B,retry_rate,.2,pp',
   ]);
-  const options = ['--guardrail-plan', 'register.csv', '--review-details', '--ci-level', '90'];
+  const register = ['--guardrail-plan', 'register.csv'];
+  const options = ['--review-details', '--ci-level', '90'];
   const csv = path.join('out', 'issues.csv');
-  checkOutput(run(...options, '--out', csv), '3 of 4 guardrails need review.', csv);
+  checkOutput(run(...register, ...options, '--out', csv), '3 of 4 guardrails need review.', csv);
   // 1150 <= 1250 < 1280 crosses. Even the best pass-rate change is below -.5.
   // One interval is incomplete. The other retry interval ends exactly at .2 and is within its limit.
   assert.equal(read(csv), [
@@ -170,9 +188,11 @@ test('hands off guardrail issues with source keys, owners, and interval limits',
   ].join('\r\n'));
 
   const standalone = path.join('out', 'issues.md');
-  checkOutput(run(...options, '--format', 'markdown', '--out', standalone), '3 of 4 guardrails need review.', standalone);
+  checkOutput(run(...register, ...options, '--format', 'markdown', '--out', standalone), '3 of 4 guardrails need review.', standalone);
+  const batch = 'batch.csv';
+  checkOutput(run(...register, '--filter-plan', '--out', batch), 'Kept 4 of 5 plan rows for this readout.', batch);
   const weekly = path.join('out', 'week.md');
-  const combined = run(...options, '--weekly-summary', '--format', 'markdown', '--out', weekly);
+  const combined = run('--guardrail-plan', batch, ...options, '--weekly-summary', '--format', 'markdown', '--out', weekly);
   checkOutput(combined, '1 of 2 variants need review. 3 of 4 guardrails need review.', weekly);
   const issueTable = markdown => markdown.split('\n').filter(line => line.startsWith('|')).slice(-5);
   const details = read(standalone);

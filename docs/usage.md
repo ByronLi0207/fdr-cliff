@@ -308,10 +308,21 @@ For a meeting handoff in Markdown, add `--format markdown` and use `--out week.m
 
 Run from the cloned repository root. The [synthetic readout](../examples/seller-onboarding.csv) has 240 results for 20 seller onboarding experiments, with two variants and six metrics per variant. It uses percentage points (`pp`), milliseconds (`ms`) and support tickets per 1,000 applicants (`tickets/1k`). Use its [column mapping](../examples/seller-onboarding-columns.json) and [synthetic plan](../examples/seller-onboarding-plan.csv). The plan also covers four experiments still in progress.
 
-Write one Markdown file with the weekly variant table and a list of guardrails to follow up on.
+Confirm that the readout includes every variant expected this week, then filter the plan to those variants.
 
 ```sh
-node bin/fdr-cliff.js --apply examples/seller-onboarding.csv --group-column experiment_code --report-columns examples/seller-onboarding-columns.json --guardrail-plan examples/seller-onboarding-plan.csv --weekly-summary --review-details --format markdown --out seller-week.md
+node bin/fdr-cliff.js --apply examples/seller-onboarding.csv --group-column experiment_code --report-columns examples/seller-onboarding-columns.json --guardrail-plan examples/seller-onboarding-plan.csv --filter-plan --out seller-batch-plan.csv
+```
+
+```text
+Kept 120 of 144 plan rows for this readout.
+Open "seller-batch-plan.csv" for the batch plan CSV.
+```
+
+Write one Markdown file with the weekly variant table and a list of guardrails to follow up on. The weekly summary requires a matching result for every row in the supplied plan.
+
+```sh
+node bin/fdr-cliff.js --apply examples/seller-onboarding.csv --group-column experiment_code --report-columns examples/seller-onboarding-columns.json --guardrail-plan seller-batch-plan.csv --weekly-summary --review-details --format markdown --out seller-week.md
 ```
 
 ```text
@@ -343,7 +354,7 @@ Experiment key,Variant key,Metric key,Metric,Owner,Interval low,Interval high,Pl
 SELL-007,C,verify_p95,Verification API p95 latency,Marketplace Support,39.988,68.212,30,Higher,ms,Beyond limit,95%
 ```
 
-The issue list includes intervals that cross a limit, intervals fully beyond a limit, and rows with an incomplete interval. It uses the owner from each guardrail row and falls back to the variant owner when that cell is blank. The plan may contain variants absent from the readout. For variants in the readout, each planned guardrail must have a matching result row. To get the issue list alone in Markdown, use `--format markdown` and `--out seller-issues.md` in the last command.
+The issue list includes intervals that cross a limit, intervals fully beyond a limit, and rows with an incomplete interval. It uses the owner from each guardrail row and falls back to the variant owner when that cell is blank. When you run `--review-details` on its own, the plan may include variants absent from the readout. Each planned guardrail for a variant in the readout must have a matching result row. To get the issue list alone in Markdown, use `--format markdown` and `--out seller-issues.md` in the last command.
 
 ### Record a run
 
