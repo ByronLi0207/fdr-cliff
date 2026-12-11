@@ -1,0 +1,6 @@
+﻿experiment_key;variant_key;metric_key;limit;unit;Approval note
+SEAL-042;B;leak_reject;0,25;pp;"Thursday review; line 2"
+SEAL-042;B;cycle_time;8,0;ms;
+SEAL-042;C;leak_reject;0,25;pp;
+SEAL-042;C;cycle_time;8,0;ms;
+SEAL-043;B;leak_reject;0,25;pp;Trial still running

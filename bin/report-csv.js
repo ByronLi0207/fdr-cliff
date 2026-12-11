@@ -2,7 +2,7 @@
 
 const { readFileSync } = require("node:fs");
 const { basename } = require("node:path");
-const { csvRows, encodeRow, outputColumns, censoredColumn, probability, writeNewFile } = require("./apply-csv.js");
+const { csvInput, csvRows, encodeRow, outputColumns, censoredColumn, probability, writeNewFile } = require("./apply-csv.js");
 const { version } = require("../package.json");
 
 const defaults = {
@@ -66,15 +66,22 @@ function readReportColumns(path) {
   return { ...fields, keys: [], ...mapping };
 }
 
-function readReportCsv(input) {
+function readCsvText(input) {
   const bytes = readFileSync(input);
-  let text;
   try {
-    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch {
     throw new Error(`${JSON.stringify(input)}: input must be a UTF-8 CSV file. Export the input as UTF-8 CSV.`);
   }
-  return csvRows(text, `${JSON.stringify(input)}: line`);
+}
+
+function readReportCsv(input) {
+  return csvRows(readCsvText(input), `${JSON.stringify(input)}: line`);
+}
+
+function readSourceCsv(input, group, column) {
+  return csvInput(readCsvText(input), `${JSON.stringify(input)}: line`,
+    [column.trim().toLowerCase()], group.trim().toLowerCase());
 }
 
 function markdown(text) {
@@ -82,13 +89,18 @@ function markdown(text) {
     .replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/[\\`*_{}\[\]|#!~]/g, "\\$&");
 }
 
-function readNumber(text, location, count = false) {
-  const plain = text.trim().replace(/,/g, "");
+function readNumber(text, location, { count = false, separator = "," } = {}) {
+  const localized = separator === ";";
+  const source = text.trim();
+  const numeric = localized ? source.replace(",", ".") : source;
+  const plain = numeric.replace(/,/g, "");
   const value = Number(plain);
-  const advice = count ? 'Enter a positive whole number, such as 1250 or "1,250".'
-    : 'Use a finite number with a decimal point and quote grouped thousands, such as "1,250.25".';
-  if (!/^[+-]?(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(text.trim())
+  if ((localized && numeric.includes(","))
+    || !/^[+-]?(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(numeric)
     || !Number.isFinite(value) || (count && (!Number.isSafeInteger(value) || value <= 0))) {
+    const advice = localized ? "Use a finite number with a decimal comma or point and no thousands separators, such as 0,25."
+      : count ? 'Enter a positive whole number, such as 1250 or "1,250".'
+        : 'Use a finite number with a decimal point and quote grouped thousands, such as "1,250.25".';
     throw new Error(`${location}: ${advice}`);
   }
   return { value, plain };
@@ -104,7 +116,7 @@ function counted(count, singular, plural = `${singular}s`) {
   return `${count} ${count === 1 ? singular : plural}`;
 }
 
-function reportTable(rows, input, kind = "report") {
+function reportTable(rows, input, kind = "report", separator = ",") {
   const lineLabel = `${JSON.stringify(input)}: line`;
   const iterator = rows[Symbol.iterator]();
   const header = iterator.next().value;
@@ -128,7 +140,8 @@ function reportTable(rows, input, kind = "report") {
         throw new Error(`${location(row, cells.length)}: missing field. Add the missing field to match the header.`);
       }
       if (cells.length > names.length) {
-        throw new Error(`${lineLabel} ${row.lines[names.length]}, column ${names.length + 1}: unexpected field. Quote values containing commas.`);
+        const punctuation = separator === ";" ? "semicolons" : "commas";
+        throw new Error(`${lineLabel} ${row.lines[names.length]}, column ${names.length + 1}: unexpected field. Quote values containing ${punctuation}.`);
       }
       yield row;
     }
@@ -150,7 +163,8 @@ function displayUnit(unit) {
 }
 
 function readGuardrailPlan(path, allowEmpty = false) {
-  const table = reportTable(readReportCsv(path), path, "plan");
+  const { rows, separator, directive } = readSourceCsv(path, "experiment_key", "limit");
+  const table = reportTable(rows, path, "plan", separator);
   const keys = ["experiment_key", "variant_key", "metric_key"];
   const indices = keys.map(name => table.find(name, `Name the plan column ${name}.`));
   const limitIndex = table.find("limit", "Add the maximum allowed worsening in a column named limit.");
@@ -161,7 +175,7 @@ function readGuardrailPlan(path, allowEmpty = false) {
     const key = guardrailKey(rowKeys);
     const location = table.location(row, indices[2]);
     if (plan.has(key)) throw new Error(`${location}: duplicate guardrail key ${key}. Keep one limit per experiment, variant, and metric.`);
-    const limit = readNumber(row.cells[limitIndex], table.location(row, limitIndex));
+    const limit = readNumber(row.cells[limitIndex], table.location(row, limitIndex), { separator });
     if (limit.value < 0) {
       throw new Error(`${table.location(row, limitIndex)}: enter a nonnegative limit. The result's bad direction sets the sign.`);
     }
@@ -174,7 +188,7 @@ function readGuardrailPlan(path, allowEmpty = false) {
   if (!allowEmpty && !plan.size) {
     throw new Error(`${table.lineLabel} ${table.header.endLine + 1}, column ${indices[0] + 1}: add at least one guardrail plan row.`);
   }
-  return { limits: plan, header: table.header.cells };
+  return { limits: plan, header: table.header.cells, separator, directive };
 }
 
 function guardrailIndices({ header, find, location }, groupIndex, variantKey, metricKey) {
@@ -382,7 +396,7 @@ function writeReport(rows, { input, output, columns, group, q, ciLevel, includeP
 
     const number = (field, count = false, allowBlank = missing) => {
       const text = cells[mapped[field]];
-      return allowBlank && !text.trim() ? null : readNumber(text, location(row, mapped[field]), count);
+      return allowBlank && !text.trim() ? null : readNumber(text, location(row, mapped[field]), { count });
     };
     const metric = markdownReport ? requireCell(mapped.metric) : "";
     role ??= requireCell(mapped.role);
@@ -534,7 +548,7 @@ function writeReport(rows, { input, output, columns, group, q, ciLevel, includeP
 }
 
 module.exports = {
-  checkMarkdownHeaders, readReportCsv, readReportColumns, writeDiscoveryReadout, writeReport,
+  checkMarkdownHeaders, readReportCsv, readSourceCsv, readReportColumns, writeDiscoveryReadout, writeReport,
   reportTable, guardrailKey, guardrailIndices, readGuardrailPlan, findPlannedGuardrail, requireMatchedPlan,
   readNumber, checkInterval, readDirection, displayUnit, compareGuardrail, limitText, markdown, signed,
 };

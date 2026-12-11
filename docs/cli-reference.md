@@ -330,6 +330,8 @@ The checkout metric uses percentage points. The plan covers payment failures in 
 
 The owner and date headers default to `owner_team` and `readout_date`. Map other headers with `owner` and `date` in the column mapping. The primary label comes from `metric`, or the header mapped to it when supplied. Headers ignore case and surrounding spaces. Quote grouped numbers such as `"1,250"` and use a decimal point. For Excel, import numeric-looking keys as Text to keep leading zeros.
 
+The weekly commands also accept semicolon-delimited readouts and plans, with or without a first-line `sep=;` directive. In those files, use a decimal comma or point and omit thousands separators. The filtered plan keeps its original delimiter and limit cell text.
+
 For a meeting handoff in Markdown, add `--format markdown` and use `--out week.md` in place of the CSV options. The Markdown report shows shared units, the source confidence level, and file names above the table. The CSV includes a `Source CI level` column. Use `--ci-level` to label the intervals supplied in the readout. For example, use `--ci-level 90` for a readout with 90% intervals. The command compares the supplied endpoints as written.
 
 ### Share the guardrails that need review
@@ -383,6 +385,36 @@ SELL-007,C,verify_p95,Verification API p95 latency,Marketplace Support,39.988,68
 ```
 
 The issue list includes intervals that cross a limit, intervals fully beyond a limit, and rows with an incomplete interval. It uses the owner from each guardrail row and falls back to the variant owner when that cell is blank. When you run `--review-details` on its own, the plan may include variants absent from the readout. Each planned guardrail for a variant in the readout must have a matching result row. To get the issue list alone in Markdown, use `--format markdown` and `--out seller-issues.md` in the last command.
+
+List source headers under `keys` in the column mapping to carry values such as inspection lot IDs into the issue table. Import those columns as Text in Excel to keep leading zeros.
+
+#### Review a packaging line trial
+
+Use the semicolon-delimited [seal trial readout](../examples/seal-readout.csv), [guardrail register](../examples/seal-register.csv), and [column mapping](../examples/seal-readout-columns.json).
+
+```sh
+node bin/fdr-cliff.js --apply examples/seal-readout.csv --group-column 'Trial ID' \
+  --report-columns examples/seal-readout-columns.json --guardrail-plan examples/seal-register.csv \
+  --filter-plan --out seal-batch.csv
+node bin/fdr-cliff.js --apply examples/seal-readout.csv --group-column 'Trial ID' \
+  --report-columns examples/seal-readout-columns.json --guardrail-plan seal-batch.csv \
+  --weekly-summary --review-details --format markdown --out seal-week.md
+node bin/fdr-cliff.js --apply examples/seal-readout.csv --group-column 'Trial ID' \
+  --report-columns examples/seal-readout-columns.json --guardrail-plan seal-batch.csv \
+  --review-details --out seal-issues.csv
+```
+
+```text
+Kept 4 of 5 plan rows for this readout.
+Open "seal-batch.csv" for the batch plan CSV.
+1 of 2 variants need review. 2 of 4 guardrails need review.
+Open "seal-week.md" for the weekly Markdown report.
+2 of 4 guardrails need review.
+Open "seal-issues.csv" for the guardrail review CSV.
+Source intervals: 95% confidence. Readout: seal-readout.csv. Plan: seal-batch.csv. Columns: seal-readout-columns.json. fdr-cliff 0.1.0.
+```
+
+The issue CSV gives lot `000832` for the leak reject interval that crosses its limit and lot `000833` for the cycle time interval beyond its limit.
 
 ### Record a run
 

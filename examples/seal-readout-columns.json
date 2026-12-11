@@ -1,0 +1,16 @@
+{
+  "variantKey": "Setting ID",
+  "metricKey": "Response ID",
+  "metric": "Response",
+  "role": "Role",
+  "direction": "Worse if",
+  "owner": "Responsible team",
+  "date": "Review date",
+  "effect": "Estimate",
+  "unit": "Unit",
+  "low": "Lower 95%",
+  "high": "Upper 95%",
+  "keys": [
+    "Inspection lot"
+  ]
+}

@@ -3,7 +3,7 @@
 const { basename } = require("node:path");
 const { encodeRow, writeNewFile } = require("./apply-csv.js");
 const {
-  readReportCsv, reportTable, guardrailKey, guardrailIndices, readGuardrailPlan, findPlannedGuardrail, requireMatchedPlan,
+  readSourceCsv, reportTable, guardrailKey, guardrailIndices, readGuardrailPlan, findPlannedGuardrail, requireMatchedPlan,
   readNumber, checkInterval, readDirection, displayUnit, compareGuardrail, limitText, markdown, signed,
 } = require("./report-csv.js");
 const { version } = require("../package.json");
@@ -11,11 +11,12 @@ const { version } = require("../package.json");
 const mappingAdvice = "Rename the column or select a header with --report-columns.";
 
 function readReadout(input, columns, group) {
-  const table = reportTable(readReportCsv(input), input, "readout");
+  const { rows, separator } = readSourceCsv(input, group, columns.role);
+  const table = reportTable(rows, input, "readout", separator);
   const groupIndex = table.find(group, "Choose the experiment key with --group-column.");
   const keys = guardrailIndices(table, groupIndex, columns.variantKey, columns.metricKey);
   const role = table.find(columns.role, mappingAdvice);
-  return { table, keys, role };
+  return { table, keys, role, separator };
 }
 
 function readKeys(table, row, indices) {
@@ -27,21 +28,22 @@ function visibleColumns(headings, rows) {
   return headings.map((_, i) => i).filter(i => !rows.length || rows.some(row => String(row[i]).trim() !== ""));
 }
 
-function writeCsv(output, headings, rows) {
+function writeCsv(output, headings, rows, { separator = ",", directive } = {}) {
   const visible = visibleColumns(headings, rows);
-  const csv = [headings, ...rows].map(row => encodeRow(visible.map(i => row[i]))).join("\r\n");
-  writeNewFile(output, `\uFEFF${csv}\r\n`);
+  const records = [headings, ...rows].map(row => encodeRow(visible.map(i => row[i]), separator));
+  if (directive) records.unshift(directive);
+  writeNewFile(output, `\uFEFF${records.join("\r\n")}\r\n`);
 }
 
 const tableRow = cells => `| ${cells.map(markdown).join(" | ")} |`;
 
-function issueTable(issues) {
+function issueTable(issues, sourceHeadings) {
   if (!issues.length) return ["No guardrail issues found.", ""];
   const units = new Set(issues.map(issue => issue.unit));
   const [sharedUnit] = units.size === 1 ? units : [];
-  const headings = ["Experiment key", "Variant key", "Guardrail", "Owner", "Interval", "Planned limit", "Limit check"];
-  const rows = issues.map(({ keys, label, owner, unit, low, high, limit, direction, status }) => [
-    ...keys.slice(0, 2), label && label !== keys[2] ? `${label} (${keys[2]})` : keys[2], owner,
+  const headings = ["Experiment key", "Variant key", "Guardrail", "Owner", ...sourceHeadings, "Interval", "Planned limit", "Limit check"];
+  const rows = issues.map(({ keys, label, owner, sourceKeys, unit, low, high, limit, direction, status }) => [
+    ...keys.slice(0, 2), label && label !== keys[2] ? `${label} (${keys[2]})` : keys[2], owner, ...sourceKeys,
     `${low || high ? `[${signed(low)}, ${signed(high)}]` : "—"}${sharedUnit ? "" : ` ${unit}`}`,
     limitText({ limit, direction }), status,
   ]);
@@ -55,7 +57,7 @@ function issueTable(issues) {
 
 function filterPlan({ input, output, columns, group, plan }) {
   const { table, keys, role } = readReadout(input, columns, group);
-  const { header, limits } = readGuardrailPlan(plan, true);
+  const { header, limits, separator, directive } = readGuardrailPlan(plan, true);
   const armKeyIndices = keys.slice(0, 2);
   const variants = new Set();
   for (const row of table.records()) {
@@ -68,12 +70,12 @@ function filterPlan({ input, output, columns, group, plan }) {
     entry.matched = true;
   }
   const rows = Array.from(limits.values()).filter(entry => variants.has(entry.armKey)).map(entry => entry.cells);
-  writeCsv(output, header, rows);
+  writeCsv(output, header, rows, { separator, directive });
   return `Kept ${rows.length} of ${limits.size} plan rows for this readout.`;
 }
 
 function writeWeeklyReport({ input, output, columns, group, plan, ciLevel, markdownReport, weeklySummary, reviewDetails, runRecord, mapping }) {
-  const { table, keys, role } = readReadout(input, columns, group);
+  const { table, keys, role, separator } = readReadout(input, columns, group);
   const { limits } = readGuardrailPlan(plan, true);
   const armKeyIndices = keys.slice(0, 2);
   const fields = ["owner", "date", "effect", "low", "high", "unit", "direction"];
@@ -81,6 +83,11 @@ function writeWeeklyReport({ input, output, columns, group, plan, ciLevel, markd
   if (columns.metric !== "metric" || table.header.cells.some(cell => cell.trim().toLowerCase() === "metric")) {
     mapped.metric = table.find(columns.metric, mappingAdvice);
   }
+  const issueColumns = reviewDetails
+    ? [...new Set(columns.keys.map(name => table.find(name, mappingAdvice)))]
+      .filter(index => !keys.includes(index) && index !== mapped.owner && index !== mapped.metric)
+    : [];
+  const issueHeadings = issueColumns.map(index => table.header.cells[index].trim());
 
   const variants = new Map();
   const issues = [];
@@ -101,7 +108,7 @@ function writeWeeklyReport({ input, output, columns, group, plan, ciLevel, markd
 
     const number = field => {
       const text = cells[mapped[field]];
-      return text.trim() ? readNumber(text, table.location(row, mapped[field])) : null;
+      return text.trim() ? readNumber(text, table.location(row, mapped[field]), { separator }) : null;
     };
     const low = number("low");
     const high = number("high");
@@ -128,7 +135,8 @@ function writeWeeklyReport({ input, output, columns, group, plan, ciLevel, markd
     if (comparison.status === "Beyond limit") variant.beyond++;
     if (comparison.status === "No interval") variant.missing++;
     if (reviewDetails && comparison.status !== "Within limit") {
-      issues.push({ ...comparison, label: cells[mapped.metric]?.trim() ?? "", owner, variant });
+      const sourceKeys = issueColumns.map(index => cells[index]);
+      issues.push({ ...comparison, label: cells[mapped.metric]?.trim() ?? "", owner, sourceKeys, variant });
     }
   }
   requireMatchedPlan(limits, input, { variants, weeklySummary });
@@ -168,13 +176,13 @@ function writeWeeklyReport({ input, output, columns, group, plan, ciLevel, markd
     if (markdownReport) {
       writeNewFile(output, ["# Guardrails to review", "", `**${summary}**`, "",
         `Changes are variant minus control. ${markdown(settings)}`, markdown(source), "",
-        ...runRecord, ...(runRecord.length ? [""] : []), ...issueTable(issues)].join("\n"));
+        ...runRecord, ...(runRecord.length ? [""] : []), ...issueTable(issues, issueHeadings)].join("\n"));
       return { summary };
     }
-    const headings = ["Experiment key", "Variant key", "Metric key", "Metric", "Owner", "Interval low", "Interval high",
+    const headings = ["Experiment key", "Variant key", "Metric key", "Metric", "Owner", ...issueHeadings, "Interval low", "Interval high",
       "Planned limit", "Worse when", "Unit", "Limit check", ciHeading];
-    const rows = issues.map(({ keys, label, owner, low, high, limit, direction, unit, status }) => [
-      ...keys, label, owner, low?.plain ?? "", high?.plain ?? "", limit.plain,
+    const rows = issues.map(({ keys, label, owner, sourceKeys, low, high, limit, direction, unit, status }) => [
+      ...keys, label, owner, ...sourceKeys, low?.plain ?? "", high?.plain ?? "", limit.plain,
       direction === "higher" ? "Higher" : "Lower", unit, status, ciValue,
     ]);
     writeCsv(output, headings, rows);
@@ -210,7 +218,7 @@ function writeWeeklyReport({ input, output, columns, group, plan, ciLevel, markd
     tableRow(visible.map(i => mdHeadings[i])), tableRow(visible.map(() => "---")),
     ...mdRows.map(row => tableRow(visible.map(i => row[i]))), "",
   ];
-  if (reviewDetails) report.push("## Guardrails to review", "", ...issueTable(issues));
+  if (reviewDetails) report.push("## Guardrails to review", "", ...issueTable(issues, issueHeadings));
   writeNewFile(output, report.join("\n"));
   return { summary };
 }

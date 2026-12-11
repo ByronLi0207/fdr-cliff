@@ -1,0 +1,7 @@
+﻿Trial ID;Setting ID;Response ID;Response;Role;Worse if;Responsible team;Review date;Estimate;Unit;Lower 95%;Upper 95%;P-Value;Inspection lot
+SEAL-042;B;seal_pull;Seal pull strength;primary;;Process Engineering;2026-12-11;1,40;N;0,70;2,10;0,002;000831
+SEAL-042;B;leak_reject;"Leak rejects; end seam";guardrail;higher;Line Quality;2026-12-11;0,24;pp;0,06;0,34;0,012;000832
+SEAL-042;B;cycle_time;Cycle time;guardrail;higher;;2026-12-11;11,0;ms;9,5;12,5;0,001;000833
+SEAL-042;C;seal_pull;Seal pull strength;primary;;Process Engineering;2026-12-11;0,20;N;-0,10;0,50;0,18;000834
+SEAL-042;C;leak_reject;"Leak rejects; end seam";guardrail;higher;Line Quality;2026-12-11;0,12;pp;-0,01;0,25;0,25;000835
+SEAL-042;C;cycle_time;Cycle time;guardrail;higher;Line Operations;2026-12-11;2,0;ms;-1,0;5,0;0,24;000836

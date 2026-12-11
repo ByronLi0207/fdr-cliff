@@ -277,6 +277,62 @@ test('keeps variants without a complete primary result or guardrail plan and dro
   assert.doesNotMatch(read('week.md'), /pp \|/);
 });
 
+test('filters and reviews semicolon exports with decimal-comma intervals and limits', t => {
+  const { write, read, exists, run } = workspace(t);
+  const primary = 'LINE-1;B;cycle_time;primary;;Process Engineering;2026-12-07;-1,25;ms;-2,50;-0,50';
+  const crossing = 'LINE-1;B;reject_rate;guardrail;higher;;;;pp;-0,12;0,301';
+  const boundary = 'LINE-1;B;seal_strength;guardrail;lower;;;;N;-0,30;0,12';
+  const header = readoutHeader.replaceAll(',', ';');
+  write('readout.csv', ['\uFEFFsep=;', header, primary, crossing, boundary]);
+  const registerHeader = planHeader.replaceAll(',', ';') + ';Notes';
+  const relevant = [
+    'LINE-1;B;reject_rate;0,30;pp;"Check first shift; also retain lot records"',
+    'LINE-1;B;seal_strength;0,30;N;',
+  ];
+  write('register.csv', [registerHeader, ...relevant, 'LINE-1;C;reject_rate;0,30;pp;Next week']);
+
+  checkOutput(run('--guardrail-plan', 'register.csv', '--filter-plan', '--out', 'batch.csv'),
+    'Kept 2 of 3 plan rows for this readout.', 'batch.csv');
+  assert.deepEqual(read('batch.csv').replace(/^\uFEFF(?:sep=;\r?\n)?/, '').trimEnd().split(/\r?\n/),
+    [registerHeader, ...relevant]);
+
+  const args = ['--guardrail-plan', 'batch.csv', '--weekly-summary', '--review-details', '--format', 'markdown'];
+  checkOutput(run(...args, '--out', 'week.md'), '1 of 1 variant needs review. 1 of 2 guardrails needs review.', 'week.md');
+  const report = read('week.md');
+  assert.match(report, /cycle\\_time \| -1\.25 \\\[-2\.50, -0\.50\\\] \| 1 crossing \/ 2 \|/);
+  assert.match(report, /reject\\_rate.*\\\[-0\.12, \+0\.301\\\].*≤ \+0\.30.*Crosses limit/);
+  assert.doesNotMatch(report, /seal\\_strength/);
+
+  write('readout.csv', ['\uFEFFsep=;', header, primary, crossing.replace('0,301', '0,3,01'), boundary]);
+  const invalid = run(...args, '--out', 'invalid.md');
+  assert.equal(invalid.status, 2, invalid.stdout);
+  assert.match(invalid.stderr, /"readout\.csv": line 4, column 11 \("ci_high_pp"\)/);
+  assert.equal(exists('invalid.md'), false);
+});
+
+test('includes mapped inspection lots from guardrail rows in issue reports', t => {
+  const { write, read, run } = workspace(t);
+  write('readout.csv', [
+    `${readoutHeader},metric,Inspection lot`,
+    'LINE-1,B,cycle_time,primary,,Process Engineering,2026-12-07,-1.25,ms,-2.50,-.50,Cycle time,00031',
+    'LINE-1,B,reject_rate,guardrail,higher,,,,pp,-.12,.301,Reject rate,00042',
+  ]);
+  write('plan.csv', [planHeader, 'LINE-1,B,reject_rate,.30,pp']);
+  write('columns.json', [JSON.stringify({ keys: ['variant_key', 'metric_key', 'owner_team', ' inspection LOT ', 'Inspection lot'] })]);
+  const args = ['--guardrail-plan', 'plan.csv', '--report-columns', 'columns.json', '--review-details'];
+
+  checkOutput(run(...args, '--out', 'issues.csv'), '1 of 1 guardrail needs review.', 'issues.csv');
+  assert.match(read('issues.csv'), /^\uFEFFExperiment key,Variant key,Metric key,Metric,Owner,Inspection lot,Interval low,/);
+  assert.match(read('issues.csv'), /LINE-1,B,reject_rate,Reject rate,Process Engineering,00042,-\.12,\.301,\.30,Higher,pp,Crosses limit,95%/);
+
+  checkOutput(run(...args, '--weekly-summary', '--format', 'markdown', '--out', 'week.md'),
+    '1 of 1 variant needs review. 1 of 1 guardrail needs review.', 'week.md');
+  const report = read('week.md');
+  assert.match(report, /\| Guardrail \| Owner \| Inspection lot \| Interval \|/);
+  assert.match(report, /\| Reject rate \(reject\\_rate\) \| Process Engineering \| 00042 \|/);
+  assert.doesNotMatch(report, /00031/);
+});
+
 test('reports source cells for weekly input problems and leaves the destination unwritten', async t => {
   const primary = '009,B,checkout,primary,,Flow,2026-12-07,.8,pp,.5,1.1';
   const guard = '009,B,payment,guardrail,higher,Flow,2026-12-07,.4,pp,.1,.8';

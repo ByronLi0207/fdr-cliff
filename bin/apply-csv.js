@@ -8,7 +8,7 @@ const outputColumns = ["p_adjusted", "rejected"];
 const censoredColumn = "p_value_censored";
 const utf8Bom = Buffer.from("\uFEFF");
 
-function detectSeparator(text, lineLabel, pNames, groupName) {
+function detectSeparator(text, lineLabel, columnNames, groupName) {
   let quoted = false;
   let commas = 0;
   let semicolons = 0;
@@ -28,16 +28,16 @@ function detectSeparator(text, lineLabel, pNames, groupName) {
     try {
       const header = rows.next().value;
       const names = header?.cells.map(cell => cell.trim().toLowerCase()) ?? [];
-      return { header, rows, group: names.includes(groupName), pIndex: names.findIndex(name => pNames.includes(name)) };
+      return { header, rows, group: names.includes(groupName), columnIndex: names.findIndex(name => columnNames.includes(name)) };
     } catch {
-      return { group: false, pIndex: -1 };
+      return { group: false, columnIndex: -1 };
     }
   };
   const comma = probe(",");
   const semicolon = probe(";");
   if (comma.group !== semicolon.group) return comma.group ? "," : ";";
-  const commaMatches = comma.pIndex !== -1;
-  const semicolonMatches = semicolon.pIndex !== -1;
+  const commaMatches = comma.columnIndex !== -1;
+  const semicolonMatches = semicolon.columnIndex !== -1;
   if (commaMatches !== semicolonMatches) return commaMatches ? "," : ";";
   if (commaMatches) {
     const widthsMatch = ({ header, rows }) => {
@@ -54,12 +54,20 @@ function detectSeparator(text, lineLabel, pNames, groupName) {
     const semicolonFits = widthsMatch(semicolon);
     if (commaFits !== semicolonFits) return commaFits ? "," : ";";
     if (commaFits) {
-      const { header, pIndex } = comma;
-      throw new Error(`${lineLabel} ${header.lines[pIndex]}, column ${pIndex + 1} (${JSON.stringify(header.cells[pIndex])}): ambiguous CSV delimiter. `
+      const { header, columnIndex } = comma;
+      throw new Error(`${lineLabel} ${header.lines[columnIndex]}, column ${columnIndex + 1} (${JSON.stringify(header.cells[columnIndex])}): ambiguous CSV delimiter. `
         + "Both commas and semicolons fit this file. Quote headers containing those characters or add sep=, or sep=; on the first line.");
     }
   }
   return semicolons > commas ? ";" : ",";
+}
+
+function csvInput(text, lineLabel, columnNames, groupName) {
+  const directive = /^sep=([;,])(?=\r|\n|$)/i.exec(text);
+  // Keep the line ending so diagnostics continue to count the directive line.
+  const body = directive ? text.slice(directive[0].length) : text;
+  const separator = directive?.[1] ?? detectSeparator(body, lineLabel, columnNames, groupName);
+  return { rows: csvRows(body, lineLabel, separator), separator, directive: directive?.[0] };
 }
 
 function* csvRows(text, lineLabel, separator = ",") {
@@ -115,11 +123,11 @@ function csvTarget(target) {
   return original * roundedScale === rounded * originalScale ? display : text;
 }
 
-function encodeRow(cells) {
+function encodeRow(cells, separator = ",") {
   return cells.map(cell => {
     const text = String(cell);
-    return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-  }).join(",");
+    return text.includes(separator) || /["\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  }).join(separator);
 }
 
 function writeNewFile(output, content) {
@@ -160,11 +168,7 @@ function applyCsv(input, output, pColumn, target = "0.05", groupColumn, keepMiss
     throw new Error(`${inputLabel}input must be a UTF-8 CSV file${grouped ? ". Export the input as UTF-8 CSV." : ""}`);
   }
   const pNames = pColumn === undefined ? defaultPColumns : [pColumn.trim().toLowerCase()];
-  const directive = /^sep=([;,])(?=\r|\n|$)/i.exec(text);
-  // Keep the line ending so diagnostics continue to count the directive line.
-  if (directive) text = text.slice(directive[0].length);
-  const separator = directive?.[1] ?? detectSeparator(text, lineLabel, pNames, groupName);
-  const rows = csvRows(text, lineLabel, separator);
+  const { rows, separator } = csvInput(text, lineLabel, pNames, groupName);
   const header = rows.next().value;
   if (!header) throw new Error(`${lineLabel} 1, column 1: expected a CSV header`);
   const names = header.cells.map(cell => cell.trim().toLowerCase());
@@ -305,4 +309,4 @@ function applyCsv(input, output, pColumn, target = "0.05", groupColumn, keepMiss
   return { ...summary, csv: content };
 }
 
-module.exports = { applyCsv, csvRows, csvTarget, defaultPColumns, censoredColumn, encodeRow, outputColumns, probability, writeNewFile };
+module.exports = { applyCsv, csvInput, csvRows, csvTarget, defaultPColumns, censoredColumn, encodeRow, outputColumns, probability, writeNewFile };
